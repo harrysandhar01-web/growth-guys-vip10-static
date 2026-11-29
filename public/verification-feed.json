@@ -907,6 +907,22 @@
       "cartSubtotal": "40.00",
       "displayedTotal": "52.40",
       "evidenceUrl": "/evidence/2026-11-28-vip10-laptop-checkout/vip10-final-checkout-original.webp"
+    },
+    {
+      "recordReference": "vip10-owner-20261129050810-46228174616",
+      "recordUrl": "/owner-records/vip10-owner-20261129050810-46228174616/",
+      "checkedAt": "2026-11-29T05:08:10.160Z",
+      "status": "accepted",
+      "recordType": "Automated checkout verification",
+      "productName": "TB-500 5mg - Single vial",
+      "currency": "CAD",
+      "code": "VIP10",
+      "cartSubtotal": "32.00",
+      "discountAmount": "3.20",
+      "displayedTotal": "45.92",
+      "shipping": "20.00",
+      "currencyFeeDiscount": "2.88",
+      "evidenceUrl": "/evidence/2026-11-29-vip10-laptop-interac-1795928864878/original-checkout.webp"
     }
   ],
   "health": {

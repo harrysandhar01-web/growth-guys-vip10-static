@@ -3,10 +3,10 @@
   "profileId": "vip10",
   "code": "VIP10",
   "canonicalOrigin": "https://growthguysvip10.ca",
-  "generatedAt": "2026-11-28T04:18:22.709Z",
+  "generatedAt": "2026-11-29T05:13:57.199Z",
   "source": "canonical_public_html_snapshot",
-  "eventKey": "vip10-owner-20261128041317-46106857653",
-  "recordPublishedAt": "2026-11-28T04:18:22.709Z",
+  "eventKey": "vip10-owner-20261129050810-46228174616",
+  "recordPublishedAt": "2026-11-29T05:13:57.199Z",
   "staticRoutes": {
     "/": "/index.html",
     "/about-the-desk/": "/about-the-desk/index.html",
@@ -216,12 +216,13 @@
     "/owner-updates/": "/owner-updates/index.html",
     "/owner-updates/owner-46102206116/": "/owner-updates/owner-46102206116/index.html",
     "/editorials/black-friday-2026-cart-discount-analysis/": "/editorials/black-friday-2026-cart-discount-analysis/index.html",
-    "/editorials/vip10-vs-growth10-coupon-code-checkout-evidence/": "/editorials/vip10-vs-growth10-coupon-code-checkout-evidence/index.html"
+    "/editorials/vip10-vs-growth10-coupon-code-checkout-evidence/": "/editorials/vip10-vs-growth10-coupon-code-checkout-evidence/index.html",
+    "/owner-records/vip10-owner-20261129050810-46228174616/": "/owner-records/vip10-owner-20261129050810-46228174616/index.html"
   },
   "deploymentState": "built_not_deployed",
   "canonicalSnapshot": {
     "generatedAt": "2026-10-19T16:29:50.000Z",
-    "publicRouteCount": 242,
+    "publicRouteCount": 243,
     "nextAssetCount": 125,
     "publicHostedAssetCount": 3,
     "currentRecordEventKey": "vip10-observed-20261019-161519",
