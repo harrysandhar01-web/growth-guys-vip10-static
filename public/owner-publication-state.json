@@ -1,11 +1,11 @@
 {
-  "latest": "vip10-owner-20261129050810-46228174616",
+  "latest": "vip10-owner-20261129051951-46229262286",
   "profile": "vip10",
   "code": "VIP10",
-  "observedAt": "2026-11-29T05:08:10.160Z",
-  "submittedAt": "2026-11-29T05:13:57.199Z",
+  "observedAt": "2026-11-29T05:19:51.528Z",
+  "submittedAt": "2026-11-29T05:28:39.697Z",
   "mode": "new",
-  "previousReference": "vip10-owner-20261128041317-46106857653",
-  "evidenceEventKey": "vip10-2026-11-29-laptop-1795928890160",
+  "previousReference": "vip10-owner-20261129050810-46228174616",
+  "evidenceEventKey": "vip10-2026-11-29-laptop-1795929591528",
   "publicationPhase": "owner_accepted"
 }
