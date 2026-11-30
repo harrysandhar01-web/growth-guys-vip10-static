@@ -939,6 +939,21 @@
       "shipping": "20.00",
       "currencyFeeDiscount": "2.88",
       "evidenceUrl": "/evidence/2026-11-29-vip10-laptop-interac-1795929591528/original-checkout.webp"
+    },
+    {
+      "recordReference": "vip10-owner-20261130151019-46462286418",
+      "recordUrl": "/owner-records/vip10-owner-20261130151019-46462286418/",
+      "checkedAt": "2026-11-30T15:10:19.237Z",
+      "status": "accepted",
+      "recordType": "Verified at checkout",
+      "productName": "PT-141 10mg - Single vial",
+      "currency": "CAD",
+      "code": "VIP10",
+      "discountAmount": "8.00",
+      "bitcoinAdjustment": "0.00",
+      "cartSubtotal": "80.00",
+      "displayedTotal": "84.80",
+      "evidenceUrl": "/evidence/2026-11-30-vip10-laptop-checkout/vip10-final-checkout-original.webp"
     }
   ],
   "health": {
