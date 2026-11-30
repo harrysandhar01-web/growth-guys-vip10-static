@@ -18,7 +18,7 @@
   "observed_total": "84.80",
   "total_cad": "84.80",
   "evidence_url": "/evidence/2026-11-30-vip10-laptop-checkout/vip10-final-checkout-original.webp",
-  "source_record_reference": "vip10-owner-20261129051951-46229262286",
+  "source_record_reference": "vip10-2026-11-30-pt141-151019",
   "method": "Verified at checkout",
   "payment_method_selected": true,
   "payment_method": "Interac e-Transfer",
@@ -36,5 +36,7 @@
       "quantity": 2,
       "price_cad": "40.00"
     }
-  ]
+  ],
+  "quantity": 2,
+  "evidence_event_key": "vip10-2026-11-30-pt141-151019"
 }
