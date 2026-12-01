@@ -6,7 +6,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const root = process.cwd();
-const profile = process.env.SITE_PROFILE || 'vip10';
+const profile = process.env.SITE_PROFILE || (fs.existsSync('public/evidence/2026-12-01-growth10-retatrutide-coupon-repair/checkout-package.json') ? 'growth10' : 'vip10');
 const packagePath = process.env.EVIDENCE_PACKAGE || (profile === 'vip10'
   ? 'public/evidence/2026-12-01-vip10-tirzepatide-laptop-1796113777832/checkout-package.json'
   : 'public/evidence/2026-12-01-growth10-retatrutide-coupon-repair/checkout-package.json');
