@@ -45,7 +45,7 @@ try {
   assert.match(publishWorkflow, /\.github\/workflows\/owner-checkout-accept\.yml/, 'publish must require the exact acceptance workflow path');
   assert.match(publishWorkflow, /actions\/artifacts\/\$ARTIFACT_ID\/zip/, 'publish must download the exact acceptance artifact bytes');
   assert.match(publishWorkflow, /verify-acceptance-artifact\.mjs/, 'publish must compare downloaded receipt contents');
-  assert.match(publishWorkflow, /ref: \$\{\{ needs\.authorize\.outputs\.accepted_source_revision \}\}/, 'publish must checkout immutable accepted source revision');
+  assert.match(publishWorkflow, /ref: \$\{\{ needs\.authorize\.outputs\.request_sha \}\}/, 'publish must checkout immutable publication request SHA');
   const legacyManual = fs.readFileSync(path.join(root, '.github/workflows/owner-manual-publish.yml'), 'utf8');
   assert.match(legacyManual, /mode == 'correction'/, 'legacy manual checkout route must be correction-only');
   if (profile === 'growth10') {

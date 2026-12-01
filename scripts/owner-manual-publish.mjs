@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { assertCorrectionPreservesObservation, correctionEventKey, immutableObservationSnapshot } from "./correction-integrity.mjs";
 
 const configs = {
   vip10: { code: "VIP10", domain: "growthguysvip10.ca", route: "vip10" },
@@ -45,10 +46,11 @@ if (prev.code!==cfg.code) throw new Error("record_site_identity_mismatch");
 if (!prev.record_reference || !prev.observed_at) throw new Error("previous_record_incomplete");
 if (mode==="new" && candidates[0].getTime()<new Date(prev.observed_at).getTime()) throw new Error("new_record_cannot_precede_existing_record");
 const oldRef=prev.record_reference;
+let expectedEvent = null;
 if (mode === "correction") {
-  const expectedEvent = prev.evidence_event_key || prev.source_record_reference;
+  expectedEvent = correctionEventKey(prev);
   const suppliedEvent = (process.env.CORRECTION_EVENT_KEY || "").trim();
-  if (!expectedEvent || suppliedEvent !== expectedEvent) throw new Error("correction_event_identity_required");
+  if (suppliedEvent !== expectedEvent) throw new Error("correction_event_identity_required");
   if (observedAt !== prev.observed_at) throw new Error("correction_observation_must_match_accepted_record");
 }
 const toCents=(value,label)=>{
@@ -123,6 +125,12 @@ if (explicitLineItems) {
   catch { throw new Error("line_items_json_must_be_valid_json"); }
 } else delete record.line_items;
 const now=new Date().toISOString();
+if (mode === "correction") {
+  const pinned = immutableObservationSnapshot(prev);
+  for (const [key, value] of Object.entries(pinned)) record[key] = value;
+  record.evidence_event_key = expectedEvent;
+  assertCorrectionPreservesObservation(prev, record);
+}
 const audit={schemaVersion:1,profile,code:cfg.code,mode,observationScope:scope,recordReference:id,sourceRecordReference:oldRef,previousObservedAt:prev.observed_at,observedAt,owner:"harrysandhar01-web",reason,originalEvidence:evidence,bitcoinAdjustmentCad:dollars(bitcoin),timestampUncertainty, publishedByRun:process.env.GITHUB_RUN_ID||null,submittedAt:now};
 const bannerKind = checkout ? "checkout result" : "cart observation";
   const observedLabel = checkout ? "Checkout observed" : "Cart observed";
