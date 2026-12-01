@@ -41,6 +41,8 @@ jobs:
       accepted_source_revision: ${{ steps.request.outputs.accepted_source_revision }}
       accepted_run_id: ${{ steps.request.outputs.accepted_run_id }}
       accepted_artifact_name: ${{ steps.request.outputs.accepted_artifact_name }}
+      request_sha: ${{ steps.request.outputs.request_sha }}
+      request_receipt_sha256: ${{ steps.request.outputs.request_receipt_sha256 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -70,7 +72,8 @@ jobs:
           const accepted=JSON.parse(fs.readFileSync('operations/accepted-checkout.json','utf8'));
           if(accepted.status!=='authoritative_acceptance'||accepted.evidence_package!==req.evidence_package||accepted.site!==req.site||accepted.code!==req.site||accepted.event_key===undefined)throw Error('Acceptance receipt does not bind the requested package');
           const acceptanceRecord=JSON.parse(fs.readFileSync('operations/accepted-checkout.json','utf8'));
-          fs.appendFileSync(e.GITHUB_OUTPUT,'evidence_package='+req.evidence_package+'\nowner_reason='+req.owner_reason+'\nacceptance_receipt=operations/accepted-checkout.json\naccepted_source_revision='+acceptanceRecord.acceptance_source_revision+'\naccepted_run_id='+acceptanceRecord.acceptance_workflow_run_id+'\naccepted_artifact_name='+acceptanceRecord.acceptance_artifact_name+'\n');
+          const receiptSha=await import('node:crypto').then(({createHash})=>createHash('sha256').update(fs.readFileSync('operations/accepted-checkout.json')).digest('hex'));
+          fs.appendFileSync(e.GITHUB_OUTPUT,'evidence_package='+req.evidence_package+'\nowner_reason='+req.owner_reason+'\nacceptance_receipt=operations/accepted-checkout.json\naccepted_source_revision='+acceptanceRecord.acceptance_source_revision+'\naccepted_run_id='+acceptanceRecord.acceptance_workflow_run_id+'\naccepted_artifact_name='+acceptanceRecord.acceptance_artifact_name+'\nrequest_sha='+e.GITHUB_SHA+'\nrequest_receipt_sha256='+receiptSha+'\n');
           NODE
   publish:
     needs: authorize
@@ -82,7 +85,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.authorize.outputs.accepted_source_revision }}
+          ref: ${{ needs.authorize.outputs.request_sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -105,6 +108,9 @@ jobs:
           ACCEPTED_ARTIFACT="${{ needs.authorize.outputs.accepted_artifact_name }}"
           ACCEPTED_REVISION="${{ needs.authorize.outputs.accepted_source_revision }}"
           ACCEPTED_PACKAGE="$EVIDENCE_PACKAGE"
+          REQUEST_SHA="${{ needs.authorize.outputs.request_sha }}"
+          REQUEST_RECEIPT_SHA256="${{ needs.authorize.outputs.request_receipt_sha256 }}"
+          test "$(git rev-parse HEAD)" = "$REQUEST_SHA"
           ACCEPTED_WORKFLOW='Owner accepted checkout evidence (nonpublishing)'
           RUN_JSON=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ACCEPTED_RUN")
           test "$(echo "$RUN_JSON" | jq -r .repository.full_name)" = "$GITHUB_REPOSITORY"
@@ -122,10 +128,22 @@ jobs:
           unzip -oq /tmp/acceptance.zip -d /tmp/acceptance-artifact
           DOWNLOADED_RECEIPT=$(find /tmp/acceptance-artifact -type f -name accepted-checkout.json -print -quit)
           test -s "$DOWNLOADED_RECEIPT"
+          test "$(sha256sum "$DOWNLOADED_RECEIPT" | awk '{print $1}')" = "$REQUEST_RECEIPT_SHA256"
+          node - "$DOWNLOADED_RECEIPT" "$ACCEPTED_RUN" "$ACCEPTED_REVISION" "$ACCEPTED_ARTIFACT" "$ACCEPTED_PACKAGE" "$ACCEPTED_WORKFLOW" <<'NODE'
+          const fs = require('node:fs');
+          const [file, runId, revision, artifact, pkg, workflow] = process.argv.slice(2);
+          const r = JSON.parse(fs.readFileSync(file, 'utf8'));
+          const checks = [
+            ['acceptance_workflow_run_id', String(r.acceptance_workflow_run_id), String(runId)],
+            ['acceptance_source_revision', r.acceptance_source_revision, revision],
+            ['acceptance_artifact_name', r.acceptance_artifact_name, artifact],
+            ['evidence_package', r.evidence_package, pkg],
+            ['acceptance_workflow_name', r.acceptance_workflow_name, workflow],
+          ];
+          for (const [field, actual, expected] of checks) if (actual !== expected) throw new Error(`${field} binding mismatch`);
+          NODE
           mkdir -p operations
           cp "$DOWNLOADED_RECEIPT" operations/accepted-checkout.json
-          DOWNLOADED_WORKFLOW=$(node -e "console.log(JSON.parse(require('fs').readFileSync('operations/accepted-checkout.json','utf8')).acceptance_workflow_name)")
-          test "$DOWNLOADED_WORKFLOW" = "$ACCEPTED_WORKFLOW"
           node scripts/verify-checkout-acceptance.mjs
           node scripts/verify-acceptance-artifact.mjs operations/accepted-checkout.json "$DOWNLOADED_RECEIPT" "$SITE_PROFILE" "$ACCEPTED_PACKAGE"
           node --check scripts/validate-checkout-evidence.mjs
