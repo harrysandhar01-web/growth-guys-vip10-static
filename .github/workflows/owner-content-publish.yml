@@ -140,10 +140,12 @@ jobs:
         if: github.event_name == 'workflow_dispatch' || steps.request.outputs.requested == 'true'
         continue-on-error: true
         run: node scripts/build-public-record-indexes.mjs
+      - name: Sanitize Pages deployment tree
+        run: node scripts/prepare-pages-tree.mjs public .pages-deploy
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name == 'workflow_dispatch' || steps.request.outputs.requested == 'true'
         with:
-          path: ./public
+          path: ./.pages-deploy
       - uses: actions/deploy-pages@v4
         if: github.event_name == 'workflow_dispatch' || steps.request.outputs.requested == 'true'
         id: deploy

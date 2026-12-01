@@ -35,7 +35,17 @@ try {
   const forged = { ...base }; delete forged.acceptance_workflow_run_id; delete forged.acceptance_artifact_name; delete forged.acceptance_source_revision;
   const forgedPath = path.join(tmp, 'forged.json'); fs.writeFileSync(forgedPath, JSON.stringify(forged));
   assert.notEqual(run('scripts/verify-checkout-acceptance.mjs', forgedPath).status, 0, 'forged receipt without run provenance must fail');
+  const borrowed = { ...base, event_key: base.event_key + '-borrowed-artifact' };
+  const borrowedPath = path.join(tmp, 'borrowed-artifact.json'); fs.writeFileSync(borrowedPath, JSON.stringify(borrowed));
+  const artifactGate = spawnSync(process.execPath, ['scripts/verify-acceptance-artifact.mjs', receiptPath, borrowedPath, profile, packagePath], { cwd: root, env: process.env, encoding: 'utf8' });
+  assert.notEqual(artifactGate.status, 0, 'receipt borrowing another successful run artifact must fail');
   assert.notEqual(run('scripts/verify-checkout-acceptance.mjs', receiptPath, profile === 'vip10' ? 'growth10' : 'vip10').status, 0, 'cross-site profile must fail');
+  const publishWorkflow = fs.readFileSync(path.join(root, '.github/workflows/owner-checkout-publish.yml'), 'utf8');
+  assert.match(publishWorkflow, /GH_TOKEN: \$\{\{ github\.token \}\}/, 'publish provenance API must use the authenticated workflow token');
+  assert.match(publishWorkflow, /\.github\/workflows\/owner-checkout-accept\.yml/, 'publish must require the exact acceptance workflow path');
+  assert.match(publishWorkflow, /actions\/artifacts\/\$ARTIFACT_ID\/zip/, 'publish must download the exact acceptance artifact bytes');
+  assert.match(publishWorkflow, /verify-acceptance-artifact\.mjs/, 'publish must compare downloaded receipt contents');
+  assert.match(publishWorkflow, /ref: \$\{\{ needs\.authorize\.outputs\.accepted_source_revision \}\}/, 'publish must checkout immutable accepted source revision');
   const legacyManual = fs.readFileSync(path.join(root, '.github/workflows/owner-manual-publish.yml'), 'utf8');
   assert.match(legacyManual, /mode == 'correction'/, 'legacy manual checkout route must be correction-only');
   if (profile === 'growth10') {

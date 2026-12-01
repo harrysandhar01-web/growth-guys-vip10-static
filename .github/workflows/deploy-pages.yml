@@ -34,10 +34,12 @@ jobs:
       - name: Generate optional public history and evidence indexes
         continue-on-error: true
         run: node scripts/build-public-record-indexes.mjs
+      - name: Sanitize Pages deployment tree
+        run: node scripts/prepare-pages-tree.mjs public .pages-deploy
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./public
+          path: ./.pages-deploy
       - name: Wait for uploaded Pages artifact metadata
         env:
           GH_TOKEN: ${{ github.token }}

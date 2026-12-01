@@ -38,6 +38,9 @@ jobs:
       evidence_package: ${{ steps.request.outputs.evidence_package }}
       owner_reason: ${{ steps.request.outputs.owner_reason }}
       acceptance_receipt: ${{ steps.request.outputs.acceptance_receipt }}
+      accepted_source_revision: ${{ steps.request.outputs.accepted_source_revision }}
+      accepted_run_id: ${{ steps.request.outputs.accepted_run_id }}
+      accepted_artifact_name: ${{ steps.request.outputs.accepted_artifact_name }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -66,7 +69,8 @@ jobs:
           if(!fs.existsSync('operations/accepted-checkout.json'))throw Error('Authoritative acceptance receipt is required before publication');
           const accepted=JSON.parse(fs.readFileSync('operations/accepted-checkout.json','utf8'));
           if(accepted.status!=='authoritative_acceptance'||accepted.evidence_package!==req.evidence_package||accepted.site!==req.site||accepted.code!==req.site||accepted.event_key===undefined)throw Error('Acceptance receipt does not bind the requested package');
-          fs.appendFileSync(e.GITHUB_OUTPUT,'evidence_package='+req.evidence_package+'\nowner_reason='+req.owner_reason+'\nacceptance_receipt=operations/accepted-checkout.json\n');
+          const accepted=JSON.parse(fs.readFileSync('operations/accepted-checkout.json','utf8'));
+          fs.appendFileSync(e.GITHUB_OUTPUT,'evidence_package='+req.evidence_package+'\nowner_reason='+req.owner_reason+'\nacceptance_receipt=operations/accepted-checkout.json\naccepted_source_revision='+accepted.acceptance_source_revision+'\naccepted_run_id='+accepted.acceptance_workflow_run_id+'\naccepted_artifact_name='+accepted.acceptance_artifact_name+'\n');
           NODE
   publish:
     needs: authorize
@@ -78,13 +82,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ needs.authorize.outputs.accepted_source_revision }}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Validate source evidence and build owner-approved checkout record
         id: owner
         env:
+          GH_TOKEN: ${{ github.token }}
           SITE_PROFILE: vip10
           EVIDENCE_PACKAGE: ${{ needs.authorize.outputs.evidence_package }}
           OWNER_REASON: ${{ needs.authorize.outputs.owner_reason }}
@@ -96,21 +101,29 @@ jobs:
             exit 1
           fi
           test -s "$EVIDENCE_PACKAGE"
-          test -s "${{ needs.authorize.outputs.acceptance_receipt }}"
-          SITE_PROFILE="$SITE_PROFILE" EVIDENCE_PACKAGE="$EVIDENCE_PACKAGE" ACCEPTANCE_RECEIPT="${{ needs.authorize.outputs.acceptance_receipt }}" node scripts/verify-checkout-acceptance.mjs
-          ACCEPTED_RUN=$(node -e "console.log(JSON.parse(require('fs').readFileSync('operations/accepted-checkout.json','utf8')).acceptance_workflow_run_id)")
-          ACCEPTED_WORKFLOW=$(node -e "console.log(JSON.parse(require('fs').readFileSync('operations/accepted-checkout.json','utf8')).acceptance_workflow_name)")
-          ACCEPTED_ARTIFACT=$(node -e "console.log(JSON.parse(require('fs').readFileSync('operations/accepted-checkout.json','utf8')).acceptance_artifact_name)")
-          ACCEPTED_REVISION=$(node -e "console.log(JSON.parse(require('fs').readFileSync('operations/accepted-checkout.json','utf8')).acceptance_source_revision)")
-          test "$ACCEPTED_WORKFLOW" = 'Owner accepted checkout evidence (nonpublishing)'
-          test "$ACCEPTED_ARTIFACT" = 'checkout-acceptance-receipt'
+          ACCEPTED_RUN="${{ needs.authorize.outputs.accepted_run_id }}"
+          ACCEPTED_ARTIFACT="${{ needs.authorize.outputs.accepted_artifact_name }}"
+          ACCEPTED_REVISION="${{ needs.authorize.outputs.accepted_source_revision }}"
+          ACCEPTED_PACKAGE="$EVIDENCE_PACKAGE"
           RUN_JSON=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ACCEPTED_RUN")
+          test "$(echo "$RUN_JSON" | jq -r .repository.full_name)" = "$GITHUB_REPOSITORY"
+          test "$(echo "$RUN_JSON" | jq -r .path)" = '.github/workflows/owner-checkout-accept.yml'
           test "$(echo "$RUN_JSON" | jq -r .name)" = "$ACCEPTED_WORKFLOW"
           test "$(echo "$RUN_JSON" | jq -r .event)" = 'workflow_dispatch'
           test "$(echo "$RUN_JSON" | jq -r .actor.login)" = 'harrysandhar01-web'
           test "$(echo "$RUN_JSON" | jq -r .conclusion)" = 'success'
+          test "$(echo "$RUN_JSON" | jq -r .head_branch)" = 'main'
           test "$(echo "$RUN_JSON" | jq -r .head_sha)" = "$ACCEPTED_REVISION"
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ACCEPTED_RUN/artifacts" --jq ".artifacts[] | select(.name == '$ACCEPTED_ARTIFACT' and .expired == false) | .name" | grep -Fxq "$ACCEPTED_ARTIFACT"
+          ARTIFACT_ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ACCEPTED_RUN/artifacts" --jq ".artifacts[] | select(.name == '$ACCEPTED_ARTIFACT' and .expired == false) | .id" | head -n 1)
+          test -n "$ARTIFACT_ID"
+          rm -rf /tmp/acceptance-artifact && mkdir -p /tmp/acceptance-artifact
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > /tmp/acceptance.zip
+          unzip -oq /tmp/acceptance.zip -d /tmp/acceptance-artifact
+          DOWNLOADED_RECEIPT=$(find /tmp/acceptance-artifact -type f -name accepted-checkout.json -print -quit)
+          test -s "$DOWNLOADED_RECEIPT"
+          cp "$DOWNLOADED_RECEIPT" operations/accepted-checkout.json
+          node scripts/verify-checkout-acceptance.mjs
+          node scripts/verify-acceptance-artifact.mjs operations/accepted-checkout.json "$DOWNLOADED_RECEIPT" "$SITE_PROFILE" "$ACCEPTED_PACKAGE"
           node --check scripts/validate-checkout-evidence.mjs
           node --check scripts/owner-checkout-publish.mjs
           node scripts/owner-checkout-publish.mjs
@@ -133,9 +146,11 @@ jobs:
       - name: Generate optional public history and evidence indexes
         continue-on-error: true
         run: node scripts/build-public-record-indexes.mjs
+      - name: Sanitize Pages deployment tree
+        run: node scripts/prepare-pages-tree.mjs public .pages-deploy
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: ./public
+          path: ./.pages-deploy
       - name: Wait for uploaded Pages artifact metadata
         env:
           GH_TOKEN: ${{ github.token }}

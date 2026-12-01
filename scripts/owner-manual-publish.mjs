@@ -45,6 +45,12 @@ if (prev.code!==cfg.code) throw new Error("record_site_identity_mismatch");
 if (!prev.record_reference || !prev.observed_at) throw new Error("previous_record_incomplete");
 if (mode==="new" && candidates[0].getTime()<new Date(prev.observed_at).getTime()) throw new Error("new_record_cannot_precede_existing_record");
 const oldRef=prev.record_reference;
+if (mode === "correction") {
+  const expectedEvent = prev.evidence_event_key || prev.source_record_reference;
+  const suppliedEvent = (process.env.CORRECTION_EVENT_KEY || "").trim();
+  if (!expectedEvent || suppliedEvent !== expectedEvent) throw new Error("correction_event_identity_required");
+  if (observedAt !== prev.observed_at) throw new Error("correction_observation_must_match_accepted_record");
+}
 const toCents=(value,label)=>{
   if (!/^\d+(?:\.\d{1,2})?$/.test(value??"")) throw new Error(label+"_must_be_CAD_number");
   const cents=Math.round(Number(value)*100);
@@ -64,6 +70,7 @@ const bitcoin=toCents(process.env.BITCOIN_ADJUSTMENT || "0","bitcoin_adjustment"
 const shipping=toCents(process.env.DISPLAYED_SHIPPING || "0","displayed_shipping");
 const paymentAdjustment=toCents(process.env.PAYMENT_ADJUSTMENT || "0","payment_adjustment");
 if (subtotal<=0 || discount<=0 || discount>subtotal) throw new Error("positive_discount_within_subtotal_required");
+if (mode === "correction" && (product !== existingProduct || subtotal !== toCents(existingSubtotal,"existing_subtotal") || discount !== toCents(existingDiscount,"existing_discount") || total !== toCents(existingTotal,"existing_total") || (process.env.EVIDENCE_URL || prev.evidence_url || "").trim() !== (prev.evidence_url || ""))) throw new Error("correction_values_must_match_accepted_record");
 if (bitcoin<0 || shipping<0 || paymentAdjustment<0 || total<0) throw new Error("invalid_total_components");
 const reconciledTotal = subtotal-discount+shipping-bitcoin-paymentAdjustment;
 if (reconciledTotal!==total) throw new Error("checkout_total_components_do_not_reconcile");
