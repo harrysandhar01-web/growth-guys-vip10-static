@@ -115,7 +115,7 @@ jobs:
           test "$(echo "$RUN_JSON" | jq -r .conclusion)" = 'success'
           test "$(echo "$RUN_JSON" | jq -r .head_branch)" = 'main'
           test "$(echo "$RUN_JSON" | jq -r .head_sha)" = "$ACCEPTED_REVISION"
-          ARTIFACT_ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ACCEPTED_RUN/artifacts" --jq '\.artifacts[] | select(.name == $artifact and .expired == false) | .id' --arg artifact "$ACCEPTED_ARTIFACT" | head -n 1)
+          ARTIFACT_ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ACCEPTED_RUN/artifacts" --jq '.artifacts[] | select(.expired == false) | [.name, .id] | @tsv' | awk -v artifact="$ACCEPTED_ARTIFACT" '$1 == artifact { print $2; exit }')
           test -n "$ARTIFACT_ID"
           rm -rf /tmp/acceptance-artifact && mkdir -p /tmp/acceptance-artifact
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > /tmp/acceptance.zip
