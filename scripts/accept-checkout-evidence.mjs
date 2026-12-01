@@ -13,6 +13,11 @@ if (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_ACTOR !== 'harry
 if (process.env.OWNER_CONFIRMED !== 'true') fail('owner_confirmation_required');
 const reason = String(process.env.OWNER_REASON || '').trim();
 if (!reason || reason.length > 700 || /[\r\n]/.test(reason)) fail('owner_reason_required');
+const runId = String(process.env.ACCEPTANCE_RUN_ID || '');
+const workflowName = String(process.env.ACCEPTANCE_WORKFLOW_NAME || '');
+const artifactName = String(process.env.ACCEPTANCE_ARTIFACT_NAME || '');
+const sourceRevision = String(process.env.ACCEPTANCE_SOURCE_REVISION || '');
+if (!/^\d+$/.test(runId) || !workflowName || !artifactName || !/^[0-9a-f]{40}$/i.test(sourceRevision)) fail('workflow_provenance_inputs_required');
 const packageAbsolute = path.resolve(packagePath);
 const validationAbsolute = path.resolve(validationPath);
 if (!fs.existsSync(packageAbsolute) || !fs.existsSync(validationAbsolute)) fail('source_receipt_missing');
@@ -29,7 +34,7 @@ for (const [key, value] of Object.entries({ profile, code: candidate.code, event
 }
 if (validation.observed_at !== candidate.observed_at) fail('official_validation_mismatch_observed_at');
 const receipt = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   status: 'authoritative_acceptance',
   profile,
   site: candidate.site,
@@ -41,12 +46,16 @@ const receipt = {
   screenshot_sha256: candidate.original_screenshot.sha256,
   official_validation_receipt: validationPath,
   official_validation_package_sha256: validation.package_sha256,
+  acceptance_workflow_name: workflowName,
+  acceptance_workflow_run_id: runId,
+  acceptance_artifact_name: artifactName,
+  acceptance_source_revision: sourceRevision,
   owner: process.env.GITHUB_ACTOR,
   owner_reason: reason,
   accepted_at: new Date().toISOString(),
   publication_authorized: false,
-  note: 'Nonpublishing acceptance receipt. Publication requires a separate authenticated publish workflow and an exact receipt match.'
+  note: 'Nonpublishing acceptance receipt. Publication requires the exact successful authenticated GitHub Actions acceptance run and artifact.'
 };
 fs.mkdirSync(path.dirname(path.resolve(outputPath)), { recursive: true });
 fs.writeFileSync(outputPath, JSON.stringify(receipt, null, 2) + '\n');
-console.log(JSON.stringify({ status: receipt.status, profile, code: candidate.code, event_key: candidate.event_key, package_sha256: packageSha256, publication_authorized: false }));
+console.log(JSON.stringify({ status: receipt.status, profile, code: candidate.code, event_key: candidate.event_key, package_sha256: packageSha256, acceptance_workflow_run_id: runId, publication_authorized: false }));

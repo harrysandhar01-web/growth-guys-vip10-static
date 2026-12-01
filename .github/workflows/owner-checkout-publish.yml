@@ -98,6 +98,19 @@ jobs:
           test -s "$EVIDENCE_PACKAGE"
           test -s "${{ needs.authorize.outputs.acceptance_receipt }}"
           SITE_PROFILE="$SITE_PROFILE" EVIDENCE_PACKAGE="$EVIDENCE_PACKAGE" ACCEPTANCE_RECEIPT="${{ needs.authorize.outputs.acceptance_receipt }}" node scripts/verify-checkout-acceptance.mjs
+          ACCEPTED_RUN=$(node -e "console.log(JSON.parse(require('fs').readFileSync('operations/accepted-checkout.json','utf8')).acceptance_workflow_run_id)")
+          ACCEPTED_WORKFLOW=$(node -e "console.log(JSON.parse(require('fs').readFileSync('operations/accepted-checkout.json','utf8')).acceptance_workflow_name)")
+          ACCEPTED_ARTIFACT=$(node -e "console.log(JSON.parse(require('fs').readFileSync('operations/accepted-checkout.json','utf8')).acceptance_artifact_name)")
+          ACCEPTED_REVISION=$(node -e "console.log(JSON.parse(require('fs').readFileSync('operations/accepted-checkout.json','utf8')).acceptance_source_revision)")
+          test "$ACCEPTED_WORKFLOW" = 'Owner accepted checkout evidence (nonpublishing)'
+          test "$ACCEPTED_ARTIFACT" = 'checkout-acceptance-receipt'
+          RUN_JSON=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ACCEPTED_RUN")
+          test "$(echo "$RUN_JSON" | jq -r .name)" = "$ACCEPTED_WORKFLOW"
+          test "$(echo "$RUN_JSON" | jq -r .event)" = 'workflow_dispatch'
+          test "$(echo "$RUN_JSON" | jq -r .actor.login)" = 'harrysandhar01-web'
+          test "$(echo "$RUN_JSON" | jq -r .conclusion)" = 'success'
+          test "$(echo "$RUN_JSON" | jq -r .head_sha)" = "$ACCEPTED_REVISION"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ACCEPTED_RUN/artifacts" --jq ".artifacts[] | select(.name == '$ACCEPTED_ARTIFACT' and .expired == false) | .name" | grep -Fxq "$ACCEPTED_ARTIFACT"
           node --check scripts/validate-checkout-evidence.mjs
           node --check scripts/owner-checkout-publish.mjs
           node scripts/owner-checkout-publish.mjs

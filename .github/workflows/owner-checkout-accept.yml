@@ -46,6 +46,10 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_REF: ${{ github.ref }}
           ACCEPTANCE_RECEIPT: operations/accepted-checkout.json
+          ACCEPTANCE_RUN_ID: ${{ github.run_id }}
+          ACCEPTANCE_WORKFLOW_NAME: ${{ github.workflow }}
+          ACCEPTANCE_ARTIFACT_NAME: checkout-acceptance-receipt
+          ACCEPTANCE_SOURCE_REVISION: ${{ github.sha }}
         run: |
           set -euo pipefail
           node --check scripts/validate-checkout-evidence.mjs
@@ -61,3 +65,10 @@ jobs:
           git diff --cached --quiet && echo "Acceptance receipt already present and unchanged" && exit 0
           git commit -m "Accept VIP10 checkout evidence without publication"
           git push origin HEAD:main
+      - name: Retain acceptance receipt as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: checkout-acceptance-receipt
+          path: operations/accepted-checkout.json
+          if-no-files-found: error
+          retention-days: 30
