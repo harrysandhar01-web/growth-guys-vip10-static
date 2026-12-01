@@ -1,0 +1,63 @@
+name: Owner accepted checkout evidence (nonpublishing)
+on:
+  workflow_dispatch:
+    inputs:
+      evidence_package:
+        type: string
+        required: true
+        description: Exact retained checkout package path
+      validation_receipt:
+        type: string
+        required: true
+        description: Official validator receipt path for the exact package
+      owner_reason:
+        type: string
+        required: true
+        description: Owner acceptance reason
+      owner_confirmed:
+        type: boolean
+        required: true
+        default: false
+        description: Confirm owner acceptance of the exact evidence package
+permissions:
+  contents: write
+concurrency:
+  group: checkout-acceptance-vip10
+  cancel-in-progress: false
+jobs:
+  accept:
+    if: github.actor == 'harrysandhar01-web' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate and create nonpublishing acceptance receipt
+        env:
+          SITE_PROFILE: vip10
+          EVIDENCE_PACKAGE: ${{ inputs.evidence_package }}
+          VALIDATION_RECEIPT: ${{ inputs.validation_receipt }}
+          OWNER_REASON: ${{ inputs.owner_reason }}
+          OWNER_CONFIRMED: ${{ inputs.owner_confirmed }}
+          GITHUB_ACTIONS: 'true'
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_REF: ${{ github.ref }}
+          ACCEPTANCE_RECEIPT: operations/accepted-checkout.json
+        run: |
+          set -euo pipefail
+          node --check scripts/validate-checkout-evidence.mjs
+          node --check scripts/accept-checkout-evidence.mjs
+          node scripts/accept-checkout-evidence.mjs
+      - name: Commit authoritative acceptance receipt only
+        run: |
+          set -euo pipefail
+          test -s operations/accepted-checkout.json
+          git config user.name "Owner-Approved Evidence Acceptance"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add operations/accepted-checkout.json
+          git diff --cached --quiet && echo "Acceptance receipt already present and unchanged" && exit 0
+          git commit -m "Accept VIP10 checkout evidence without publication"
+          git push origin HEAD:main

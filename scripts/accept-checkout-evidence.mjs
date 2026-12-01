@@ -1,0 +1,52 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { validateCheckoutPackage } from './validate-checkout-evidence.mjs';
+
+const profile = process.env.SITE_PROFILE;
+const packagePath = process.env.EVIDENCE_PACKAGE;
+const validationPath = process.env.VALIDATION_RECEIPT;
+const outputPath = process.env.ACCEPTANCE_RECEIPT || 'operations/accepted-checkout.json';
+const fail = message => { throw new Error('checkout_acceptance_invalid:' + message); };
+if (!profile || !packagePath || !validationPath) fail('required_inputs_missing');
+if (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_ACTOR !== 'harrysandhar01-web' || process.env.GITHUB_REF !== 'refs/heads/main') fail('authenticated_owner_main_required');
+if (process.env.OWNER_CONFIRMED !== 'true') fail('owner_confirmation_required');
+const reason = String(process.env.OWNER_REASON || '').trim();
+if (!reason || reason.length > 700 || /[\r\n]/.test(reason)) fail('owner_reason_required');
+const packageAbsolute = path.resolve(packagePath);
+const validationAbsolute = path.resolve(validationPath);
+if (!fs.existsSync(packageAbsolute) || !fs.existsSync(validationAbsolute)) fail('source_receipt_missing');
+const sha256 = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+const packageBytes = fs.readFileSync(packageAbsolute);
+const packageSha256 = sha256(packageBytes);
+const validation = JSON.parse(fs.readFileSync(validationAbsolute, 'utf8'));
+const result = validateCheckoutPackage(packagePath, profile);
+if (result.status !== 'validated_checkout_candidate') fail('candidate_required');
+const candidate = JSON.parse(packageBytes);
+if (validation.status !== 'validated_checkout_candidate') fail('official_validation_candidate_required');
+for (const [key, value] of Object.entries({ profile, code: candidate.code, event_key: candidate.event_key, package_sha256: packageSha256, screenshot_sha256: candidate.original_screenshot.sha256 })) {
+  if (validation[key] !== value) fail('official_validation_mismatch_' + key);
+}
+if (validation.observed_at !== candidate.observed_at) fail('official_validation_mismatch_observed_at');
+const receipt = {
+  schemaVersion: 1,
+  status: 'authoritative_acceptance',
+  profile,
+  site: candidate.site,
+  code: candidate.code,
+  event_key: candidate.event_key,
+  observed_at: candidate.observed_at,
+  evidence_package: packagePath,
+  package_sha256: packageSha256,
+  screenshot_sha256: candidate.original_screenshot.sha256,
+  official_validation_receipt: validationPath,
+  official_validation_package_sha256: validation.package_sha256,
+  owner: process.env.GITHUB_ACTOR,
+  owner_reason: reason,
+  accepted_at: new Date().toISOString(),
+  publication_authorized: false,
+  note: 'Nonpublishing acceptance receipt. Publication requires a separate authenticated publish workflow and an exact receipt match.'
+};
+fs.mkdirSync(path.dirname(path.resolve(outputPath)), { recursive: true });
+fs.writeFileSync(outputPath, JSON.stringify(receipt, null, 2) + '\n');
+console.log(JSON.stringify({ status: receipt.status, profile, code: candidate.code, event_key: candidate.event_key, package_sha256: packageSha256, publication_authorized: false }));
