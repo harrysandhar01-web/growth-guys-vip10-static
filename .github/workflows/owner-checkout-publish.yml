@@ -122,6 +122,7 @@ jobs:
           DOWNLOADED_RECEIPT=$(find /tmp/acceptance-artifact -type f -name accepted-checkout.json -print -quit)
           test -s "$DOWNLOADED_RECEIPT"
           cp "$DOWNLOADED_RECEIPT" operations/accepted-checkout.json
+          ACCEPTED_WORKFLOW=$(node -e "console.log(JSON.parse(require('fs').readFileSync('operations/accepted-checkout.json','utf8')).acceptance_workflow_name)")
           node scripts/verify-checkout-acceptance.mjs
           node scripts/verify-acceptance-artifact.mjs operations/accepted-checkout.json "$DOWNLOADED_RECEIPT" "$SITE_PROFILE" "$ACCEPTED_PACKAGE"
           node --check scripts/validate-checkout-evidence.mjs
