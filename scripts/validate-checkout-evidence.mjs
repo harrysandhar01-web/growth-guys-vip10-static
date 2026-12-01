@@ -73,7 +73,7 @@ export function validateCheckoutPackage(packagePath, profile) {
   expect(p.source_excerpt.original_html_capture_timestamp_ms >= observed.getTime() && p.source_excerpt.original_html_capture_timestamp_ms - observed.getTime() < 15000, 'HTML_capture_continuity');
   const html = fs.readFileSync(path.join(dir, p.source_excerpt.path), 'utf8');
   expect(!/<script|<input|<form|<iframe|nonce|remove_item=|data-cart_item_key/i.test(html), 'public_excerpt_must_not_expose_checkout_tokens_or_fields');
-  expect(html.includes(p.product) && html.includes('quantity: 1') && html.includes(p.product_url), 'product_evidence_match');
+  expect(html.includes(p.product) && new RegExp('quantity\\s*:\\s*' + p.quantity + '\\b', 'i').test(html) && html.includes(p.product_url), 'product_evidence_match');
   const rows = [...html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map(m => m[0]);
   const rowValue = (selector, label) => {
     const matches = rows.filter(selector); expect(matches.length === 1, 'unique_' + label + '_row');
