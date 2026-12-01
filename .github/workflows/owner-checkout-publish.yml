@@ -122,6 +122,7 @@ jobs:
           unzip -oq /tmp/acceptance.zip -d /tmp/acceptance-artifact
           DOWNLOADED_RECEIPT=$(find /tmp/acceptance-artifact -type f -name accepted-checkout.json -print -quit)
           test -s "$DOWNLOADED_RECEIPT"
+          mkdir -p operations
           cp "$DOWNLOADED_RECEIPT" operations/accepted-checkout.json
           node scripts/verify-checkout-acceptance.mjs
           node scripts/verify-acceptance-artifact.mjs operations/accepted-checkout.json "$DOWNLOADED_RECEIPT" "$SITE_PROFILE" "$ACCEPTED_PACKAGE"
