@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 2,
+  "status": "authoritative_acceptance",
+  "profile": "vip10",
+  "site": "VIP10",
+  "code": "VIP10",
+  "event_key": "vip10-2026-12-01-laptop-1796113777832",
+  "observed_at": "2026-12-01T08:29:37.832Z",
+  "evidence_package": "public/evidence/2026-12-01-vip10-tirzepatide-laptop-1796113777832/checkout-package.json",
+  "package_sha256": "51fe52f1501b01d7859de0f22cdd05ac98552ec16999f8fb3284cebcad0731e9",
+  "screenshot_sha256": "556e73d86918396d35d354b2b09d5c24b163d53798e75e0bbc0571e3287eedcd",
+  "official_validation_receipt": "public/evidence/2026-12-01-vip10-tirzepatide-laptop-1796113777832/official-validator-receipt.json",
+  "official_validation_package_sha256": "51fe52f1501b01d7859de0f22cdd05ac98552ec16999f8fb3284cebcad0731e9",
+  "acceptance_workflow_name": "Owner accepted checkout evidence (nonpublishing)",
+  "acceptance_workflow_run_id": "46611564413",
+  "acceptance_artifact_name": "checkout-acceptance-receipt",
+  "acceptance_source_revision": "9cf7db033092301f3c42a644b076ba4216c149ff",
+  "owner": "harrysandhar01-web",
+  "owner_reason": "Accept the retained Dec 1 VIP10 laptop checkout evidence; no merchant rerun.",
+  "accepted_at": "2026-12-01T08:56:23.690Z",
+  "publication_authorized": false,
+  "note": "Nonpublishing acceptance receipt. Publication requires the exact successful authenticated GitHub Actions acceptance run and artifact."
+}
