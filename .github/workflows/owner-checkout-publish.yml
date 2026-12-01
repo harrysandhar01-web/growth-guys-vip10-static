@@ -105,7 +105,7 @@ jobs:
           ACCEPTED_ARTIFACT="${{ needs.authorize.outputs.accepted_artifact_name }}"
           ACCEPTED_REVISION="${{ needs.authorize.outputs.accepted_source_revision }}"
           ACCEPTED_PACKAGE="$EVIDENCE_PACKAGE"
-          ACCEPTED_WORKFLOW=$(node -e "console.log(JSON.parse(require('fs').readFileSync('operations/accepted-checkout.json','utf8')).acceptance_workflow_name)")
+          ACCEPTED_WORKFLOW='Owner accepted checkout evidence (nonpublishing)'
           RUN_JSON=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ACCEPTED_RUN")
           test "$(echo "$RUN_JSON" | jq -r .repository.full_name)" = "$GITHUB_REPOSITORY"
           test "$(echo "$RUN_JSON" | jq -r .path)" = '.github/workflows/owner-checkout-accept.yml'
@@ -124,6 +124,8 @@ jobs:
           test -s "$DOWNLOADED_RECEIPT"
           mkdir -p operations
           cp "$DOWNLOADED_RECEIPT" operations/accepted-checkout.json
+          DOWNLOADED_WORKFLOW=$(node -e "console.log(JSON.parse(require('fs').readFileSync('operations/accepted-checkout.json','utf8')).acceptance_workflow_name)")
+          test "$DOWNLOADED_WORKFLOW" = "$ACCEPTED_WORKFLOW"
           node scripts/verify-checkout-acceptance.mjs
           node scripts/verify-acceptance-artifact.mjs operations/accepted-checkout.json "$DOWNLOADED_RECEIPT" "$SITE_PROFILE" "$ACCEPTED_PACKAGE"
           node --check scripts/validate-checkout-evidence.mjs
