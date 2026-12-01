@@ -69,8 +69,8 @@ jobs:
           if(!fs.existsSync('operations/accepted-checkout.json'))throw Error('Authoritative acceptance receipt is required before publication');
           const accepted=JSON.parse(fs.readFileSync('operations/accepted-checkout.json','utf8'));
           if(accepted.status!=='authoritative_acceptance'||accepted.evidence_package!==req.evidence_package||accepted.site!==req.site||accepted.code!==req.site||accepted.event_key===undefined)throw Error('Acceptance receipt does not bind the requested package');
-          const accepted=JSON.parse(fs.readFileSync('operations/accepted-checkout.json','utf8'));
-          fs.appendFileSync(e.GITHUB_OUTPUT,'evidence_package='+req.evidence_package+'\nowner_reason='+req.owner_reason+'\nacceptance_receipt=operations/accepted-checkout.json\naccepted_source_revision='+accepted.acceptance_source_revision+'\naccepted_run_id='+accepted.acceptance_workflow_run_id+'\naccepted_artifact_name='+accepted.acceptance_artifact_name+'\n');
+          const acceptanceRecord=JSON.parse(fs.readFileSync('operations/accepted-checkout.json','utf8'));
+          fs.appendFileSync(e.GITHUB_OUTPUT,'evidence_package='+req.evidence_package+'\nowner_reason='+req.owner_reason+'\nacceptance_receipt=operations/accepted-checkout.json\naccepted_source_revision='+acceptanceRecord.acceptance_source_revision+'\naccepted_run_id='+acceptanceRecord.acceptance_workflow_run_id+'\naccepted_artifact_name='+acceptanceRecord.acceptance_artifact_name+'\n');
           NODE
   publish:
     needs: authorize
