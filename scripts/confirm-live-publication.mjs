@@ -83,7 +83,7 @@ for (let attempt = 1; attempt <= 10; attempt++) {
       api_alias_cache_readbacks: apiAliases,
       declared_route_variant_readbacks: routeVariants
     };
-    writeFileSync('.deployment-readback-receipt.json', JSON.stringify(receipt, null, 2) + '\n');
+    writeFileSync('deployment-readback-receipt.json', JSON.stringify(receipt, null, 2) + '\n');
     console.log(JSON.stringify({status:'published_and_live_confirmed',code,record_reference:expected.record_reference,observed_at:expected.observed_at,run_id:process.env.GITHUB_RUN_ID,confirmed_at:new Date().toISOString()}));
     process.exit(0);
   } catch (error) {

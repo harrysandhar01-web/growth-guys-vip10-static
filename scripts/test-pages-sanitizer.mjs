@@ -42,7 +42,7 @@ try {
   assert.equal(deployedCurrent.record_reference, current.record_reference, 'public record identity changed');
   assert.equal(deployedCurrent.observed_at, current.observed_at, 'original observation timestamp changed');
   assert.equal(deployedCurrent.evidence_url, current.evidence_url, 'authorized evidence reference changed');
-  const receipt = JSON.parse(fs.readFileSync(out + '-receipt.json', 'utf8'));
+  const receipt = JSON.parse(fs.readFileSync(path.join(tmp, 'pages-deploy-receipt.json'), 'utf8'));
   assert.ok(receipt.retained_evidence_folder_count >= 1);
   assert.ok(receipt.removed_unreferenced_evidence_folder_count >= 1);
   assert.equal(receipt.canonical_origin, 'https://growthguysvip10.ca');

@@ -76,7 +76,7 @@ jobs:
         with:
           name: vip10-deployment-receipt-${{ github.run_id }}
           path: |
-            .deployment-readback-receipt.json
-            .pages-deploy-receipt.json
+            deployment-readback-receipt.json
+            pages-deploy-receipt.json
           if-no-files-found: error
           retention-days: 90

@@ -95,5 +95,5 @@ const report = {
   retained_evidence_folder_count: referencedFolders.size,
   removed_unreferenced_evidence_folder_count: removed.length
 };
-fs.writeFileSync(destination + '-receipt.json', JSON.stringify(report, null, 2) + '\n');
+fs.writeFileSync(path.join(path.dirname(destination), 'pages-deploy-receipt.json'), JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report));

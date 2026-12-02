@@ -269,7 +269,7 @@ jobs:
           name: vip10-publication-receipt-${{ github.run_id }}
           path: |
             artifacts/vip10-publication-receipt.json
-            .deployment-readback-receipt.json
-            .pages-deploy-receipt.json
+            deployment-readback-receipt.json
+            pages-deploy-receipt.json
           if-no-files-found: error
           retention-days: 90
