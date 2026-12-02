@@ -66,11 +66,28 @@ jobs:
               else
                 cp public/evidence/2026-11-23-vip10-cart-only/live-current-record-readback.json public/api/current-record.json
               fi
-              PUBLICATION_MODE="$mode" node "$GITHUB_WORKSPACE/scripts/owner-manual-publish.mjs"
-              python3 "$GITHUB_WORKSPACE/scripts/project-existing-current-record.py" --public-dir public
-              node "$GITHUB_WORKSPACE/scripts/validate-current-record-projection.mjs" public
-              node "$GITHUB_WORKSPACE/scripts/validate-current-facing-projection.mjs" public
-              node "$GITHUB_WORKSPACE/scripts/validate-canonical-snapshot.mjs" public
+              current_before=$(sha256sum public/api/current-record.json | cut -d ' ' -f1)
+              observation_time='2026-11-23 00:20'
+              if [ "$mode" = new ]; then observation_time='2026-11-23T00:20-08:00'; fi
+              OBSERVED_EASTERN="$observation_time" PUBLICATION_MODE="$mode" node "$GITHUB_WORKSPACE/scripts/owner-manual-publish.mjs"
+              if [ "$mode" = correction ]; then
+                python3 "$GITHUB_WORKSPACE/scripts/project-existing-current-record.py" --public-dir public
+                node "$GITHUB_WORKSPACE/scripts/validate-current-record-projection.mjs" public
+                node "$GITHUB_WORKSPACE/scripts/validate-current-facing-projection.mjs" public
+                node "$GITHUB_WORKSPACE/scripts/validate-canonical-snapshot.mjs" public
+              else
+                test "$current_before" = "$(sha256sum public/api/current-record.json | cut -d ' ' -f1)"
+                node - <<'NODE'
+          const fs=require('fs'),crypto=require('crypto');
+          const evidence=process.env.EVIDENCE_URL.slice(1);
+          const digest=crypto.createHash('sha256').update(fs.readFileSync('public/'+evidence)).digest('hex');
+          const id='vip10-cart-'+digest.slice(0,24);
+          const record=JSON.parse(fs.readFileSync('public/owner-records/'+id+'/record.json','utf8'));
+          const feed=JSON.parse(fs.readFileSync('public/verification-feed.json','utf8'));
+          const archive=fs.readFileSync('public/verification-archive/index.html','utf8');
+          if(record.code!=='VIP10'||record.observation_type!=='cart'||record.evidence_sha256!==digest||!archive.includes(id)||!JSON.stringify(feed).includes(id))throw new Error('cart_only_observation_not_synchronized');
+          NODE
+              fi
               test -s public/owner-publication-state.json
             )
           done
