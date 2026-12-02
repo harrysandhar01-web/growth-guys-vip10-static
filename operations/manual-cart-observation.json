@@ -1,0 +1,11 @@
+{
+  "site": "VIP10",
+  "owner_confirmed": true,
+  "observed_on_or_minute": "2026-12-02",
+  "evidence_url": "/evidence/2026-12-02-vip10-ghkcu-0409/vip10-cart.jpg",
+  "subtotal": "440.00",
+  "discount": "44.00",
+  "estimated_total": "356.40",
+  "payment_adjustment": "39.60",
+  "payment_adjustment_label": "Interac e-Transfer discount"
+}

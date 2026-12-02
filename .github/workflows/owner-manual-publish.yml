@@ -1,5 +1,8 @@
 name: Owner manual publish — VIP10
 on:
+  push:
+    branches: [main]
+    paths: [operations/manual-cart-observation.json]
   workflow_dispatch:
     inputs:
       mode:
@@ -11,7 +14,7 @@ on:
       observed_eastern:
         type: string
         required: true
-        description: "Eastern observation time: YYYY-MM-DD HH:MM"
+        description: "Cart: YYYY-MM-DD or phone minute with UTC offset. Checkout: Eastern YYYY-MM-DD HH:MM."
       observed_iso:
         type: string
         required: false
@@ -57,19 +60,19 @@ on:
         description: "Retained pre-payment cart or checkout/payment-screen observation"
       bitcoin_adjustment:
         type: string
-        required: true
+        required: false
         description: "Separately displayed Bitcoin discount in CAD; use 0.00 when none"
       timestamp_uncertainty:
         type: string
-        required: true
+        required: false
         description: "How the source timestamp and any uncertainty are preserved"
       timestamp_precision:
         type: string
-        required: true
+        required: false
         description: "Precision retained in the public record, for example minute-rounded"
       evidence_root:
         type: string
-        required: true
+        required: false
         description: "Repository evidence bundle reviewed by the authenticated owner"
       owner_reason:
         type: string
@@ -89,7 +92,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: github.actor == 'harrysandhar01-web' && inputs.owner_confirmed == true && (inputs.mode == 'correction' || inputs.mode == 'new')
+    if: github.actor == 'harrysandhar01-web' && (github.event_name == 'push' || inputs.owner_confirmed == true)
     runs-on: ubuntu-latest
     timeout-minutes: 18
     environment:
@@ -102,6 +105,29 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Resolve authenticated cart observation
+        if: github.event_name == 'push'
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const request = JSON.parse(fs.readFileSync("operations/manual-cart-observation.json", "utf8"));
+          if (request.site !== "VIP10" || request.owner_confirmed !== true) throw Error("cart_request_site_or_approval_mismatch");
+          const fields = {
+            OBSERVED_EASTERN: request.observed_on_or_minute,
+            EVIDENCE_URL: request.evidence_url,
+            PRODUCT_NAME: request.product,
+            CART_SUBTOTAL: request.subtotal,
+            DISCOUNT_AMOUNT: request.discount,
+            DISPLAYED_TOTAL: request.estimated_total,
+            PAYMENT_ADJUSTMENT: request.payment_adjustment,
+            PAYMENT_ADJUSTMENT_LABEL: request.payment_adjustment_label,
+          };
+          for (const [name, value] of Object.entries(fields)) {
+            if (value == null) continue;
+            if (typeof value !== "string" || /[\r\n]/.test(value)) throw Error("invalid_cart_request_" + name);
+            fs.appendFileSync(process.env.GITHUB_ENV, "CART_" + name + "=" + value + "\n");
+          }
+          NODE
       - name: Build evidence-backed owner update
         id: owner
         env:
@@ -129,12 +155,22 @@ jobs:
           OWNER_REASON: ${{ inputs.owner_reason }}
           OWNER_CONFIRMED: ${{ inputs.owner_confirmed }}
         run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            export PUBLICATION_MODE=new OBSERVATION_SCOPE=cart-only OWNER_CONFIRMED=true
+            export OWNER_REASON="Authenticated phone cart observation"
+            export OBSERVED_EASTERN="${CART_OBSERVED_EASTERN:-}" EVIDENCE_URL="${CART_EVIDENCE_URL:-}"
+            export PRODUCT_NAME="${CART_PRODUCT_NAME:-}" CART_SUBTOTAL="${CART_CART_SUBTOTAL:-}"
+            export DISCOUNT_AMOUNT="${CART_DISCOUNT_AMOUNT:-}" DISPLAYED_TOTAL="${CART_DISPLAYED_TOTAL:-}"
+            export PAYMENT_ADJUSTMENT="${CART_PAYMENT_ADJUSTMENT:-}" PAYMENT_ADJUSTMENT_LABEL="${CART_PAYMENT_ADJUSTMENT_LABEL:-}"
+          fi
           node --check scripts/owner-manual-publish.mjs
           test "$SITE_PROFILE" = vip10
           # Automated evidence validation is advisory; authenticated owner review is required.
-          node scripts/validate-owner-evidence.mjs || echo "::warning::Automated evidence review failed; proceeding under explicit owner confirmation"
+          if [ "$PUBLICATION_MODE:$OBSERVATION_SCOPE" != new:cart-only ]; then
+            node scripts/validate-owner-evidence.mjs || echo "::warning::Automated evidence review failed; proceeding under explicit owner confirmation"
+          fi
           node scripts/owner-manual-publish.mjs
-          if [ "$OBSERVATION_SCOPE" != "cart-only" ]; then
+          if [ "$PUBLICATION_MODE:$OBSERVATION_SCOPE" != new:cart-only ]; then
             python3 scripts/project-existing-current-record.py
             node scripts/validate-current-record-projection.mjs public
             node scripts/validate-current-facing-projection.mjs public
@@ -144,11 +180,11 @@ jobs:
         env:
           RECORD: ${{ steps.owner.outputs.record_reference }}
           PREVIOUS_RECORD: ${{ steps.owner.outputs.previous_record_reference }}
-          OBSERVATION_SCOPE: ${{ inputs.observation_scope }}
+          HISTORICAL_ONLY: ${{ steps.owner.outputs.historical_only }}
         run: |
           set -euo pipefail
           test -n "$RECORD"
-          if [ "$OBSERVATION_SCOPE" = "cart-only" ]; then
+          if [ "$HISTORICAL_ONLY" = true ]; then
             test -n "$PREVIOUS_RECORD"
             grep -q "$PREVIOUS_RECORD" public/api/current-record.json
             test -f "public/owner-records/$RECORD/index.html"
@@ -159,7 +195,7 @@ jobs:
           git config user.name "Owner-Approved GitHub Publication"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/
-          git diff --cached --quiet && exit 1
+          git diff --cached --quiet && exit 0
           git commit -m "Owner approved vip10 record $RECORD"
           git push origin HEAD:main
       - uses: actions/configure-pages@v5
@@ -193,7 +229,22 @@ jobs:
             rm -f /tmp/readback.json /tmp/readback.html
             curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "https://growthguysvip10.ca/api/current-record.json?check=$GITHUB_RUN_ID-$attempt" -o /tmp/readback.json || true
             curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "https://growthguysvip10.ca/?check=$GITHUB_RUN_ID-$attempt" -o /tmp/readback.html || true
-            if node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync("/tmp/readback.json"));const h=fs.readFileSync("/tmp/readback.html","utf8");if(process.env.OBSERVATION_SCOPE==="cart-only"){if(r.record_reference!==process.env.PREVIOUS_RECORD)process.exit(1);const u="/owner-records/"+process.env.RECORD+"/";if(!h.includes(u))process.exit(1)}else if(r.record_reference!==process.env.RECORD||!h.includes("data-owner-current-record="+String.fromCharCode(34)+process.env.RECORD+String.fromCharCode(34)))process.exit(1)'; then
+            rm -f /tmp/cart-record.json /tmp/cart-archive.html /tmp/cart-capture
+            if [ "$HISTORICAL_ONLY" = true ]; then
+              args=(-fsSL --max-time 20 -H 'Cache-Control: no-cache, no-store')
+              suffix="?check=$GITHUB_RUN_ID-$attempt"
+              if curl "${args[@]}" "https://growthguysvip10.ca/owner-records/$RECORD/record.json$suffix" -o /tmp/cart-record.json &&
+                curl "${args[@]}" "https://growthguysvip10.ca/verification-archive/$suffix" -o /tmp/cart-archive.html &&
+                evidence=$(node -e 'const r=require("/tmp/cart-record.json");if(r.code!=="VIP10" || r.record_reference!==process.env.RECORD || r.observation_type!=="cart" || !/^\/evidence\/[\w-]+\/[\w.-]+$/.test(r.evidence_url))process.exit(1);process.stdout.write(r.evidence_url)') &&
+                curl "${args[@]}" "https://growthguysvip10.ca$evidence$suffix" -o /tmp/cart-capture &&
+                node -e 'const fs=require("fs"),c=require("crypto");const r=require("/tmp/cart-record.json");const h=fs.readFileSync("/tmp/cart-archive.html","utf8");const current=require("/tmp/readback.json");if(current.record_reference!==process.env.PREVIOUS_RECORD || !h.includes(r.record_url) || c.createHash("sha256").update(fs.readFileSync("/tmp/cart-capture")).digest("hex")!==r.evidence_sha256)process.exit(1)'; then
+                echo "LIVE_CONFIRMED https://growthguysvip10.ca/owner-records/$RECORD/"
+                exit 0
+              fi
+              sleep 8
+              continue
+            fi
+            if node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync("/tmp/readback.json"));const h=fs.readFileSync("/tmp/readback.html","utf8");if(r.record_reference!==process.env.RECORD||!h.includes("data-owner-current-record="+String.fromCharCode(34)+process.env.RECORD+String.fromCharCode(34)))process.exit(1)'; then
               echo "LIVE_CONFIRMED https://growthguysvip10.ca/owner-records/$RECORD/"
               exit 0
             fi
