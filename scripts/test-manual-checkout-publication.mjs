@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { readManualCheckout } from './read-manual-checkout.mjs';
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'manual-checkout-test-'));
+const originalCwd = process.cwd();
+try {
+  const src = path.join(root, 'source');
+  const output = path.join(root, 'preview');
+  fs.mkdirSync(src);
+  for (const dir of ['public', 'scripts']) fs.cpSync(dir, path.join(src, dir), { recursive: true });
+  process.chdir(src);
+
+  const current = 'public/api/current-record.json';
+  const previous = JSON.parse(fs.readFileSync(current));
+  const code = previous.code;
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() - 1);
+  date.setUTCHours(12, 15, 0, 0);
+  const older = new Date(date);
+  older.setUTCDate(older.getUTCDate() - 1);
+  previous.observed_at = older.toISOString();
+  fs.writeFileSync(current, JSON.stringify(previous));
+
+  const folder = 'operations/manual-checkout/preview';
+  fs.mkdirSync(folder, { recursive: true });
+  const evidence = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jJ3sAAAAASUVORK5CYII=', 'base64');
+  fs.writeFileSync(path.join(folder, 'checkout.png'), evidence);
+  const request = {
+    code, checkout_code_applied: true, public_safe_image: true,
+    notification_minute: date.toISOString().slice(0, 16) + 'Z',
+    image: 'checkout.png', product: 'Manual checkout preview item', quantity: 1,
+    subtotal: '440.00', discount: '44.00', payment_method: 'Interac e-Transfer',
+    payment_discount: '39.60', total: '356.40', estimated_total: true,
+  };
+  const file = path.join(folder, 'observation.json');
+  fs.writeFileSync(file, JSON.stringify(request));
+  assert.throws(() => readManualCheckout(file, code === 'VIP10' ? 'GROWTH10' : 'VIP10', previous), /site_mismatch/);
+  const record = readManualCheckout(file, code, previous);
+  assert.equal(record.observed_at, date.toISOString());
+  assert.equal(record.shipping, null);
+  assert.equal(readManualCheckout(file, code, { ...previous, evidence_event_key: record.event_key }).reused, true);
+  fs.writeFileSync(file, JSON.stringify({ ...request, checkout_code_applied: false }));
+  assert.throws(() => readManualCheckout(file, code, previous), /requires_reviewed_checkout/);
+  fs.writeFileSync(file, JSON.stringify(request));
+
+  execFileSync(process.execPath, ['scripts/owner-checkout-publish.mjs', '--preview', output], {
+    env: { ...process.env, SITE_PROFILE: code.toLowerCase(), EVIDENCE_PACKAGE: file },
+    stdio: 'inherit',
+  });
+  const result = JSON.parse(fs.readFileSync(path.join(output, current)));
+  assert.equal(result.status, 'Verified at checkout');
+  assert.equal(result.timestamp_precision, 'minute');
+  assert.equal(result.run_type, 'manual');
+  assert.equal(result.estimated_total, true);
+  assert.equal(result.shipping_cad, null);
+  assert.equal(result.total_cad, '356.40');
+  assert.deepEqual(fs.readFileSync(path.join(output, 'public', result.evidence_url)), evidence);
+  const detail = fs.readFileSync(path.join(output, 'public', result.record_url, 'index.html'), 'utf8');
+  assert.match(detail, /Approximately/);
+  assert.match(detail, /estimated total/);
+  assert.ok(!detail.includes('CAD $null'));
+  assert.equal(JSON.parse(fs.readFileSync(current)).record_reference, previous.record_reference);
+} finally {
+  process.chdir(originalCwd);
+  fs.rmSync(root, { recursive: true, force: true });
+}

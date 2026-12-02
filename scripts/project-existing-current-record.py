@@ -208,7 +208,10 @@ class Projection:
         observed_utc = datetime.fromisoformat(record['observed_at'].replace('Z', '+00:00'))
         self.observed = observed_utc.astimezone(ZoneInfo('America/Toronto'))
         self.date = f'{observed_utc:%B} {observed_utc.day}, {observed_utc.year}'
-        self.time = f"{self.date} at {self.observed.hour % 12 or 12}:{self.observed.minute:02d}:{self.observed.second:02d} {'a.m.' if self.observed.hour < 12 else 'p.m.'} {self.observed:%Z}"
+        self.manual = record.get('run_type') == 'manual' and record.get('observed_time_precision') == 'minute'
+        seconds = '' if self.manual else f':{self.observed.second:02d}'
+        precision = ' (approx.)' if self.manual else ''
+        self.time = f"{self.date} at {self.observed.hour % 12 or 12}:{self.observed.minute:02d}{seconds} {'a.m.' if self.observed.hour < 12 else 'p.m.'} {self.observed:%Z}{precision}"
         self.product = record['product_name']
         self.subtotal = self.amount('subtotal_cad')
         self.discount = self.amount('discount_cad')
@@ -218,7 +221,22 @@ class Projection:
         self.scope = record['scope'].replace('Automated verification stopped at the checkout/payment screen.', 'Checked before payment.')
         self.benefit = f'VIP10 saved CAD {self.discount} (10%) on {self.product}.'
         self.breakdown = f'CAD {self.subtotal} item subtotal − CAD {self.discount} VIP10 code discount'
-        if self.checkout:
+        if self.manual:
+            self.shipping = self.amount('shipping_cad') if record.get('shipping_cad') is not None else None
+            self.adjustment = self.amount('currency_fee_discount_cad') if record.get('currency_fee_discount_cad') is not None else None
+            self.charge = None
+            self.bitcoin = self.amount('bitcoin_adjustment_cad') if record.get('bitcoin_adjustment_cad') is not None else None
+            if self.shipping is not None:
+                self.breakdown += f' + CAD {self.shipping} shipping'
+            if self.adjustment is not None:
+                label = record.get('payment_adjustment_label') or 'payment-method discount'
+                self.breakdown += f' − CAD {self.adjustment} {label}'
+            if self.bitcoin is not None:
+                self.breakdown += f' − CAD {self.bitcoin} Bitcoin discount'
+            total_label = 'estimated total' if record.get('estimated_total') else 'displayed total'
+            self.breakdown += f'; CAD {self.total} {total_label}.'
+            self.summary = f'VIP10: 10% off {self.product}, verified at checkout {self.date}. CAD {self.total} {total_label}.'
+        elif self.checkout:
             # These are separate checkout fields, not a product-price substitution.
             self.shipping = self.amount('shipping_cad')
             self.adjustment = self.amount('currency_fee_discount_cad', '0.00')
@@ -236,7 +254,7 @@ class Projection:
         self.title = ''
         self.answers = {
             'What is the Growth Guys discount code?': self.benefit + ' ' + self.summary,
-            'What does verified at checkout mean here?': f'{self.method} retained the code response, item, discount and final order-summary fields on {self.time}. {self.scope} This is evidence for that session, not a guarantee for every product or future checkout.',
+            'What does verified at checkout mean here?': f'{self.method} retained the code response, item, discount and displayed checkout amounts on {self.time}. {self.scope} This is evidence for that session, not a guarantee for every product or future checkout.',
             'How should a reader use a current verification record?': self.benefit + ' Observed ' + self.time + '. ' + self.breakdown + ' Compare the retained record with the merchant’s live checkout and current terms for your own session.',
         }
 
@@ -458,7 +476,7 @@ class Projection:
             elif text.startswith('The check stays at the cart stage.'):
                 node.put(self.method + ' verified the 10% discount at checkout. ' + self.breakdown + ' ' + self.scope)
             elif text.startswith('VIP10 provides a documented 10% cart discount record with no minimum'):
-                node.put(self.benefit + ' The latest accepted checkout record provides the exact Toronto timestamp, separate order-summary fields and retained evidence. This item check does not establish a universal minimum-order or site-wide eligibility policy.')
+                node.put(self.benefit + ' The latest accepted checkout record provides the observation time, visible checkout amounts and retained evidence. This item check does not establish a universal minimum-order or site-wide eligibility policy.')
             elif text.startswith('The record is limited to the visible guest-cart response.'):
                 node.put(self.method + ' records the named item, accepted code, shipping, separate adjustment and displayed final total. ' + self.scope)
             elif text.startswith('Verification records are classified as Documented cart result or Documented manual record'):
@@ -527,7 +545,7 @@ class Projection:
             # Correct the visible prefix, but do not invent missing React rows.
             result = result.replace('"aria-label":"VIP10 Bitcoin savings notice"', '"aria-label":"Current VIP10 checkout adjustments"')
             result = re.sub(r'("children":")Pay with Bitcoin for 20% off$',
-                            lambda m: m[1] + 'Bitcoin discount in this observed checkout: CAD ' + self.bitcoin + '.', result)
+                            lambda m: m[1] + ('Bitcoin discount in this observed checkout: CAD ' + self.bitcoin + '.' if self.bitcoin is not None else 'See the documented checkout amounts.'), result)
         return result
 
     def flight(self, text):
