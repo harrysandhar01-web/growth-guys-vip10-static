@@ -99,7 +99,7 @@ jobs:
           OWNER_CONFIRMED: 'true'
           SITE_PROFILE: vip10
           PUBLICATION_MODE: new
-          OBSERVATION_SCOPE: cart-only
+          OBSERVATION_SCOPE: checkout-payment-screen
           OBSERVED_EASTERN: '2026-11-23 00:20'
           OWNER_REASON: 'Regression test: stale observation must not replace the current record'
         run: |
