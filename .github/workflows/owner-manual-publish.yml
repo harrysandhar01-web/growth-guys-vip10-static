@@ -222,7 +222,7 @@ jobs:
         env:
           RECORD: ${{ steps.owner.outputs.record_reference }}
           PREVIOUS_RECORD: ${{ steps.owner.outputs.previous_record_reference }}
-          OBSERVATION_SCOPE: ${{ inputs.observation_scope }}
+          HISTORICAL_ONLY: ${{ steps.owner.outputs.historical_only }}
         run: |
           set -euo pipefail
           for attempt in $(seq 1 12); do
