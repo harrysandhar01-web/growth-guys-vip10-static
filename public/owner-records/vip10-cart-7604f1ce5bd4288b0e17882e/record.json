@@ -1,0 +1,23 @@
+{
+  "code": "VIP10",
+  "record_reference": "vip10-cart-7604f1ce5bd4288b0e17882e",
+  "record_url": "/owner-records/vip10-cart-7604f1ce5bd4288b0e17882e/",
+  "canonical_url": "https://growthguysvip10.ca/owner-records/vip10-cart-7604f1ce5bd4288b0e17882e/",
+  "status": "Cart observation",
+  "observation_type": "cart",
+  "observed_on": "2026-12-02",
+  "observed_at": null,
+  "timestamp_precision": "date",
+  "published_at": "2026-12-02T13:11:04.508Z",
+  "currency": "CAD",
+  "product_name": null,
+  "subtotal_cad": "440.00",
+  "discount_cad": "44.00",
+  "total_cad": "356.40",
+  "total_is_estimated": true,
+  "bitcoin_adjustment_cad": null,
+  "payment_adjustment_cad": "39.60",
+  "payment_adjustment_label": "Interac e-Transfer discount",
+  "evidence_url": "/evidence/2026-12-02-vip10-ghkcu-0409/vip10-cart.jpg",
+  "evidence_sha256": "7604f1ce5bd4288b0e17882e6d861f789bd931298f392c65cc87cae26ab2111f"
+}

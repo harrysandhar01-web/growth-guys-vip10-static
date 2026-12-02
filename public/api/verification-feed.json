@@ -970,6 +970,21 @@
       "shipping": "20.00",
       "currencyFeeDiscount": "4.50",
       "evidenceUrl": "/evidence/2026-12-01-vip10-tirzepatide-laptop-1796113777832/original-checkout.webp"
+    },
+    {
+      "recordReference": "vip10-cart-7604f1ce5bd4288b0e17882e",
+      "recordUrl": "/owner-records/vip10-cart-7604f1ce5bd4288b0e17882e/",
+      "checkedAt": null,
+      "observedOn": "2026-12-02",
+      "status": "cart-observation",
+      "recordType": "Cart observation",
+      "productName": null,
+      "currency": "CAD",
+      "code": "VIP10",
+      "discountAmount": "44.00",
+      "cartSubtotal": "440.00",
+      "displayedTotal": "356.40",
+      "evidenceUrl": "/evidence/2026-12-02-vip10-ghkcu-0409/vip10-cart.jpg"
     }
   ],
   "health": {
