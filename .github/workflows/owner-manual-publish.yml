@@ -134,18 +134,28 @@ jobs:
           # Automated evidence validation is advisory; authenticated owner review is required.
           node scripts/validate-owner-evidence.mjs || echo "::warning::Automated evidence review failed; proceeding under explicit owner confirmation"
           node scripts/owner-manual-publish.mjs
-          python3 scripts/project-existing-current-record.py
-          node scripts/validate-current-record-projection.mjs public
-          node scripts/validate-current-facing-projection.mjs public
-          node scripts/validate-canonical-snapshot.mjs public
+          if [ "$OBSERVATION_SCOPE" != "cart-only" ]; then
+            python3 scripts/project-existing-current-record.py
+            node scripts/validate-current-record-projection.mjs public
+            node scripts/validate-current-facing-projection.mjs public
+            node scripts/validate-canonical-snapshot.mjs public
+          fi
       - name: Write directly to production source
         env:
           RECORD: ${{ steps.owner.outputs.record_reference }}
+          PREVIOUS_RECORD: ${{ steps.owner.outputs.previous_record_reference }}
+          OBSERVATION_SCOPE: ${{ inputs.observation_scope }}
         run: |
           set -euo pipefail
           test -n "$RECORD"
-          grep -q "$RECORD" public/api/current-record.json
-          grep -q "$RECORD" public/index.html
+          if [ "$OBSERVATION_SCOPE" = "cart-only" ]; then
+            test -n "$PREVIOUS_RECORD"
+            grep -q "$PREVIOUS_RECORD" public/api/current-record.json
+            test -f "public/owner-records/$RECORD/index.html"
+          else
+            grep -q "$RECORD" public/api/current-record.json
+            grep -q "$RECORD" public/index.html
+          fi
           git config user.name "Owner-Approved GitHub Publication"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/
@@ -175,13 +185,15 @@ jobs:
       - name: Confirm public record
         env:
           RECORD: ${{ steps.owner.outputs.record_reference }}
+          PREVIOUS_RECORD: ${{ steps.owner.outputs.previous_record_reference }}
+          OBSERVATION_SCOPE: ${{ inputs.observation_scope }}
         run: |
           set -euo pipefail
           for attempt in $(seq 1 12); do
             rm -f /tmp/readback.json /tmp/readback.html
             curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "https://growthguysvip10.ca/api/current-record.json?check=$GITHUB_RUN_ID-$attempt" -o /tmp/readback.json || true
             curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "https://growthguysvip10.ca/?check=$GITHUB_RUN_ID-$attempt" -o /tmp/readback.html || true
-            if node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync("/tmp/readback.json"));const h=fs.readFileSync("/tmp/readback.html","utf8");if(r.record_reference!==process.env.RECORD||!h.includes("data-owner-current-record="+String.fromCharCode(34)+process.env.RECORD+String.fromCharCode(34)))process.exit(1)'; then
+            if node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync("/tmp/readback.json"));const h=fs.readFileSync("/tmp/readback.html","utf8");if(process.env.OBSERVATION_SCOPE==="cart-only"){if(r.record_reference!==process.env.PREVIOUS_RECORD)process.exit(1);const u="/owner-records/"+process.env.RECORD+"/";if(!h.includes(u))process.exit(1)}else if(r.record_reference!==process.env.RECORD||!h.includes("data-owner-current-record="+String.fromCharCode(34)+process.env.RECORD+String.fromCharCode(34)))process.exit(1)'; then
               echo "LIVE_CONFIRMED https://growthguysvip10.ca/owner-records/$RECORD/"
               exit 0
             fi
