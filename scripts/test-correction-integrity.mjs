@@ -16,3 +16,13 @@ for (const field of ['evidence_event_key','observed_at','product','quantity','li
   assert.throws(() => assertCorrectionPreservesObservation(accepted, mutated), /correction_must_preserve_immutable_observation|correction_event_key_must_match_pinned_record/, field + ' mutation accepted');
 }
 console.log('correction integrity preserves same-event checkout data and rejects event/product/payment/component mutations');
+const historical = { ...accepted, evidence_event_key: undefined, source_record_reference: undefined, record_reference: 'vip10-owner-historical-1' };
+delete historical.evidence_event_key;
+delete historical.source_record_reference;
+const generatedId = correctionEventKey(historical);
+assert.match(generatedId, /^internal-correction-vip10-[a-f0-9]{24}$/);
+const repaired = { ...historical, source_record_reference: historical.record_reference, correction_note: 'metadata repair' };
+assert.equal(correctionEventKey(repaired), generatedId);
+assert.equal(Object.hasOwn(repaired, 'evidence_event_key'), false, 'internal ID must not be written as evidence identity');
+assert.doesNotThrow(() => assertCorrectionPreservesObservation(historical, repaired));
+assert.throws(() => correctionEventKey({ code: 'VIP10' }), /correction_event_identity_required/);

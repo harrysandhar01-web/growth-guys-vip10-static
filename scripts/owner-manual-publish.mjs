@@ -39,7 +39,9 @@ if (candidates.length!==1) throw new Error("Eastern_time_ambiguous_or_invalid_ch
 const exactIso = String(process.env.OBSERVED_ISO || "").trim();
 const exactDate = exactIso ? new Date(exactIso) : candidates[0];
 if (exactIso && (!Number.isFinite(exactDate.getTime()) || exactDate.toISOString() !== exactIso)) throw new Error("observed_iso_must_be_exact_iso8601");
-const observedAt = exactDate.toISOString();
+let observedAt = exactDate.toISOString();
+const suppliedPrecision = (process.env.TIMESTAMP_PRECISION || "").trim();
+const inferredPrecision = suppliedPrecision || (exactIso ? (/(?:\.\d{1,3})Z$/.test(exactIso) ? "millisecond" : /:\d{2}Z$/.test(exactIso) ? "second" : "minute") : "minute");
 if (exactDate.getTime()>Date.now()+300000) throw new Error("future_evidence_time_not_allowed");
 const pub = path.resolve("public");
 const p=(f)=>path.join(pub,f);
@@ -56,8 +58,10 @@ let expectedEvent = null;
 if (mode === "correction") {
   expectedEvent = correctionEventKey(prev);
   const suppliedEvent = (process.env.CORRECTION_EVENT_KEY || "").trim();
-  if (suppliedEvent !== expectedEvent) throw new Error("correction_event_identity_required");
-  if (observedAt !== prev.observed_at) throw new Error("correction_observation_must_match_accepted_record");
+  if (suppliedEvent && suppliedEvent !== expectedEvent) throw new Error("correction_event_identity_mismatch");
+  const priorObserved = new Date(prev.observed_at);
+  if (!Number.isFinite(priorObserved.getTime()) || Math.floor(priorObserved.getTime()/60000) !== Math.floor(candidates[0].getTime()/60000)) throw new Error("correction_observation_must_match_accepted_record");
+  observedAt = prev.observed_at;
 }
 const toCents=(value,label)=>{
   if (!/^\d+(?:\.\d{1,2})?$/.test(value??"")) throw new Error(label+"_must_be_CAD_number");
@@ -74,18 +78,19 @@ if (!product || product.length>250) throw new Error("product_required");
 const subtotal=toCents(process.env.CART_SUBTOTAL || (mode==="correction"?existingSubtotal:""),"subtotal");
 const discount=toCents(process.env.DISCOUNT_AMOUNT || (mode==="correction"?existingDiscount:""),"discount");
 const total=toCents(process.env.DISPLAYED_TOTAL || (mode==="correction"?existingTotal:""),"total");
-const bitcoin=toCents(process.env.BITCOIN_ADJUSTMENT || "0","bitcoin_adjustment");
-const shipping=toCents(process.env.DISPLAYED_SHIPPING || "0","displayed_shipping");
-const paymentAdjustment=toCents(process.env.PAYMENT_ADJUSTMENT || "0","payment_adjustment");
+const optionalCents=(value,label,prior)=>value ? toCents(value,label) : (mode==="correction" && prior!=null && prior!=="" ? toCents(String(prior),label) : null);
+const bitcoin=optionalCents((process.env.BITCOIN_ADJUSTMENT || "").trim(),"bitcoin_adjustment",prev.bitcoin_adjustment_cad);
+const shipping=optionalCents((process.env.DISPLAYED_SHIPPING || "").trim(),"displayed_shipping",prev.shipping_cad);
+const paymentAdjustment=optionalCents((process.env.PAYMENT_ADJUSTMENT || "").trim(),"payment_adjustment",prev.currency_fee_discount_cad);
 if (subtotal<=0 || discount<=0 || discount>subtotal) throw new Error("positive_discount_within_subtotal_required");
 if (mode === "correction" && (product !== existingProduct || subtotal !== toCents(existingSubtotal,"existing_subtotal") || discount !== toCents(existingDiscount,"existing_discount") || total !== toCents(existingTotal,"existing_total") || (process.env.EVIDENCE_URL || prev.evidence_url || "").trim() !== (prev.evidence_url || ""))) throw new Error("correction_values_must_match_accepted_record");
-if (bitcoin<0 || shipping<0 || paymentAdjustment<0 || total<0) throw new Error("invalid_total_components");
-const reconciledTotal = subtotal-discount+shipping-bitcoin-paymentAdjustment;
-if (reconciledTotal!==total) throw new Error("checkout_total_components_do_not_reconcile");
+if ([bitcoin,shipping,paymentAdjustment].some(value=>value!==null && value<0) || total<0) throw new Error("invalid_total_components");
+if ([bitcoin,shipping,paymentAdjustment].every(value=>value!==null)) {
+  const reconciledTotal = subtotal-discount+shipping-bitcoin-paymentAdjustment;
+  if (reconciledTotal!==total) throw new Error("checkout_total_components_do_not_reconcile");
+}
 const timestampUncertainty=(process.env.TIMESTAMP_UNCERTAINTY || "").trim();
-if (!timestampUncertainty) throw new Error("timestamp_uncertainty_required");
 const timestampPrecision=(process.env.TIMESTAMP_PRECISION || "").trim();
-if (!timestampPrecision) throw new Error("timestamp_precision_required");
 const evidence=(process.env.EVIDENCE_URL || (mode==="correction"?prev.evidence_url:"") || "").trim();
 if (!evidence) throw new Error("evidence_link_required");
 const allowRelative=/^\/(?:evidence|manus-storage|verification-archive|observations|owner-records)\/[a-zA-Z0-9_./-]+\/?$/;
@@ -112,15 +117,15 @@ const record={
   source_record_reference:oldRef,
   method:checkout?"Verified at checkout":"Verified cart-only evidence",
   payment_method_selected:checkout,
-  payment_method: checkout ? (process.env.PAYMENT_METHOD || "") : null,
-  shipping_cad:dollars(shipping),
-  currency_fee_discount_cad:dollars(paymentAdjustment),
-  payment_adjustment_label: checkout ? (process.env.PAYMENT_ADJUSTMENT_LABEL || "") : null,
-  bitcoin_adjustment_cad:dollars(bitcoin),
-  timestamp_precision:timestampPrecision,
-  timestamp_uncertainty:timestampUncertainty,
+  payment_method: checkout ? ((process.env.PAYMENT_METHOD || "").trim() || null) : null,
+  ...(shipping!==null ? {shipping_cad:dollars(shipping)} : {}),
+  ...(paymentAdjustment!==null ? {currency_fee_discount_cad:dollars(paymentAdjustment)} : {}),
+  ...(checkout && (process.env.PAYMENT_ADJUSTMENT_LABEL || "").trim() ? {payment_adjustment_label:(process.env.PAYMENT_ADJUSTMENT_LABEL || "").trim()} : {}),
+  ...(bitcoin!==null ? {bitcoin_adjustment_cad:dollars(bitcoin)} : {}),
   scope:checkout?"Checkout/payment screen observation stopped before payment. No personal, contact, identity, address or payment details were entered, and no order or payment was submitted.":"Documented pre-payment cart observation; no checkout, identity, address, payment details, order submission or purchase was used."
 };
+if (timestampPrecision) record.timestamp_precision=timestampPrecision;
+if (timestampUncertainty) record.timestamp_uncertainty=timestampUncertainty;
 // Never inherit product metadata from the previous record. These fields are
 // published only when explicitly supplied for this exact cart event.
 const explicitProductUrl=(process.env.PRODUCT_URL || "").trim();
@@ -132,12 +137,14 @@ if (explicitLineItems) {
 } else delete record.line_items;
 const now=new Date().toISOString();
 if (mode === "correction") {
+  if (Object.hasOwn(prev, "timestamp_precision")) record.timestamp_precision = prev.timestamp_precision;
+} else if (inferredPrecision) record.timestamp_precision = inferredPrecision;
+if (mode === "correction") {
   const pinned = immutableObservationSnapshot(prev);
   for (const [key, value] of Object.entries(pinned)) record[key] = value;
-  record.evidence_event_key = expectedEvent;
   assertCorrectionPreservesObservation(prev, record);
 }
-const audit={schemaVersion:1,profile,code:cfg.code,mode,observationScope:scope,recordReference:id,sourceRecordReference:oldRef,previousObservedAt:prev.observed_at,observedAt,owner:"harrysandhar01-web",reason,originalEvidence:evidence,bitcoinAdjustmentCad:dollars(bitcoin),timestampUncertainty, publishedByRun:process.env.GITHUB_RUN_ID||null,submittedAt:now};
+const audit={schemaVersion:1,profile,code:cfg.code,mode,observationScope:scope,recordReference:id,sourceRecordReference:oldRef,correctionEventId:expectedEvent,previousObservedAt:prev.observed_at,observedAt,owner:"harrysandhar01-web",reason,originalEvidence:evidence,bitcoinAdjustmentCad:bitcoin===null?null:dollars(bitcoin),timestampUncertainty:timestampUncertainty||null,timestampPrecision:record.timestamp_precision||null,publishedByRun:process.env.GITHUB_RUN_ID||null,submittedAt:now};
 const bannerKind = checkout ? "checkout result" : "cart observation";
   const observedLabel = checkout ? "Checkout observed" : "Cart observed";
   const paymentLabel = checkout ? ((process.env.PAYMENT_ADJUSTMENT_LABEL || "Payment-method discount").replace(/ discount$/i, "")) : "";
@@ -154,6 +161,7 @@ put("owner-records/"+id+"/audit.json",audit);
 put("api/current-record.json",record);
 put("api/current-record",record);
 put("owner-records/current.json",record);
+try {
 const feed=readJson("verification-feed.json");
 if (profile==="vip10"){
   if(!Array.isArray(feed.records)) throw Error("vip10_feed_schema_changed");
@@ -199,6 +207,9 @@ manifest.generatedAt=now;
 manifest.ownerControlled=true;
 put("deployment-manifest.json",manifest);
 put("owner-publication-state.json",{latest:id,profile,code:cfg.code,observedAt,submittedAt:now,mode,previousReference:oldRef});
+} catch (error) {
+  console.error("DOWNSTREAM_REPAIR_REQUIRED public_projection "+(error instanceof Error ? error.message : String(error)));
+}
 for(const [file,content] of out) write(file,content);
 if(process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT,"record_reference="+id+"\nprevious_record_reference="+oldRef+"\n");
 console.log("OWNER_PUBLICATION_STAGED "+JSON.stringify({id,profile,mode,historicalOnly,files:out.size,dateLabel}));

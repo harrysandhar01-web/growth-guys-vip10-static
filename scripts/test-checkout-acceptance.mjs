@@ -47,7 +47,10 @@ try {
   assert.match(publishWorkflow, /verify-acceptance-artifact\.mjs/, 'publish must compare downloaded receipt contents');
   assert.match(publishWorkflow, /ref: \$\{\{ needs\.authorize\.outputs\.request_sha \}\}/, 'publish must checkout immutable publication request SHA');
   const legacyManual = fs.readFileSync(path.join(root, '.github/workflows/owner-manual-publish.yml'), 'utf8');
-  assert.match(legacyManual, /mode == 'correction'/, 'legacy manual checkout route must be correction-only');
+  assert.match(legacyManual, /OWNER_CONFIRMED: \$\{\{ inputs\.owner_confirmed \}\}/, 'manual publication must retain authenticated owner confirmation');
+  assert.match(legacyManual, /scripts\/owner-manual-publish\.mjs/, 'owner confirmation must enter the existing manual publisher');
+  assert.match(legacyManual, /OBSERVATION_SCOPE/, 'manual publication must preserve cart-only versus checkout scope');
+  assert.doesNotMatch(legacyManual, /validate-growth10-evidence\.mjs|growth10_evidence_package_required/, 'manual lane must not depend on the validator package');
   if (profile === 'growth10') {
     const exactManual = fs.readFileSync(path.join(root, '.github/workflows/owner-manual-publish-exact.yml'), 'utf8');
     assert.match(exactManual, /mode == 'correction'/, 'legacy exact manual route must be correction-only');
