@@ -7,6 +7,42 @@ if (!fs.existsSync(source)) throw new Error('pages_source_missing');
 fs.rmSync(destination, { recursive: true, force: true });
 fs.cpSync(source, destination, { recursive: true });
 
+// Keep provenance in the accepted source records, but never ship operational IDs
+// or source fingerprints in public JSON projections.
+const privateProjectionFields = new Set([
+  'source_task', 'evidence_event_key', 'source_record_reference', 'source_excerpt_url',
+  'evidence_sha256', 'evidence_digest', 'evidence_digests', 'event_key',
+  'declared_sha256', 'declared_hashes', 'declared_hash_match', 'sha256', 'hash',
+  'source', 'record_source'
+]);
+const redactedProjectionFields = Object.create(null);
+function redactPrivateFields(value) {
+  if (Array.isArray(value)) return value.map(redactPrivateFields);
+  if (!value || typeof value !== 'object') return value;
+  for (const key of Object.keys(value)) {
+    if (privateProjectionFields.has(key)) {
+      delete value[key];
+      redactedProjectionFields[key] = (redactedProjectionFields[key] || 0) + 1;
+    } else value[key] = redactPrivateFields(value[key]);
+  }
+  return value;
+}
+function sanitizeJsonTree(directory) {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) sanitizeJsonTree(file);
+    else if (entry.isFile() && entry.name.endsWith('.json')) {
+      let value;
+      try { value = JSON.parse(fs.readFileSync(file, 'utf8')); }
+      catch { throw new Error('invalid_json_deployment_asset:' + path.relative(destination, file)); }
+      const before = JSON.stringify(value);
+      value = redactPrivateFields(value);
+      if (JSON.stringify(value) !== before) fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
+    }
+  }
+}
+sanitizeJsonTree(destination);
+
 const referencedFolders = new Set();
 const collectEvidence = value => {
   if (typeof value !== 'string') return;
@@ -53,10 +89,11 @@ if (fs.existsSync(evidenceRoot)) {
   }
 }
 const report = {
-  status: 'sanitized_pages_tree', source, destination,
-  evidence_allowlist_sources: ['api/current-record.json', 'owner-records/current.json', 'verification-feed.json', 'owner-records/*/record.json'],
-  retained_evidence_folders: [...referencedFolders].sort(),
-  removed_unreferenced_evidence_folders: removed.sort()
+  status: 'sanitized_pages_tree',
+  canonical_origin: fs.existsSync(path.join(source, 'CNAME')) ? 'https://' + fs.readFileSync(path.join(source, 'CNAME'), 'utf8').trim() : null,
+  redacted_projection_fields: Object.fromEntries(Object.entries(redactedProjectionFields).sort()),
+  retained_evidence_folder_count: referencedFolders.size,
+  removed_unreferenced_evidence_folder_count: removed.length
 };
-fs.writeFileSync(path.join(destination, 'PAGES_SANITIZATION_RECEIPT.json'), JSON.stringify(report, null, 2) + '\n');
+fs.writeFileSync(destination + '-receipt.json', JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report));

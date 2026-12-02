@@ -12,6 +12,15 @@ try {
   const current = JSON.parse(fs.readFileSync(path.join(source, 'api/current-record.json'), 'utf8'));
   const acceptedFolder = current.evidence_url?.match(/\/evidence\/([^/]+)/)?.[1];
   assert.ok(acceptedFolder, 'fixture must contain accepted current evidence');
+  const privateFields = {
+    source_task: 'private-task-fixture', evidence_event_key: 'private-event-fixture',
+    source_record_reference: 'private-source-record-fixture', source_excerpt_url: '/private/source.html',
+    evidence_sha256: 'private-evidence-hash-fixture', record_source: 'private-builder-fixture',
+    event_key: 'private-index-event-fixture', declared_sha256: 'private-index-hash-fixture',
+    sha256: 'private-file-hash-fixture', hash: 'private-hash-fixture', source: 'private-source-fixture'
+  };
+  Object.assign(current, privateFields, { private_nested: { declared_hashes: ['private-list-fixture'], declared_hash_match: true } });
+  fs.writeFileSync(path.join(source, 'api/current-record.json'), JSON.stringify(current, null, 2));
   const candidateFolder = 'synthetic-unaccepted-candidate';
   fs.mkdirSync(path.join(source, 'evidence', candidateFolder), { recursive: true });
   fs.writeFileSync(path.join(source, 'evidence', candidateFolder, 'candidate.txt'), 'must not ship');
@@ -22,9 +31,22 @@ try {
   execFileSync(process.execPath, ['scripts/prepare-pages-tree.mjs', source, out], { stdio: 'pipe' });
   assert.equal(fs.existsSync(path.join(out, 'evidence', acceptedFolder)), true, 'accepted current evidence was removed');
   assert.equal(fs.existsSync(path.join(out, 'evidence', candidateFolder)), false, 'unaccepted candidate leaked');
-  const receipt = JSON.parse(fs.readFileSync(path.join(out, 'PAGES_SANITIZATION_RECEIPT.json'), 'utf8'));
-  assert.ok(receipt.retained_evidence_folders.includes(acceptedFolder));
-  assert.ok(receipt.removed_unreferenced_evidence_folders.includes(candidateFolder));
-  assert.deepEqual(receipt.evidence_allowlist_sources, ['api/current-record.json', 'owner-records/current.json', 'verification-feed.json', 'owner-records/*/record.json']);
+  const sourceCurrent = JSON.parse(fs.readFileSync(path.join(source, 'api/current-record.json'), 'utf8'));
+  const deployedCurrent = JSON.parse(fs.readFileSync(path.join(out, 'api/current-record.json'), 'utf8'));
+  for (const [key, value] of Object.entries(privateFields)) {
+    assert.equal(sourceCurrent[key], value, `source provenance ${key} was altered`);
+    assert.equal(Object.hasOwn(deployedCurrent, key), false, `private field ${key} leaked into deployment`);
+  }
+  assert.equal(Object.hasOwn(deployedCurrent.private_nested, 'declared_hashes'), false, 'nested private hash list leaked');
+  assert.equal(Object.hasOwn(deployedCurrent.private_nested, 'declared_hash_match'), false, 'nested private hash flag leaked');
+  assert.equal(deployedCurrent.record_reference, current.record_reference, 'public record identity changed');
+  assert.equal(deployedCurrent.observed_at, current.observed_at, 'original observation timestamp changed');
+  assert.equal(deployedCurrent.evidence_url, current.evidence_url, 'authorized evidence reference changed');
+  const receipt = JSON.parse(fs.readFileSync(out + '-receipt.json', 'utf8'));
+  assert.ok(receipt.retained_evidence_folder_count >= 1);
+  assert.ok(receipt.removed_unreferenced_evidence_folder_count >= 1);
+  assert.equal(receipt.canonical_origin, 'https://growthguysvip10.ca');
+  assert.ok(receipt.redacted_projection_fields.source_task > 0, 'redaction receipt missing field counts');
+  assert.equal(fs.existsSync(path.join(out, 'PAGES_SANITIZATION_RECEIPT.json')), false, 'private sanitizer receipt leaked into public Pages root');
   console.log('pages sanitizer retained accepted evidence and excluded candidate/self-reference metadata');
 } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
