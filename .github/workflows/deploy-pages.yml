@@ -30,6 +30,7 @@ jobs:
       - name: Validate current accepted record and canonical routes locally
         run: |
           node scripts/validate-canonical-snapshot.mjs public
+          node scripts/validate-seo-snapshot.mjs public
           node scripts/validate-current-record-projection.mjs public
           node scripts/test-pages-sanitizer.mjs
       - name: Generate optional public history and evidence indexes

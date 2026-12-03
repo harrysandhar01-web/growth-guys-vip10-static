@@ -1,188 +1,237 @@
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-const expected = JSON.parse(readFileSync('public/api/current-record.json', 'utf8'));
-const projectionRoot = existsSync('.pages-deploy') ? '.pages-deploy' : 'public';
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const publicRoot = path.join(repoRoot, 'public');
+const expected = JSON.parse(fs.readFileSync(path.join(publicRoot, 'api/current-record.json'), 'utf8'));
+const projectionRoot = fs.existsSync(path.join(repoRoot, '.pages-deploy')) ? path.join(repoRoot, '.pages-deploy') : publicRoot;
 const origin = process.env.SITE_ORIGIN;
 const code = process.env.SITE_CODE;
-const slug = code.toLowerCase();
-assertConfiguration();
-function assertConfiguration() { if (!['VIP10','GROWTH10'].includes(code) || origin !== 'https://growthguys' + slug + '.ca') throw new Error('site configuration mismatch'); }
-const assert = (ok, message) => { if (!ok) throw new Error(message); };
-assert(expected.code === code && expected.record_reference && expected.record_url, 'source identity missing');
-let lastError;
-let fullAuditStarted = false;
-for (let attempt = 1; attempt <= 10; attempt++) {
-  try {
-    const get = async (path) => {
-      const url = new URL(path, origin);
-      assert(url.origin === origin, 'unexpected destination origin');
-      url.searchParams.set('readback', process.env.GITHUB_RUN_ID + '-' + attempt);
-      const response = await fetch(url, { headers: {'Cache-Control':'no-cache, no-store','Pragma':'no-cache'}, signal: AbortSignal.timeout(20000) });
-      assert(response.ok && new URL(response.url).origin === origin, 'readback HTTP/origin mismatch: ' + url.pathname);
-      return Buffer.from(await response.arrayBuffer());
-    };
-    const recordDir = expected.record_url.endsWith('/') ? expected.record_url : expected.record_url + '/';
-    const [api, home, archive, feed, detail, sitemap] = await Promise.all([
-      get('/api/current-record.json'), get('/'), get('/verification-archive/'),
-      get('/verification-feed.json'), get(recordDir + 'record.json'), get('/sitemap.xml')
-    ]);
-    let evidenceReadback = { url: expected.evidence_url ? new URL(expected.evidence_url, origin).href : null, status: expected.evidence_url ? 'unconfirmed' : 'not_provided' };
-    // Test each directory with and without its trailing slash. Redirects must stay on the canonical origin.
-    const canonicalPage = (html, expectedURL) => {
-      const canonical = html.match(/<link\b[^>]*\brel=["']canonical["'][^>]*>/i)?.[0];
-      const href = canonical?.match(/\bhref=["']([^"']+)["']/i)?.[1];
-      assert(href === expectedURL, 'canonical mismatch: ' + expectedURL);
-      assert(html.includes(expected.record_reference), 'stale page: ' + expectedURL);
-    };
-    for (const route of ['/' + slug + '/', '/verification-archive/', recordDir]) {
-      const [withSlash, withoutSlash] = await Promise.all([get(route), get(route.slice(0,-1))]);
-      canonicalPage(withSlash.toString(), origin + route);
-      canonicalPage(withoutSlash.toString(), origin + route);
-    }
-    canonicalPage(home.toString(), origin + '/');
-    const current = JSON.parse(api.toString()), record = JSON.parse(detail.toString()), f = JSON.parse(feed.toString());
-    const privateFields = ['source_task','evidence_event_key','source_record_reference','source_excerpt_url','evidence_sha256','evidence_digest','evidence_digests','event_key','declared_sha256','declared_hashes','declared_hash_match','sha256','hash','source','record_source'];
-    for (const projection of [current, record]) for (const field of privateFields) assert(!Object.hasOwn(projection, field), 'private projection field exposed: ' + field);
-    for (const field of ['code','record_reference','observed_at','product_name','total_cad','evidence_url']) {
-      assert(current[field] === expected[field] && record[field] === expected[field], 'record mismatch: ' + field);
-    }
-    const h = home.toString(), a = archive.toString();
-    assert(h.includes(expected.record_reference) && h.includes(expected.product_name) && h.includes(expected.total_cad), 'homepage projection mismatch');
-    assert(h.split('</head>')[0].includes(expected.record_reference) && h.includes(origin + '/'), 'homepage metadata mismatch');
-    assert(a.includes(expected.record_reference), 'archive projection mismatch');
-    assert((f.records || f.items || []).some(x => (x.recordReference || x.id) === expected.record_reference), 'feed missing current record');
-    assert(sitemap.toString().includes(new URL(recordDir, origin).href), 'sitemap missing current record');
-    if (expected.evidence_url) {
-      const evidenceURL = new URL(expected.evidence_url, origin);
-      if (evidenceURL.origin === origin) {
-        const evidence = await get(evidenceURL.href);
-        if (expected.evidence_sha256) assert(createHash('sha256').update(evidence).digest('hex') === expected.evidence_sha256, 'evidence hash mismatch');
-        evidenceReadback = { url: evidenceURL.href, status: 'match' };
-      } else {
-        console.log('External historical evidence URL not fetched; source reference preserved.');
-        evidenceReadback = { url: evidenceURL.href, status: 'external_reference_not_fetched' };
-      }
-    }
-    fullAuditStarted = true;
-    const audits = await Promise.allSettled([confirmAllSlashVariants(expected, recordDir), confirmApiAliases(expected)]);
-    const auditErrors = audits.filter(x=>x.status==='rejected').map(x=>x.reason.message);
-    assert(!auditErrors.length, auditErrors.join('; '));
-    const [routeVariants, apiAliases] = audits.map(x => x.value);
-    const runId = process.env.GITHUB_RUN_ID || null;
-    const baseSurfaces = ['/', '/' + slug + '/', '/verification-archive/', recordDir + 'record.json', '/api/current-record.json', '/api/current-record', '/owner-records/current.json', '/verification-feed.json', '/api/verification-feed.json', '/feed.xml', '/api/verification-history.json', '/api/evidence-index.json', '/sitemap.xml'];
-    const receipt = {
-      schema_version: 1, site: code, canonical_origin: origin,
-      publication_status: 'live_publication_confirmed',
-      current_record_reference: expected.record_reference, observed_at: expected.observed_at,
-      published_at: expected.published_at || null, confirmed_at: new Date().toISOString(),
-      source_commit: process.env.GITHUB_SHA || null, workflow_run_id: runId,
-      deployment_url: process.env.PAGES_DEPLOY_URL || null,
-      workflow_run_url: runId ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${runId}` : null,
-      primary_surface_checklist: baseSurfaces.map(route => ({ url: new URL(route, origin).href, record_reference: expected.record_reference, observed_at: expected.observed_at, status: 'match' })),
-      evidence_readback: { ...evidenceReadback, record_reference: expected.record_reference, observed_at: expected.observed_at },
-      api_alias_cache_readbacks: apiAliases,
-      declared_route_variant_readbacks: routeVariants
-    };
-    writeFileSync('deployment-readback-receipt.json', JSON.stringify(receipt, null, 2) + '\n');
-    console.log(JSON.stringify({status:'published_and_live_confirmed',code,record_reference:expected.record_reference,observed_at:expected.observed_at,run_id:process.env.GITHUB_RUN_ID,confirmed_at:new Date().toISOString()}));
-    process.exit(0);
-  } catch (error) {
-    lastError = error;
-    console.log('Readback attempt ' + attempt + ': ' + error.message);
-    if (fullAuditStarted) break; // per-route retries already ran; do not repeat the entire site crawl
-    if (attempt < 10) await new Promise(resolve => setTimeout(resolve, 8000));
+const slug = typeof code === 'string' ? code.toLowerCase() : '';
+const privateFields = new Set(['source_task','evidence_event_key','source_record_reference','source_excerpt_url','evidence_sha256','evidence_digest','evidence_digests','event_key','declared_sha256','declared_hashes','declared_hash_match','sha256','hash','source','record_source']);
+const failures = [];
+const fail = (stage, route, detail) => failures.push({stage, route, detail: String(detail).slice(0, 500)});
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const sha256 = body => createHash('sha256').update(body).digest('hex');
+const stable = value => Array.isArray(value) ? value.map(stable) : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(key => [key, stable(value[key])])) : value;
+function redact(value) {
+  if (Array.isArray(value)) return value.map(redact);
+  if (!value || typeof value !== 'object') return value;
+  for (const key of Object.keys(value)) {
+    if (privateFields.has(key)) delete value[key];
+    else value[key] = redact(value[key]);
   }
+  return value;
 }
-throw lastError;
+function normalizeXml(value) { return value.toString('utf8').replace(/^\uFEFF/, '').replace(/>\s+</g, '><').trim(); }
+function localExpected(route) {
+  let decoded;
+  try { decoded = decodeURIComponent(route.split('?')[0]); }
+  catch { throw new Error('invalid asset path encoding'); }
+  const projectionPath = decoded === '/api/current-record' ? '/api/current-record.json' : decoded;
+  const file = path.resolve(projectionRoot, '.' + projectionPath);
+  if (!(file.startsWith(projectionRoot + path.sep) || file === path.join(projectionRoot, 'index.html')) || !fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Error('local projection asset missing');
+  const body = fs.readFileSync(file);
+  if (file.toLowerCase().endsWith('.json') || decoded === '/api/current-record') return {kind:'json', body:Buffer.from(JSON.stringify(stable(redact(JSON.parse(body.toString('utf8'))))))};
+  if (file.toLowerCase().endsWith('.xml')) return {kind:'xml', body:Buffer.from(normalizeXml(body))};
+  return {kind:'bytes', body};
+}
+function expectedFromFile(file) {
+  const candidate = String(file);
+  const absoluteInsideProjection = path.isAbsolute(candidate) && (candidate === projectionRoot || candidate.startsWith(projectionRoot + path.sep));
+  const resolved = absoluteInsideProjection ? path.resolve(candidate) : path.resolve(projectionRoot, candidate.replace(/^[/\\]+/, ''));
+  if (!resolved.startsWith(projectionRoot + path.sep) || !fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) throw new Error('local projection asset missing');
+  const body = fs.readFileSync(resolved);
+  if (resolved.toLowerCase().endsWith('.json')) return {kind:'json', body:Buffer.from(JSON.stringify(stable(redact(JSON.parse(body.toString('utf8'))))))};
+  if (resolved.toLowerCase().endsWith('.xml')) return {kind:'xml', body:Buffer.from(normalizeXml(body))};
+  return {kind:'bytes', body};
+}
+function matches(local, remote) {
+  if (local.kind === 'json') {
+    try { return JSON.stringify(stable(redact(JSON.parse(remote.toString('utf8'))))) === local.body.toString('utf8'); }
+    catch { return false; }
+  }
+  if (local.kind === 'xml') return normalizeXml(remote) === local.body.toString('utf8');
+  return sha256(local.body) === sha256(remote);
+}
+async function request(route, cacheBusted = false, queryName = 'readback') {
+  let current = new URL(route, origin);
+  if (current.origin !== origin) throw new Error('unexpected destination origin');
+  if (cacheBusted) current.searchParams.set(queryName, `${process.env.GITHUB_RUN_ID || 'manual'}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+  for (let redirects = 0; redirects <= 8; redirects++) {
+    const response = await fetch(current, {headers:cacheBusted ? {'Cache-Control':'no-cache, no-store',Pragma:'no-cache'} : {}, signal:AbortSignal.timeout(20000), redirect:'manual'});
+    if ([301,302,303,307,308].includes(response.status)) {
+      const location = response.headers.get('location');
+      if (!location) throw new Error(`redirect without Location (HTTP ${response.status})`);
+      const next = new URL(location, current);
+      if (next.origin !== origin) throw new Error('redirect left canonical origin');
+      if (redirects === 8) throw new Error('redirect limit exceeded');
+      current = next;
+      continue;
+    }
+    if (!response.ok) throw new Error(`HTTP/origin mismatch (${response.status})`);
+    if (new URL(response.url).origin !== origin) throw new Error('final response left canonical origin');
+    return {body:Buffer.from(await response.arrayBuffer()), final:response.url};
+  }
+  throw new Error('redirect limit exceeded');
+}
+function walkFiles(directory, result = []) {
+  for (const entry of fs.readdirSync(directory, {withFileTypes:true})) {
+    const full = path.join(directory, entry.name);
+    if (entry.isDirectory()) walkFiles(full, result);
+    else if (entry.isFile()) result.push(full);
+  }
+  return result;
+}
+const toRoute = relative => '/' + relative.split(path.sep).map(encodeURIComponent).join('/');
+const assertConfig = () => {
+  if (!['VIP10','GROWTH10'].includes(code) || origin !== `https://growthguys${slug}.ca`) throw new Error('site configuration mismatch');
+};
+assertConfig();
+if (expected.code !== code || !expected.record_reference || !expected.record_url) throw new Error('source identity missing');
+const recordDir = expected.record_url.endsWith('/') ? expected.record_url : `${expected.record_url}/`;
 
-/** Audit all declared directory routes, not just the three primary routes.
- * Historical pages are compared to their own deployed source, not relabelled as current. */
-async function confirmAllSlashVariants(expected, recordDir) {
-  const routes = JSON.parse(readFileSync(projectionRoot+'/static-route-map.json','utf8'));
-  const targets = new Map();
-  for (const [route, file] of Object.entries(routes)) {
-    if (route !== '/' && route.endsWith('/') && typeof file === 'string' && file.endsWith('/index.html') && /^\/[a-zA-Z0-9_./-]+$/.test(route) && !route.split('/').includes('..')) targets.set(route, file);
-  }
-  // Discover deployed directory pages even when omitted from the route map.
-  function discover(dir, prefix='') {
-    for (const entry of readdirSync(dir,{withFileTypes:true})) {
-      if (entry.isDirectory()) discover(dir+'/'+entry.name,prefix+'/'+entry.name);
-      else if (entry.isFile() && entry.name==='index.html' && prefix) {
-        const route=prefix.split('/').map(encodeURIComponent).join('/')+'/';
-        if (!targets.has(route)) targets.set(route,prefix+'/index.html');
-      }
-    }
-  }
-  discover(projectionRoot);
-  targets.set('/'+slug+'/', '/'+slug+'/index.html');
-  targets.set('/verification-archive/', '/verification-archive/index.html');
-  targets.set(recordDir, recordDir+'index.html');
-  const digest = b => createHash('sha256').update(b).digest('hex');
-  const report = [];
-  const queue = [...targets.entries()];
-  const fetchPage = async (route, fresh) => {
-    const url = new URL(route, origin);
-    if (fresh) url.searchParams.set('variant_check', (process.env.GITHUB_RUN_ID || 'manual')+'-'+Date.now());
-    const res = await fetch(url, {headers:fresh?{'Cache-Control':'no-cache, no-store','Pragma':'no-cache'}:{},signal:AbortSignal.timeout(12000)});
-    assert(res.ok && new URL(res.url).origin === origin,'variant HTTP/origin mismatch '+route);
-    return {body:Buffer.from(await res.arrayBuffer()),final:res.url};
-  };
-  const workers = Array.from({length:8}, async () => {
-    while (queue.length) {
-      const [route,file] = queue.shift();
-      let last;
-      for(let retry=1;retry<=3;retry++){
-        try {
-          const local = readFileSync(projectionRoot+file);
-          const variants = [route, route.slice(0,-1), route+'index.html'];
-          const results = await Promise.all(variants.flatMap(v=>[false,true].map(async fresh=>{
-            try {
-              const result=await fetchPage(v,fresh);
-              assert(digest(result.body)===digest(local),'stale or different content');
-              return {path:v,cache_busted:fresh,final:result.final,status:'match'};
-            } catch(error) {
-              return {path:v,cache_busted:fresh,status:'unconfirmed',error:error.message};
-            }
-          })));
-          const failed=results.filter(x=>x.status!=='match');
-          if(!failed.length){report.push({route,status:'match',variants:results});last=null;break;}
-          if(retry===3){report.push({route,status:'unconfirmed',variants:results});last=null;break;}
-          throw Error(failed.map(x=>x.path+' cache-busted='+x.cache_busted+': '+x.error).join('; '));
-        } catch(err){last=err.message;if(retry<3)await new Promise(r=>setTimeout(r,1000*retry));}
-      }
-      if(last) report.push({route,status:'unconfirmed',error:last});
-    }
-  });
-  await Promise.all(workers);
-  // Root's explicit index.html is also a supported static entry point.
+// Retry primary network readback during propagation; keep its final failures and still run all other audits.
+const coreRoutes = ['/api/current-record.json','/','/verification-archive/','/verification-feed.json',`${recordDir}record.json`,'/sitemap.xml'];
+let core = new Map();
+for (let attempt = 1; attempt <= 10; attempt++) {
+  const pairs = await Promise.all(coreRoutes.map(async route => {
+    try { return [route, await request(route, true)]; }
+    catch (error) { return [route, {error}]; }
+  }));
+  core = new Map(pairs);
+  if (pairs.every(([, value]) => !value.error)) break;
+  if (attempt < 10) await sleep(8000);
+}
+for (const [route, value] of core) if (value.error) fail('primary_surface', route, value.error.message);
+const getBody = route => core.get(route)?.body;
+let current, record, feed;
+for (const [route, variable, label] of [['/api/current-record.json','current','current'],[`${recordDir}record.json`,'record','detail'],['/verification-feed.json','feed','feed']]) {
+  const body = getBody(route);
+  if (!body) continue;
   try {
-      const source=readFileSync(projectionRoot+'/index.html');
-    for(const variant of ['/','/index.html'])for(const fresh of [false,true]){
-      const result=await fetchPage(variant,fresh);
-      assert(digest(result.body)===digest(source),'homepage variant mismatch '+variant);
-      report.push({route:variant,cache_busted:fresh,status:'match',final:result.final});
+    const value = JSON.parse(body.toString('utf8'));
+    if (variable === 'current') current = value;
+    if (variable === 'record') record = value;
+    if (variable === 'feed') feed = value;
+  } catch (error) { fail('record_projection', route, `invalid JSON (${error.message})`); }
+}
+for (const [label, value, route] of [['current',current,'/api/current-record.json'],['detail',record,`${recordDir}record.json`]]) {
+  if (!value) continue;
+  for (const field of privateFields) if (Object.hasOwn(value, field)) fail('privacy_projection', route, `private projection field present (${field})`);
+  for (const field of ['code','record_reference','observed_at','product_name','total_cad','evidence_url']) if (value[field] !== expected[field]) fail('record_projection', route, `${label} field mismatch (${field})`);
+}
+const home = getBody('/')?.toString('utf8');
+if (home) {
+  if (!(home.includes(expected.record_reference) && home.includes(expected.product_name) && home.includes(expected.total_cad))) fail('record_projection','/','homepage content projection mismatch');
+  if (!(home.split('</head>')[0]?.includes(expected.record_reference) && home.includes(origin + '/'))) fail('record_projection','/','homepage metadata projection mismatch');
+}
+const archive = getBody('/verification-archive/')?.toString('utf8');
+if (archive && !archive.includes(expected.record_reference)) fail('record_projection','/verification-archive/','archive missing current record');
+if (feed && !(feed.records || feed.items || []).some(item => (item.recordReference || item.id) === expected.record_reference)) fail('record_projection','/verification-feed.json','feed missing current record');
+const sitemap = getBody('/sitemap.xml')?.toString('utf8');
+if (sitemap && !sitemap.includes(new URL(recordDir, origin).href)) fail('record_projection','/sitemap.xml','sitemap missing current record');
+
+let evidenceReadback = {url:expected.evidence_url ? new URL(expected.evidence_url, origin).href : null, status:expected.evidence_url ? 'unconfirmed' : 'not_provided'};
+if (expected.evidence_url) {
+  const evidenceURL = new URL(expected.evidence_url, origin);
+  if (evidenceURL.origin === origin) {
+    try {
+      const result = await request(evidenceURL.href, true);
+      if (expected.evidence_sha256 && sha256(result.body) !== expected.evidence_sha256) fail('evidence_readback', evidenceURL.pathname, 'evidence hash mismatch');
+      evidenceReadback = {url:evidenceURL.href,status:'match'};
+    } catch (error) { fail('evidence_readback', evidenceURL.pathname, error.message); }
+  } else evidenceReadback = {url:evidenceURL.href,status:'external_reference_not_fetched'};
+}
+
+const routeVariants = await confirmAllSlashVariants();
+const publicAssets = await confirmAllPublicJsonXmlAssets();
+const apiAliases = await confirmApiAliases();
+const runId = process.env.GITHUB_RUN_ID || null;
+if (failures.length) {
+  console.error(JSON.stringify({status:'live_readback_failed',code,issueCount:failures.length,failures},null,2));
+  process.exitCode = 1;
+} else {
+  const surfaces = ['/',`/${slug}/`,'/verification-archive/',`${recordDir}record.json`,'/api/current-record.json','/api/current-record','/owner-records/current.json','/verification-feed.json','/api/verification-feed.json','/feed.xml','/api/verification-history.json','/api/evidence-index.json','/sitemap.xml'];
+  const receipt = {
+    schema_version:1, site:code, canonical_origin:origin, publication_status:'live_publication_confirmed',
+    current_record_reference:expected.record_reference, observed_at:expected.observed_at, published_at:expected.published_at || null,
+    confirmed_at:new Date().toISOString(), source_commit:process.env.GITHUB_SHA || null, workflow_run_id:runId,
+    deployment_url:process.env.PAGES_DEPLOY_URL || null,
+    workflow_run_url:runId ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${runId}` : null,
+    primary_surface_checklist:surfaces.map(route=>({url:new URL(route,origin).href,record_reference:expected.record_reference,observed_at:expected.observed_at,status:'match'})),
+    evidence_readback:{...evidenceReadback,record_reference:expected.record_reference,observed_at:expected.observed_at},
+    api_alias_cache_readbacks:apiAliases, declared_route_variant_readbacks:routeVariants, exhaustive_public_asset_readbacks:publicAssets
+  };
+  fs.writeFileSync(path.join(repoRoot,'deployment-readback-receipt.json'),JSON.stringify(receipt,null,2)+'\n');
+  console.log(JSON.stringify({status:'published_and_live_confirmed',code,record_reference:expected.record_reference,observed_at:expected.observed_at,run_id:runId,confirmed_at:receipt.confirmed_at,htmlVariantCount:routeVariants.length,publicJsonXmlAssetCount:publicAssets.length,issueCount:0}));
+}
+
+async function confirmAllSlashVariants() {
+  const routeMap = JSON.parse(fs.readFileSync(path.join(projectionRoot,'static-route-map.json'),'utf8'));
+  const targets = new Map();
+  for (const [route,file] of Object.entries(routeMap)) if (route !== '/' && route.endsWith('/') && typeof file === 'string' && file.endsWith('/index.html') && !route.split('/').includes('..')) targets.set(route,file);
+  for (const file of walkFiles(projectionRoot)) {
+    if (path.basename(file) !== 'index.html' || file === path.join(projectionRoot,'index.html')) continue;
+    const relative = path.relative(projectionRoot,file);
+    const route = '/' + relative.split(path.sep).slice(0,-1).map(encodeURIComponent).join('/') + '/';
+    if (!targets.has(route)) targets.set(route,relative);
+  }
+  const queue = [['/','index.html'],...targets.entries()];
+  const report = [];
+  let cursor = 0;
+  await Promise.all(Array.from({length:10},async()=>{
+    while(cursor < queue.length) {
+      const [route,file] = queue[cursor++];
+      let local;
+      try { local = expectedFromFile(file); }
+      catch(error) { fail('html_variant',route,`local projection unavailable (${error.message})`); report.push({route,status:'unconfirmed',error:'local projection unavailable'}); continue; }
+      const variants = route === '/' ? ['/','/index.html'] : [route,route.slice(0,-1),`${route}index.html`];
+      const checks = await Promise.all(variants.flatMap(variant=>[false,true].map(async cacheBusted=>{
+        try { const result=await request(variant,cacheBusted,'variant_check'); if(!matches(local,result.body)) throw new Error('stale or different content'); return {path:variant,cache_busted:cacheBusted,final:result.final,status:'match'}; }
+        catch(error) { fail('html_variant',variant,`cache_busted=${cacheBusted}: ${error.message}`); return {path:variant,cache_busted:cacheBusted,status:'unconfirmed',error:error.message}; }
+      })));
+      report.push({route,status:checks.every(x=>x.status==='match')?'match':'unconfirmed',variants:checks});
     }
-  }catch(err){report.push({route:'/index.html',status:'unconfirmed',error:err.message});}
-  console.log(JSON.stringify({stage:'all_declared_slash_variants',code,record_reference:expected.record_reference,results:report}));
-  const failures=report.filter(x=>x.status!=='match');
-  assert(!failures.length,'slash variant readback unresolved: '+failures.map(x=>x.route).join(', '));
+  }));
   return report;
 }
-async function confirmApiAliases(expected) {
-  const aliases=['/api/current-record.json','/api/current-record','/owner-records/current.json','/verification-feed.json','/api/verification-feed.json','/feed.xml','/api/verification-history.json','/api/evidence-index.json','/sitemap.xml'];
-  const checks=[];
+
+async function confirmAllPublicJsonXmlAssets() {
+  const discovered = walkFiles(projectionRoot).filter(file=>/\.(?:json|xml)$/i.test(file)).map(file=>toRoute(path.relative(projectionRoot,file))).sort();
+  const requiredAliases = ['/api/current-record.json','/api/current-record','/owner-records/current.json','/verification-feed.json','/api/verification-feed.json','/feed.xml','/api/verification-history.json','/api/evidence-index.json','/sitemap.xml'];
+  const routes = [...new Set([...discovered,...requiredAliases])];
+  const report = [];
+  let cursor = 0;
+  await Promise.all(Array.from({length:10},async()=>{
+    while(cursor < routes.length) {
+      const route = routes[cursor++];
+      let local;
+      try { local = localExpected(route); }
+      catch(error) { fail('public_asset',route,`local projection unavailable (${error.message})`); report.push({route,status:'unconfirmed',error:'local projection unavailable'}); continue; }
+      const checks = await Promise.all([false,true].map(async cacheBusted=>{
+        try { const result=await request(route,cacheBusted,'asset_check'); if(!matches(local,result.body)) throw new Error('body/substantive content differs from clean projection'); return {cache_busted:cacheBusted,final:result.final,status:'match'}; }
+        catch(error) { fail('public_asset',route,`cache_busted=${cacheBusted}: ${error.message}`); return {cache_busted:cacheBusted,status:'unconfirmed',error:error.message}; }
+      }));
+      report.push({route,status:checks.every(x=>x.status==='match')?'match':'unconfirmed',variants:checks});
+    }
+  }));
+  return report;
+}
+
+async function confirmApiAliases() {
+  const aliases = ['/api/current-record.json','/api/current-record','/owner-records/current.json','/verification-feed.json','/api/verification-feed.json','/feed.xml','/api/verification-history.json','/api/evidence-index.json','/sitemap.xml'];
+  const report = [];
   for(const route of aliases) {
-    const local=readFileSync(projectionRoot+route);
-    for(const fresh of [false,true]){
-      const u=new URL(route,origin);
-      if(fresh)u.searchParams.set('alias_check',(process.env.GITHUB_RUN_ID||'manual')+'-'+Date.now());
-      const r=await fetch(u,{headers:fresh?{'Cache-Control':'no-cache, no-store','Pragma':'no-cache'}:{},signal:AbortSignal.timeout(12000)});
-      assert(r.ok&&new URL(r.url).origin===origin,'API alias unavailable '+route);
-      const remote=Buffer.from(await r.arrayBuffer());
-      assert(createHash('sha256').update(remote).digest('hex')===createHash('sha256').update(local).digest('hex'),'API/feed/cache mismatch '+route);
-      console.log(JSON.stringify({stage:'alias_readback',route,cache_busted:fresh,status:'match',record_reference:expected.record_reference}));
-      checks.push({url:u.href,cache_busted:fresh,status:'match',record_reference:expected.record_reference,observed_at:expected.observed_at});
+    let local;
+    try { local=localExpected(route); }
+    catch(error) { fail('api_alias',route,`local projection unavailable (${error.message})`); report.push({url:new URL(route,origin).href,status:'unconfirmed',error:'local projection unavailable'}); continue; }
+    for(const cacheBusted of [false,true]) {
+      try { const result=await request(route,cacheBusted,'alias_check'); if(!matches(local,result.body)) throw new Error('body/substantive content differs from clean projection'); report.push({url:new URL(route,origin).href,cache_busted:cacheBusted,final:result.final,status:'match',record_reference:expected.record_reference,observed_at:expected.observed_at}); }
+      catch(error) { fail('api_alias',route,`cache_busted=${cacheBusted}: ${error.message}`); report.push({url:new URL(route,origin).href,cache_busted:cacheBusted,status:'unconfirmed',error:error.message}); }
     }
   }
-  return checks;
+  return report;
 }
