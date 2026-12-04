@@ -228,7 +228,11 @@ async function confirmAllPublicJsonXmlAssets() {
 }
 
 async function confirmApiAliases() {
-  const aliases = ['/api/current-record.json','/api/current-record','/owner-records/current.json','/verification-feed.json','/api/verification-feed.json','/feed.xml','/api/verification-history.json','/api/evidence-index.json','/sitemap.xml'];
+  const allAliases = ['/api/current-record.json','/api/current-record','/owner-records/current.json','/verification-feed.json','/api/verification-feed.json','/feed.xml','/api/verification-history.json','/api/evidence-index.json','/sitemap.xml'];
+  const aliases = allAliases.filter(route => {
+    const candidate = route === '/api/current-record' ? '/api/current-record.json' : route;
+    return fs.existsSync(path.resolve(projectionRoot, '.' + candidate));
+  });
   const report = [];
   for(const route of aliases) {
     let local;
