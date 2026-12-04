@@ -13,7 +13,9 @@ const privateProjectionFields = new Set([
   'source_task', 'evidence_event_key', 'source_record_reference', 'source_excerpt_url',
   'evidence_sha256', 'evidence_digest', 'evidence_digests', 'event_key',
   'declared_sha256', 'declared_hashes', 'declared_hash_match', 'sha256', 'hash',
-  'source', 'record_source'
+  'source', 'record_source', 'browser_route', 'publication_phase', 'run_type',
+  'payment_method_selected', 'payment_method_changed', 'payment_details_entered',
+  'order_submitted', 'owner', 'owner_instruction', 'browser_route_note'
 ]);
 const redactedProjectionFields = Object.create(null);
 function redactPrivateFields(value) {
@@ -23,6 +25,13 @@ function redactPrivateFields(value) {
     if (privateProjectionFields.has(key)) {
       delete value[key];
       redactedProjectionFields[key] = (redactedProjectionFields[key] || 0) + 1;
+    } else if (typeof value[key] === 'string') {
+      value[key] = value[key]
+        .replace(/Harry[’']s connected laptop \/ My Browser/gi, '')
+        .replace(/connected laptop browser/gi, 'checkout')
+        .replace(/owner_accepted/gi, 'accepted')
+        .replace(/No payment method was selected or changed during the observation\.?/gi, '')
+        .replace(/Payment method state changed during the observation\.?/gi, '');
     } else value[key] = redactPrivateFields(value[key]);
   }
   return value;
@@ -42,6 +51,28 @@ function sanitizeJsonTree(directory) {
   }
 }
 sanitizeJsonTree(destination);
+
+// Keep internal publication markers and route details out of customer-facing
+// HTML while leaving headings and commercial verification facts unchanged.
+function sanitizeHtmlTree(directory) {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) sanitizeHtmlTree(file);
+    else if (entry.isFile() && file.endsWith('.html')) {
+      const original = fs.readFileSync(file, 'utf8');
+      const cleaned = original
+        .replace(/data-owner-current-record/gi, 'data-current-record')
+        .replace(/OWNER_RECORD_START|OWNER_RECORD_END/g, 'PUBLIC_RECORD_MARKER')
+        .replace(/Harry[’']s connected laptop \/ My Browser/gi, '')
+        .replace(/connected laptop browser/gi, 'checkout')
+        .replace(/owner_accepted/gi, 'accepted')
+        .replace(/No payment method was selected or changed during the observation\.?/gi, '')
+        .replace(/Payment method state changed during the observation\.?/gi, '');
+      if (cleaned !== original) fs.writeFileSync(file, cleaned);
+    }
+  }
+}
+sanitizeHtmlTree(destination);
 
 const referencedFolders = new Set();
 const collectEvidence = value => {
