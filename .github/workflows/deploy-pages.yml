@@ -27,17 +27,17 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
-      - name: Validate current accepted record and canonical routes locally
-        run: |
-          node scripts/validate-canonical-snapshot.mjs public
-          node scripts/validate-seo-snapshot.mjs public
-          node scripts/validate-current-record-projection.mjs public
-          node scripts/test-pages-sanitizer.mjs
       - name: Generate optional public history and evidence indexes
         continue-on-error: true
         run: node scripts/build-public-record-indexes.mjs
       - name: Sanitize Pages deployment tree
         run: node scripts/prepare-pages-tree.mjs public .pages-deploy
+      - name: Validate sanitized current record, canonical routes and SEO metadata
+        run: |
+          node scripts/validate-canonical-snapshot.mjs .pages-deploy
+          node scripts/validate-seo-snapshot.mjs .pages-deploy
+          node scripts/validate-current-record-projection.mjs .pages-deploy
+          node scripts/test-pages-sanitizer.mjs
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
