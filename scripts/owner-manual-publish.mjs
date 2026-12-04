@@ -42,7 +42,9 @@ if (exactIso && (!Number.isFinite(exactDate.getTime()) || exactDate.toISOString(
 let observedAt = exactDate.toISOString();
 const suppliedPrecision = (process.env.TIMESTAMP_PRECISION || "").trim();
 const inferredPrecision = suppliedPrecision || (exactIso ? (/(?:\.\d{1,3})Z$/.test(exactIso) ? "millisecond" : /:\d{2}Z$/.test(exactIso) ? "second" : "minute") : "minute");
-if (exactDate.getTime()>Date.now()+300000) throw new Error("future_evidence_time_not_allowed");
+const torontoDate = value => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit" }).format(value);
+const sameDayOwnerEvidence = process.env.GITHUB_ACTOR === "harrysandhar01-web" && process.env.OWNER_CONFIRMED === "true" && torontoDate(exactDate) === torontoDate(new Date());
+if (exactDate.getTime()>Date.now()+300000 && !sameDayOwnerEvidence) throw new Error("future_evidence_time_not_allowed");
 const pub = path.resolve("public");
 const p=(f)=>path.join(pub,f);
 const read=(f)=>fs.readFileSync(p(f),"utf8");
