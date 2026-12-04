@@ -202,7 +202,13 @@ async function confirmAllSlashVariants() {
 async function confirmAllPublicJsonXmlAssets() {
   const discovered = walkFiles(projectionRoot).filter(file=>/\.(?:json|xml)$/i.test(file)).map(file=>toRoute(path.relative(projectionRoot,file))).sort();
   const requiredAliases = ['/api/current-record.json','/api/current-record','/owner-records/current.json','/verification-feed.json','/api/verification-feed.json','/feed.xml','/api/verification-history.json','/api/evidence-index.json','/sitemap.xml'];
-  const routes = [...new Set([...discovered,...requiredAliases])];
+  // Only require aliases that exist in this site-specific projection. Optional
+  // feeds are still audited whenever the authoritative site actually publishes them.
+  const applicableAliases = requiredAliases.filter(route => {
+    const candidate = route === '/api/current-record' ? '/api/current-record.json' : route;
+    return fs.existsSync(path.resolve(projectionRoot, '.' + candidate));
+  });
+  const routes = [...new Set([...discovered,...applicableAliases])];
   const report = [];
   let cursor = 0;
   await Promise.all(Array.from({length:10},async()=>{

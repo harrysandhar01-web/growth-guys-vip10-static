@@ -107,6 +107,15 @@ function ensureRecordMetadata(directory) {
 }
 ensureRecordMetadata(destination);
 
+
+// Regenerate the extensionless current-record alias from the sanitized JSON source.
+// This prevents stale alias bytes from surviving an otherwise clean deployment.
+const currentRecordJson = path.join(destination, 'api', 'current-record.json');
+const currentRecordAlias = path.join(destination, 'api', 'current-record');
+if (fs.existsSync(currentRecordJson) && fs.existsSync(currentRecordAlias)) {
+  fs.copyFileSync(currentRecordJson, currentRecordAlias);
+}
+
 // Keep the deployment manifest's immutable route snapshot synchronized with the
 // actual sitemap shipped by this projection; this is not a relaxation of checks.
 const manifestFile = path.join(destination, 'deployment-manifest.json');
