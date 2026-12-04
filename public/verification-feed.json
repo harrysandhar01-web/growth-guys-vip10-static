@@ -985,6 +985,21 @@
       "cartSubtotal": "440.00",
       "displayedTotal": "356.40",
       "evidenceUrl": "/evidence/2026-12-02-vip10-ghkcu-0409/vip10-cart.jpg"
+    },
+    {
+      "recordReference": "vip10-owner-20261204173300-47328343506",
+      "recordUrl": "/owner-records/vip10-owner-20261204173300-47328343506/",
+      "checkedAt": "2026-12-04T17:33:00.000Z",
+      "status": "accepted",
+      "recordType": "Verified at checkout",
+      "productName": "5-Amino-1MQ 50mg Tablets",
+      "currency": "CAD",
+      "code": "VIP10",
+      "discountAmount": "54.00",
+      "bitcoinAdjustment": "0.00",
+      "cartSubtotal": "540.00",
+      "displayedTotal": "437.40",
+      "evidenceUrl": "/evidence/2026-12-04-vip10-5-amino-1mq/original-checkout.jpg"
     }
   ],
   "health": {

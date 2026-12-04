@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "profile": "vip10",
+  "code": "VIP10",
+  "mode": "new",
+  "observationScope": "checkout-payment-screen",
+  "recordReference": "vip10-owner-20261204173300-47328343506",
+  "sourceRecordReference": "vip10-owner-20261201082937-46613026838",
+  "correctionEventId": null,
+  "previousObservedAt": "2026-12-01T08:29:37.832Z",
+  "observedAt": "2026-12-04T17:33:00.000Z",
+  "owner": "harrysandhar01-web",
+  "reason": "Publish the genuine retained December 4 VIP10 checkout screenshot under the controlling single-item evidence directive.",
+  "originalEvidence": "/evidence/2026-12-04-vip10-5-amino-1mq/original-checkout.jpg",
+  "bitcoinAdjustmentCad": null,
+  "timestampUncertainty": "Screenshot displays 09:33 device time; minute precision retained; timezone context was not visible in the image.",
+  "timestampPrecision": "minute",
+  "publishedByRun": "47328343506",
+  "submittedAt": "2026-12-04T11:47:38.593Z"
+}
