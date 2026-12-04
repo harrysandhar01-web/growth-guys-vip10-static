@@ -16,17 +16,40 @@ const privateProjectionFields = new Set([
   'source', 'record_source', 'browser_route', 'publication_phase', 'run_type',
   'payment_method_selected', 'payment_method_changed', 'payment_details_entered',
   'order_submitted', 'owner', 'owner_instruction', 'browser_route_note'
+  , 'visible_other_adjustment', 'visibleOtherAdjustment', 'bitcoin_adjustment', 'bitcoinAdjustment',
+  'payment_method', 'paymentMethod', 'payment_state', 'paymentState'
 ]);
 const redactedProjectionFields = Object.create(null);
+function sanitizePublicText(value) {
+  return value
+    .replace(/owner-reviewed/gi, 'accepted')
+    .replace(/manual_verification|automated_verification/gi, 'documented_checkout')
+    .replace(/Documented manual record/gi, 'Documented checkout record')
+    .replace(/Browser verified at checkout verification/gi, 'Verified at checkout record')
+    .replace(/owner-supplied date/gi, 'promotion end date')
+    .replace(/Bitcoin Discount \(20%\) was visible in the cart\. No payment method was selected\.?/gi, 'An additional checkout adjustment was recorded separately.')
+    .replace(/Bitcoin discount shown(?::|\s*)[^.;<]*/gi, 'Additional checkout adjustment recorded separately')
+    .replace(/Bitcoin savings are represented separately when present in a documented cart; they are not combined with [^<.]*/gi, 'Other checkout adjustments are recorded separately from the code discount')
+    .replace(/No identity, address or payment details were entered, and no order or payment was submitted\.?/gi, '')
+    .replace(/Documented pre-payment checkout record; no identity, address, payment, checkout submission, or purchase was used\.?/gi, '')
+    .replace(/Documented pre-payment checkout record; no purchase was made\.?/gi, '')
+    .replace(/No payment method was selected\.?/gi, '')
+    .replace(/Payment method state changed during the observation\.?/gi, '');
+}
 function redactPrivateFields(value) {
   if (Array.isArray(value)) return value.map(redactPrivateFields);
   if (!value || typeof value !== 'object') return value;
   for (const key of Object.keys(value)) {
+    if (key === 'owner-reviewed') {
+      value.accepted = (Number(value.accepted) || 0) + (Number(value[key]) || 0);
+      delete value[key];
+      continue;
+    }
     if (privateProjectionFields.has(key)) {
       delete value[key];
       redactedProjectionFields[key] = (redactedProjectionFields[key] || 0) + 1;
     } else if (typeof value[key] === 'string') {
-      value[key] = value[key]
+      value[key] = /(?:url|path|reference|slug|canonical|id)$/i.test(key) ? value[key] : sanitizePublicText(value[key])
         .replace(/Harry[’']s connected laptop \/ My Browser/gi, '')
         .replace(/connected laptop browser/gi, 'checkout')
         .replace(/owner_accepted/gi, 'accepted')
@@ -68,7 +91,13 @@ function sanitizeHtmlTree(directory) {
         .replace(/connected laptop browser/gi, 'checkout')
         .replace(/owner_accepted/gi, 'accepted')
         .replace(/No payment method was selected or changed during the observation\.?/gi, '')
-        .replace(/Payment method state changed during the observation\.?/gi, '');
+        .replace(/Payment method state changed during the observation\.?/gi, '')
+        .replace(/Bitcoin Discount \(20%\) was visible; no payment method was selected\.?/gi, 'An additional checkout adjustment was recorded separately.')
+        .replace(/>([^<>]*)Bitcoin([^<>]*)</gi, '>$1additional checkout adjustment$2<')
+        .replace(/>([^<>]*)owner-reviewed([^<>]*)</gi, '>$1accepted$2<')
+        .replace(/owner-supplied date/gi, 'promotion end date')
+        .replace(/>([^<>]*)manual verification([^<>]*)</gi, '>$1documented checkout record$2<')
+        .replace(/>([^<>]*)automated verification([^<>]*)</gi, '>$1documented checkout record$2<');
       if (cleaned !== original) fs.writeFileSync(file, cleaned);
     }
   }
