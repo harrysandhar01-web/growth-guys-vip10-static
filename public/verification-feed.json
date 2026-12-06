@@ -1000,6 +1000,21 @@
       "cartSubtotal": "540.00",
       "displayedTotal": "437.40",
       "evidenceUrl": "/evidence/2026-12-04-vip10-5-amino-1mq/original-checkout.jpg"
+    },
+    {
+      "recordReference": "vip10-cart-4cf8e9a3c31c55e77d14dab5",
+      "recordUrl": "/owner-records/vip10-cart-4cf8e9a3c31c55e77d14dab5/",
+      "checkedAt": "2026-12-06T17:25:00.000Z",
+      "observedOn": "2026-12-06",
+      "status": "cart-observation",
+      "recordType": "Cart observation",
+      "productName": "Ipamorelin 10 mg",
+      "currency": "CAD",
+      "code": "VIP10",
+      "discountAmount": "28.00",
+      "cartSubtotal": "280.00",
+      "displayedTotal": "252.00",
+      "evidenceUrl": "/evidence/2026-12-06-vip10-ipamorelin-10mg/23704.jpg"
     }
   ],
   "health": {

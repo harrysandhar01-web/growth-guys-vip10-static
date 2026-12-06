@@ -1,0 +1,23 @@
+{
+  "code": "VIP10",
+  "record_reference": "vip10-cart-4cf8e9a3c31c55e77d14dab5",
+  "record_url": "/owner-records/vip10-cart-4cf8e9a3c31c55e77d14dab5/",
+  "canonical_url": "https://growthguysvip10.ca/owner-records/vip10-cart-4cf8e9a3c31c55e77d14dab5/",
+  "status": "Cart observation",
+  "observation_type": "cart",
+  "observed_on": "2026-12-06",
+  "observed_at": "2026-12-06T17:25:00.000Z",
+  "timestamp_precision": "minute",
+  "published_at": "2026-12-06T18:55:34.684Z",
+  "currency": "CAD",
+  "product_name": "Ipamorelin 10 mg",
+  "subtotal_cad": "280.00",
+  "discount_cad": "28.00",
+  "total_cad": "252.00",
+  "total_is_estimated": true,
+  "bitcoin_adjustment_cad": "0.00",
+  "payment_adjustment_cad": null,
+  "payment_adjustment_label": null,
+  "evidence_url": "/evidence/2026-12-06-vip10-ipamorelin-10mg/23704.jpg",
+  "evidence_sha256": "4cf8e9a3c31c55e77d14dab5a3e3772a1ded6f28b011690108ff2c219af68254"
+}
