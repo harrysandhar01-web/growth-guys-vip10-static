@@ -190,8 +190,21 @@ async function confirmAllSlashVariants() {
       catch(error) { fail('html_variant',route,`local projection unavailable (${error.message})`); report.push({route,status:'unconfirmed',error:'local projection unavailable'}); continue; }
       const variants = route === '/' ? ['/','/index.html'] : [route,route.slice(0,-1),`${route}index.html`];
       const checks = await Promise.all(variants.flatMap(variant=>[false,true].map(async cacheBusted=>{
-        try { const result=await request(variant,cacheBusted,'variant_check'); if(!matches(local,result.body)) throw new Error('stale or different content'); return {path:variant,cache_busted:cacheBusted,final:result.final,status:'match'}; }
-        catch(error) { fail('html_variant',variant,`cache_busted=${cacheBusted}: ${error.message}`); return {path:variant,cache_busted:cacheBusted,status:'unconfirmed',error:error.message}; }
+        let lastError = null;
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          try {
+            const result=await request(variant,cacheBusted,'variant_check');
+            if(!matches(local,result.body)) throw new Error('stale or different content');
+            return {path:variant,cache_busted:cacheBusted,attempt,final:result.final,status:'match'};
+          } catch(error) {
+            lastError = error;
+            const retryable = /HTTP\/origin mismatch \(5\d\d\)|timed out|timeout/i.test(String(error.message));
+            if(!retryable || attempt === 3) break;
+            await sleep(1000 * attempt);
+          }
+        }
+        fail('html_variant',variant,`cache_busted=${cacheBusted}: ${lastError?.message || 'unknown readback failure'}`);
+        return {path:variant,cache_busted:cacheBusted,status:'unconfirmed',error:lastError?.message || 'unknown readback failure'};
       })));
       report.push({route,status:checks.every(x=>x.status==='match')?'match':'unconfirmed',variants:checks});
     }
