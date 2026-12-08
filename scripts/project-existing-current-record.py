@@ -208,7 +208,7 @@ class Projection:
         observed_utc = datetime.fromisoformat(record['observed_at'].replace('Z', '+00:00'))
         self.observed = observed_utc.astimezone(ZoneInfo('America/Toronto'))
         self.date = f'{observed_utc:%B} {observed_utc.day}, {observed_utc.year}'
-        self.manual = record.get('run_type') == 'manual' and record.get('observed_time_precision') == 'minute'
+        self.manual = record.get('run_type') in ('manual', 'checkout') and record.get('observed_time_precision') == 'minute'
         seconds = '' if self.manual else f':{self.observed.second:02d}'
         precision = ' (approx.)' if self.manual else ''
         self.time = f"{self.date} at {self.observed.hour % 12 or 12}:{self.observed.minute:02d}{seconds} {'a.m.' if self.observed.hour < 12 else 'p.m.'} {self.observed:%Z}{precision}"

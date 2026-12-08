@@ -35,7 +35,7 @@ if (candidate.reused === true || validation?.status === 'validated_existing_chec
 }
 const now = new Date().toISOString();
 const runId = preview ? '0' : process.env.GITHUB_RUN_ID;
-const id = `${profile}-owner-${candidate.observed_at.replace(/[-:TZ.]/g, '').slice(0,14)}-${runId}`;
+const id = `${profile}-checkout-${candidate.observed_at.replace(/[-:TZ.]/g, '').slice(0,14)}-${runId}`;
 const recordUrl = `/owner-records/${id}/`;
 const candidateFolder = manual ? 'evidence/' + id : path.relative(path.resolve('public'), path.dirname(path.resolve(packageInput)));
 if (candidateFolder.startsWith('..') || path.isAbsolute(candidateFolder) || !/^evidence\/[a-zA-Z0-9_.\/-]+$/.test(candidateFolder)) throw new Error('candidate_must_be_same_site_evidence');
@@ -49,7 +49,7 @@ const record = {
   observed_time_precision: manual ? 'minute' : 'milliseconds', timestamp_precision: manual ? 'minute' : 'milliseconds',
   timestamp_uncertainty: candidate.timestamp_uncertainty,
   published_at: now, method: manual ? 'Verified at checkout' : 'Automated laptop checkout verification',
-  run_type: manual ? 'manual' : 'automated', browser_route: candidate.browser_route, observation_type: 'checkout',
+  run_type: manual ? 'checkout' : 'automated', browser_route: candidate.browser_route, observation_type: 'checkout',
   scope: manual ? 'The discount was documented on the checkout screen before payment.' : 'Automated verification stopped at the checkout/payment screen. No personal, contact, identity, address or payment details were entered, and no order or payment was submitted.',
   product: candidate.product, product_name: candidate.product, product_url: candidate.product_url,
   quantity: candidate.quantity ?? 1, currency: 'CAD', cart_subtotal: candidate.subtotal, subtotal_cad: candidate.subtotal,
@@ -61,10 +61,10 @@ const record = {
   payment_method_selected: manual ? Boolean(candidate.payment_method) : true, payment_method_changed: candidate.payment_method_changed,
   payment_method: candidate.payment_method, payment_details_entered: manual ? null : false, order_submitted: manual ? null : false,
   evidence_url: evidenceUrl, source_excerpt_url: excerptUrl, evidence_sha256: candidate.original_screenshot.sha256,
-  evidence_event_key: candidate.event_key, source_record_reference: previous.record_reference,
+  evidence_event_key: candidate.event_key, source_record_reference: manual ? null : previous.record_reference,
   source_task: candidate.source_task,
   line_items: [{ name: candidate.product, quantity: candidate.quantity ?? 1, ...(manual ? {} : { price_cad: candidate.subtotal }) }],
-  publication_phase: preview ? 'local_validation_only' : 'owner_accepted',
+  publication_phase: preview ? 'local_validation_only' : 'published',
 };
 const observed = new Date(record.observed_at);
 const date = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Toronto', month: 'long', day: 'numeric', year: 'numeric' }).format(observed);
@@ -86,7 +86,7 @@ const totalText = manual ? manualTotal : interac
     ? 'Interac e-Transfer was selected, with all personal and payment fields blank.'
     : `Credit or Visa Debit was selected, with all personal and payment fields blank. The displayed charge was USD $${record.charge_usd}.`;
   const chargeDefinition = interac ? '' : `<dt>Displayed card charge</dt><dd>USD $${record.charge_usd}</dd>`;
-const badge = `<!-- OWNER_RECORD_START --><section class="current-record-refresh" id="current-record" aria-label="Current verified ${cfg.code} offer" data-owner-current-record="${id}" style="margin:${profile === 'growth10' ? '88px' : '12px'} auto 12px;padding:16px;max-width:1200px;background:#f0f8ed;color:#16391c;border:2px solid #248044;font:16px/1.5 Arial,sans-serif"><h2 style="margin:0">${cfg.code}: 10% code savings verified at checkout</h2><p><strong>Verified ${esc(date)}</strong> · ${esc(offerText)}</p><p>${esc(totalText)}</p><p><a href="${recordUrl}">See the verified record and original evidence</a>. ${manual ? 'Checked before payment.' : 'Confirmed before payment; no order was placed.'} Customer shipping and tax conditions may vary.</p></section><!-- OWNER_RECORD_END -->`;
+const badge = `<section class="current-record-refresh" id="current-record" aria-label="Current verified ${cfg.code} offer" style="margin:${profile === 'growth10' ? '88px' : '12px'} auto 12px;padding:16px;max-width:1200px;background:#f0f8ed;color:#16391c;border:2px solid #248044;font:16px/1.5 Arial,sans-serif"><h2 style="margin:0">${cfg.code}: 10% code savings verified at checkout</h2><p><strong>Verified ${esc(date)}</strong> · ${esc(offerText)}</p><p>${esc(totalText)}</p><p><a href="${recordUrl}">See the verified record and original evidence</a>. ${manual ? 'Checked before payment.' : 'Confirmed before payment; no order was placed.'} Customer shipping and tax conditions may vary.</p></section>`;
 const summary = manual ? `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${cfg.code} checkout verification — ${date}</title><link rel="canonical" href="https://${cfg.domain}${recordUrl}"></head><body><p><a href="/">Home</a></p><h1>${cfg.code} — Verified at checkout</h1><p>Observed <time datetime="${record.observed_at}">${esc(time)}</time>.</p><p>${esc(offerText)} ${esc(totalText)}</p><p><a href="${evidenceUrl}">View checkout evidence</a></p><img src="${evidenceUrl}" alt="${cfg.code} checkout evidence" style="max-width:100%;height:auto"></body></html>\n` : `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${cfg.code} checkout verification — ${date}</title><meta name="description" content="${esc(cfg.code + ': CAD $' + record.discount_cad + ' code discount verified on ' + date + '. See the item, checkout totals and original evidence.')}"/><link rel="canonical" href="https://${cfg.domain}${recordUrl}"></head><body style="font:18px/1.6 Arial,sans-serif;max-width:820px;margin:auto;padding:20px"><p><a href="/">Home</a></p><h1>${cfg.code}: verified 10% code discount</h1><p><strong>Observed:</strong> <time datetime="${record.observed_at}">${esc(time)}</time></p><p>${esc(offerText)}</p><dl><dt>Product subtotal</dt><dd>CAD $${record.subtotal_cad}</dd><dt>${cfg.code} code discount</dt><dd>CAD $${record.discount_cad}</dd><dt>Displayed shipping</dt><dd>CAD $${record.shipping_cad}</dd><dt>Separate currency-fee discount</dt><dd>CAD $${record.currency_fee_discount_cad}</dd><dt>Final displayed total</dt><dd>CAD $${record.total_cad}</dd>${chargeDefinition}</dl><p><a href="${esc(record.product_url)}">View the merchant product</a> · <a href="${evidenceUrl}">Original checkout screenshot</a> · <a href="${excerptUrl}">Privacy-safe checkout summary excerpt</a></p><img src="${evidenceUrl}" alt="Original ${cfg.code} checkout screenshot showing the applied coupon, item price, discount and final total" style="width:100%;height:auto"/><p>Checkout verification. ${paymentSummary} No order or payment was submitted. No separate tax line was displayed and no address was entered; other customer checkout totals may vary.</p><p>The exact browser capture time is retained as ${record.observed_at}; it is not visibly embedded in the screenshot. Products are for research use only, not human consumption.</p></body></html>\n`;
 const read = relative => fs.readFileSync(path.join(sourceRoot, 'public', relative), 'utf8');
 const out = new Map();
@@ -125,10 +125,11 @@ sitemap = sitemap.replace(/<url\b[^>]*>[\s\S]*?<\/url>/g, block => {
   if (!currentUrls.has(loc)) return block;
   return /<lastmod>/.test(block) ? block.replace(/<lastmod>[^<]*<\/lastmod>/, `<lastmod>${now}</lastmod>`) : block.replace('</url>', `<lastmod>${now}</lastmod></url>`);
 });
-put('sitemap.xml', sitemap.replace('</urlset>', `<url><loc>https://${cfg.domain}${recordUrl}</loc><lastmod>${now}</lastmod></url></urlset>`));
+const publishedSitemap = sitemap.replace('</urlset>', `<url><loc>https://${cfg.domain}${recordUrl}</loc><lastmod>${now}</lastmod></url></urlset>`);
+put('sitemap.xml', publishedSitemap);
 const map = JSON.parse(read('static-route-map.json')); map[recordUrl] = `${recordUrl}index.html`; put('static-route-map.json', map);
 const manifest = JSON.parse(read('deployment-manifest.json'));
-manifest.canonicalSnapshot.publicRouteCount += 1; manifest.eventKey = id; manifest.recordPublishedAt = now; manifest.generatedAt = now; manifest.ownerControlled = !preview;
+manifest.canonicalSnapshot.publicRouteCount = (publishedSitemap.match(/<loc>/g) ?? []).length; manifest.eventKey = id; manifest.recordPublishedAt = now; manifest.generatedAt = now; manifest.ownerControlled = !preview;
 if (manifest.staticRoutes) manifest.staticRoutes[recordUrl] = `${recordUrl}index.html`;
 put('deployment-manifest.json', manifest);
 if (preview) {
