@@ -39,6 +39,15 @@ for (const file of pages) {
 }
 if (baseline) {
   const changed = execFileSync('git', ['diff', '--name-only', baseline], { encoding: 'utf8' }).trim().split('\n');
-  assert(!changed.some(f => /^public\/(?:api\/|owner-records\/|owner-publication-state|evidence\/|verification-feed|feed\.xml|verification-archive\/[^/]+\/)/.test(f)), 'accepted data, evidence or history changed');
+  for (const file of changed) {
+    if (/^public\/owner-records\/[^/]+\/index\.html$/.test(file)) {
+      const old = execFileSync('git', ['show', baseline + ':public/' + file], { encoding: 'utf8' });
+      const current = read(file);
+      const body = value => value.replace(/<head>[\s\S]*?<\/head>/i, '<head></head>');
+      assert(body(current) === body(old), file + ': record body changed while metadata repair was expected');
+      continue;
+    }
+    assert(!/^public\/(?:api\/|owner-records\/|owner-publication-state|evidence\/|verification-feed|feed\.xml|verification-archive\/[^/]+\/)/.test(file), 'accepted data, evidence or history changed');
+  }
 }
 console.log(JSON.stringify({ currentFacingPages: pages.length, record: record.record_reference, observedAt: record.observed_at, displayDate: date, product: record.product_name, subtotal: record.subtotal_cad, discount: record.discount_cad, total: record.total_cad, historyPreserved: Boolean(baseline) }));
