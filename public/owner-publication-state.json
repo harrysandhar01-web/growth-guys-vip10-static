@@ -1,9 +1,11 @@
 {
-  "latest": "vip10-owner-20261204173300-47328343506",
+  "latest": "vip10-checkout-20261207172600-47987415054",
   "profile": "vip10",
   "code": "VIP10",
-  "observedAt": "2026-12-04T17:33:00.000Z",
-  "submittedAt": "2026-12-04T11:47:38.593Z",
+  "observedAt": "2026-12-07T17:26:00.000Z",
+  "submittedAt": "2026-12-08T04:33:15.886Z",
   "mode": "new",
-  "previousReference": "vip10-owner-20261201082937-46613026838"
+  "previousReference": "vip10-owner-20261204173300-47328343506",
+  "evidenceEventKey": "manual-7358e8c162069e9f315f990cfbcb3470d95fa78c88463e4135975c05a0dd4019",
+  "publicationPhase": "published"
 }

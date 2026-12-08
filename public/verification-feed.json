@@ -1015,6 +1015,22 @@
       "cartSubtotal": "280.00",
       "displayedTotal": "252.00",
       "evidenceUrl": "/evidence/2026-12-06-vip10-ipamorelin-10mg/23704.jpg"
+    },
+    {
+      "recordReference": "vip10-checkout-20261207172600-47987415054",
+      "recordUrl": "/owner-records/vip10-checkout-20261207172600-47987415054/",
+      "checkedAt": "2026-12-07T17:26:00.000Z",
+      "status": "accepted",
+      "recordType": "Verified at checkout",
+      "productName": "Melanotan-2",
+      "currency": "CAD",
+      "code": "VIP10",
+      "cartSubtotal": "220.00",
+      "discountAmount": "22.00",
+      "displayedTotal": "198.20",
+      "shipping": "20.00",
+      "currencyFeeDiscount": "19.80",
+      "evidenceUrl": "/evidence/vip10-checkout-20261207172600-47987415054/checkout.jpg"
     }
   ],
   "health": {
