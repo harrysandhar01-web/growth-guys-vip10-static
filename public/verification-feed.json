@@ -1031,6 +1031,22 @@
       "shipping": "20.00",
       "currencyFeeDiscount": "19.80",
       "evidenceUrl": "/evidence/vip10-checkout-20261207172600-47987415054/checkout.jpg"
+    },
+    {
+      "recordReference": "vip10-checkout-20261208113431-48055495242",
+      "recordUrl": "/owner-records/vip10-checkout-20261208113431-48055495242/",
+      "checkedAt": "2026-12-08T11:34:31.072Z",
+      "status": "accepted",
+      "recordType": "Automated checkout verification",
+      "productName": "GHK-Cu 50mg",
+      "currency": "CAD",
+      "code": "VIP10",
+      "cartSubtotal": "30.00",
+      "discountAmount": "3.00",
+      "displayedTotal": "44.30",
+      "shipping": "20.00",
+      "currencyFeeDiscount": "2.70",
+      "evidenceUrl": "/evidence/2026-12-08-vip10-ghk-cu/checkout-final.webp"
     }
   ],
   "health": {
