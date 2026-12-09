@@ -17,7 +17,7 @@ const privateProjectionFields = new Set([
   'payment_method_selected', 'payment_method_changed', 'payment_details_entered',
   'order_submitted', 'owner', 'owner_instruction', 'browser_route_note'
   , 'visible_other_adjustment', 'visibleOtherAdjustment', 'bitcoin_adjustment', 'bitcoinAdjustment',
-  'payment_method', 'paymentMethod', 'payment_state', 'paymentState',
+  'payment_method', 'paymentMethod', 'payment_state', 'paymentState', 'timestamp_uncertainty',
   'method', 'scope', 'tax_scope', 'bitcoin_adjustment_cad'
 ]);
 const redactedProjectionFields = Object.create(null);
@@ -32,6 +32,8 @@ function sanitizePublicText(value) {
     .replace(/verified checkout record/gi, 'Verified at checkout')
     .replace(/Documented manual record/gi, 'Documented checkout record')
     .replace(/Browser verified at checkout verification/gi, 'Verified at checkout record')
+    .replace(/\boperator\b/gi, 'reviewer')
+    .replace(/connected[- ]laptop(?:\s+My Browser)?/gi, 'checkout')
     .replace(/owner-supplied date/gi, 'promotion end date')
     .replace(/Bitcoin Discount \(20%\) was visible in the cart\. No payment method was selected\.?/gi, 'An additional checkout adjustment was recorded separately.')
     .replace(/Bitcoin discount shown(?::|\s*)[^.;<]*/gi, 'Additional checkout adjustment recorded separately')
@@ -98,6 +100,8 @@ function sanitizeHtmlTree(directory) {
         .replace(/data-owner-current-record/gi, 'data-current-record')
         .replace(/OWNER_RECORD_START|OWNER_RECORD_END/g, 'PUBLIC_RECORD_MARKER')
         .replace(/Harry[’']s connected laptop \/ My Browser/gi, '')
+        .replace(/connected[- ]laptop(?:\s+My Browser)?/gi, 'checkout')
+        .replace(/>([^<>]*)\boperator\b([^<>]*)</gi, '>$1reviewer$2<')
         .replace(/connected laptop browser/gi, 'checkout')
         .replace(/owner_accepted/gi, 'accepted')
         .replace(/No payment method was selected or changed during the observation\.?/gi, '')

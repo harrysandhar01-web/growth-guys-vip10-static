@@ -46,7 +46,7 @@ try {
     assert.equal(Object.hasOwn(deployedCurrent, key), false, `operational field ${key} leaked into deployment`);
   }
   const publicText = fs.readFileSync(path.join(out, 'api/current-record.json'), 'utf8').toLowerCase();
-  for (const term of ['manual verification', 'automated verification', 'laptop verification', 'operator', 'internal approval', 'supervisor', 'workflow', 'documented checkout']) {
+  for (const term of ['manual verification', 'automated verification', 'laptop verification', 'operator', 'connected-laptop', 'internal approval', 'supervisor', 'workflow', 'documented checkout']) {
     assert.equal(publicText.includes(term), false, `operational wording ${term} leaked into deployment`);
   }
   for (const file of fs.readdirSync(out, { recursive: true })) {
