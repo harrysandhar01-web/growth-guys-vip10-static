@@ -1,0 +1,16 @@
+{
+  "code": "VIP10",
+  "notification_minute": "2026-12-09T09:47-08:00",
+  "image": "checkout.jpg",
+  "product": "Tirzepatide",
+  "quantity": 4,
+  "subtotal": "200.00",
+  "discount": "20.00",
+  "shipping": "20.00",
+  "payment_discount": "18.00",
+  "payment_method": "Interac e-Transfer",
+  "total": "182.00",
+  "estimated_total": false,
+  "checkout_code_applied": true,
+  "public_safe_image": true
+}
