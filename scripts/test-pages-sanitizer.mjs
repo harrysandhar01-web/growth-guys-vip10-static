@@ -49,6 +49,12 @@ try {
   for (const term of ['manual verification', 'automated verification', 'laptop verification', 'operator', 'internal approval', 'supervisor', 'workflow', 'documented checkout']) {
     assert.equal(publicText.includes(term), false, `operational wording ${term} leaked into deployment`);
   }
+  for (const file of fs.readdirSync(out, { recursive: true })) {
+    if (String(file).endsWith('.html')) {
+      const html = fs.readFileSync(path.join(out, file), 'utf8').toLowerCase();
+      assert.equal(/\bworkflow\b/.test(html), false, `workflow wording leaked into ${file}`);
+    }
+  }
   const receipt = JSON.parse(fs.readFileSync(path.join(tmp, 'pages-deploy-receipt.json'), 'utf8'));
   assert.ok(receipt.retained_evidence_folder_count >= 1);
   assert.ok(receipt.removed_unreferenced_evidence_folder_count >= 1);

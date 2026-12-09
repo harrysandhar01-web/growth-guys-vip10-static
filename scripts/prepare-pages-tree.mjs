@@ -105,6 +105,7 @@ function sanitizeHtmlTree(directory) {
         .replace(/Bitcoin Discount \(20%\) was visible; no payment method was selected\.?/gi, 'An additional checkout adjustment was recorded separately.')
         .replace(/>([^<>]*)Bitcoin([^<>]*)</gi, '>$1additional checkout adjustment$2<')
         .replace(/>([^<>]*)owner-reviewed([^<>]*)</gi, '>$1accepted$2<')
+        .replace(/\bworkflow\b/gi, 'process')
         .replace(/owner-supplied date/gi, 'promotion end date')
         .replace(/>([^<>]*)manual verification([^<>]*)</gi, '>$1documented checkout record$2<')
         .replace(/>([^<>]*)automated verification([^<>]*)</gi, '>$1documented checkout record$2<');
