@@ -54,7 +54,10 @@ try {
   const result = JSON.parse(fs.readFileSync(path.join(output, current)));
   assert.equal(result.status, 'Verified at checkout');
   assert.equal(result.timestamp_precision, 'minute');
-  assert.equal(result.run_type, 'manual');
+  // The public projection uses neutral checkout wording; it must not claim automation.
+  assert.equal(result.run_type, 'checkout');
+  assert.equal(result.observation_type, 'checkout');
+  assert.equal(result.publication_phase, 'local_validation_only');
   assert.equal(result.estimated_total, true);
   assert.equal(result.shipping_cad, null);
   assert.equal(result.total_cad, '356.40');
