@@ -1047,6 +1047,22 @@
       "shipping": "20.00",
       "currencyFeeDiscount": "2.70",
       "evidenceUrl": "/evidence/2026-12-08-vip10-ghk-cu/checkout-final.webp"
+    },
+    {
+      "recordReference": "vip10-checkout-20261209174700-48366632497",
+      "recordUrl": "/owner-records/vip10-checkout-20261209174700-48366632497/",
+      "checkedAt": "2026-12-09T17:47:00.000Z",
+      "status": "accepted",
+      "recordType": "Verified at checkout",
+      "productName": "Tirzepatide",
+      "currency": "CAD",
+      "code": "VIP10",
+      "cartSubtotal": "200.00",
+      "discountAmount": "20.00",
+      "displayedTotal": "182.00",
+      "shipping": "20.00",
+      "currencyFeeDiscount": "18.00",
+      "evidenceUrl": "/evidence/vip10-checkout-20261209174700-48366632497/checkout.jpg"
     }
   ],
   "health": {
