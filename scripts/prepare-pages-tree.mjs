@@ -17,13 +17,19 @@ const privateProjectionFields = new Set([
   'payment_method_selected', 'payment_method_changed', 'payment_details_entered',
   'order_submitted', 'owner', 'owner_instruction', 'browser_route_note'
   , 'visible_other_adjustment', 'visibleOtherAdjustment', 'bitcoin_adjustment', 'bitcoinAdjustment',
-  'payment_method', 'paymentMethod', 'payment_state', 'paymentState'
+  'payment_method', 'paymentMethod', 'payment_state', 'paymentState',
+  'method', 'scope', 'tax_scope', 'bitcoin_adjustment_cad'
 ]);
 const redactedProjectionFields = Object.create(null);
 function sanitizePublicText(value) {
   return value
     .replace(/owner-reviewed/gi, 'accepted')
-    .replace(/manual_verification|automated_verification/gi, 'documented_checkout')
+    .replace(/manual_verification|automated_verification|manual verification|automated verification/gi, 'documented checkout')
+    .replace(/automated laptop checkout verification/gi, 'checkout verification')
+    .replace(/documented checkout record/gi, 'Verified at checkout')
+    .replace(/verified at checkout record/gi, 'Verified at checkout')
+    .replace(/automated checkout verification/gi, 'Verified at checkout')
+    .replace(/verified checkout record/gi, 'Verified at checkout')
     .replace(/Documented manual record/gi, 'Documented checkout record')
     .replace(/Browser verified at checkout verification/gi, 'Verified at checkout record')
     .replace(/owner-supplied date/gi, 'promotion end date')
@@ -45,6 +51,9 @@ function redactPrivateFields(value) {
       delete value[key];
       continue;
     }
+    if (key === 'recordType' && typeof value[key] === 'string' && /checkout verification|checkout record/i.test(value[key])) {
+      value[key] = 'Verified at checkout';
+    }
     if (privateProjectionFields.has(key)) {
       delete value[key];
       redactedProjectionFields[key] = (redactedProjectionFields[key] || 0) + 1;
@@ -54,7 +63,8 @@ function redactPrivateFields(value) {
         .replace(/connected laptop browser/gi, 'checkout')
         .replace(/owner_accepted/gi, 'accepted')
         .replace(/No payment method was selected or changed during the observation\.?/gi, '')
-        .replace(/Payment method state changed during the observation\.?/gi, '');
+        .replace(/Payment method state changed during the observation\.?/gi, '')
+        .replace(/documented\s+checkout\s+record/gi, 'Verified at checkout');
     } else value[key] = redactPrivateFields(value[key]);
   }
   return value;

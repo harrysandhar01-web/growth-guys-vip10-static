@@ -42,6 +42,13 @@ try {
   assert.equal(deployedCurrent.record_reference, current.record_reference, 'public record identity changed');
   assert.equal(deployedCurrent.observed_at, current.observed_at, 'original observation timestamp changed');
   assert.equal(deployedCurrent.evidence_url, current.evidence_url, 'authorized evidence reference changed');
+  for (const key of ['method', 'scope', 'browser_route', 'run_type', 'payment_method']) {
+    assert.equal(Object.hasOwn(deployedCurrent, key), false, `operational field ${key} leaked into deployment`);
+  }
+  const publicText = fs.readFileSync(path.join(out, 'api/current-record.json'), 'utf8').toLowerCase();
+  for (const term of ['manual verification', 'automated verification', 'laptop verification', 'operator', 'internal approval', 'supervisor', 'workflow', 'documented checkout']) {
+    assert.equal(publicText.includes(term), false, `operational wording ${term} leaked into deployment`);
+  }
   const receipt = JSON.parse(fs.readFileSync(path.join(tmp, 'pages-deploy-receipt.json'), 'utf8'));
   assert.ok(receipt.retained_evidence_folder_count >= 1);
   assert.ok(receipt.removed_unreferenced_evidence_folder_count >= 1);
