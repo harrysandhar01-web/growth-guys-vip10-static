@@ -121,6 +121,22 @@ function sanitizeHtmlTree(directory) {
 }
 sanitizeHtmlTree(destination);
 
+// A newer cart projection supersedes the legacy display-only module on the two
+// primary pages. Keep the older record in its owner-record and archive routes,
+// but never ship two competing "latest" cart claims in the same document.
+function removeLegacyLatestCartModule(directory) {
+  for (const relative of ['index.html', path.join('vip10', 'index.html')]) {
+    const file = path.join(directory, relative);
+    if (!fs.existsSync(file)) continue;
+    let html = fs.readFileSync(file, 'utf8');
+    if (!/class="latest-cart-observation"[^>]*>/.test(html)) continue;
+    const legacy = /<!--\s*VIP10_DISPLAY_START\s*-->[\s\S]*?<!--\s*VIP10_DISPLAY_END\s*-->/i;
+    const cleaned = html.replace(legacy, '');
+    if (cleaned !== html) fs.writeFileSync(file, cleaned);
+  }
+}
+removeLegacyLatestCartModule(destination);
+
 // Give duplicated editorial descriptions a route-specific qualifier instead
 // of disabling the SEO uniqueness gate. Titles remain the source of identity.
 function normalizeDescriptions(directory) {
