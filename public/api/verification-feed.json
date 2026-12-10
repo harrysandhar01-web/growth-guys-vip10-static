@@ -1063,6 +1063,21 @@
       "shipping": "20.00",
       "currencyFeeDiscount": "18.00",
       "evidenceUrl": "/evidence/vip10-checkout-20261209174700-48366632497/checkout.jpg"
+    },
+    {
+      "recordReference": "vip10-cart-ed5fccf3595639e57035b02b",
+      "recordUrl": "/owner-records/vip10-cart-ed5fccf3595639e57035b02b/",
+      "checkedAt": "2026-12-10T06:19:00.000Z",
+      "observedOn": "2026-12-09",
+      "status": "cart-observation",
+      "recordType": "Cart observation",
+      "productName": "KPV 10 mg",
+      "currency": "CAD",
+      "code": "VIP10",
+      "discountAmount": "15.00",
+      "cartSubtotal": "150.00",
+      "displayedTotal": "121.50",
+      "evidenceUrl": "/evidence/2026-12-09-vip10-kpv/vip10-cart.jpg"
     }
   ],
   "health": {

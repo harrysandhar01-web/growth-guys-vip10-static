@@ -3,7 +3,7 @@
   "profileId": "vip10",
   "code": "VIP10",
   "canonicalOrigin": "https://growthguysvip10.ca",
-  "generatedAt": "2026-12-09T18:05:00Z",
+  "generatedAt": "2026-12-10T08:06:57.509Z",
   "source": "canonical_public_html_snapshot",
   "eventKey": "vip10-checkout-20261209174700-48366632497",
   "recordPublishedAt": "2026-12-09T17:51:32.843Z",
@@ -226,7 +226,7 @@
   "deploymentState": "built_not_deployed",
   "canonicalSnapshot": {
     "generatedAt": "2026-10-19T16:29:50.000Z",
-    "publicRouteCount": 253,
+    "publicRouteCount": 254,
     "nextAssetCount": 125,
     "publicHostedAssetCount": 3,
     "currentRecordEventKey": "vip10-observed-20261019-161519",
