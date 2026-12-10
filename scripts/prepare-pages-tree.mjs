@@ -121,6 +121,40 @@ function sanitizeHtmlTree(directory) {
 }
 sanitizeHtmlTree(destination);
 
+// Give duplicated editorial descriptions a route-specific qualifier instead
+// of disabling the SEO uniqueness gate. Titles remain the source of identity.
+function normalizeDescriptions(directory) {
+  const files = [];
+  const walk = current => {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const file = path.join(current, entry.name);
+      if (entry.isDirectory()) walk(file);
+      else if (entry.isFile() && file.endsWith('.html')) files.push(file);
+    }
+  };
+  walk(directory);
+  const groups = new Map();
+  for (const file of files) {
+    const html = fs.readFileSync(file, 'utf8');
+    const match = html.match(/<meta\b[^>]*\bname=["']description["'][^>]*\bcontent=["']([^"']*)["'][^>]*>/i);
+    if (match) {
+      const list = groups.get(match[1]) || [];
+      list.push({ file, html, match });
+      groups.set(match[1], list);
+    }
+  }
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    for (const item of list.slice(1)) {
+      const title = item.html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]
+        ?.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      const suffix = title ? ` Read ${title}.` : ` Read the dated ${path.relative(directory, item.file)} page.`;
+      fs.writeFileSync(item.file, item.html.replace(item.match[1], item.match[1] + suffix));
+    }
+  }
+}
+normalizeDescriptions(destination);
+
 
 // Repair legacy accepted-record HTML projections with public, non-operational metadata.
 // The metadata is derived only from the visible record page and canonical URL.
