@@ -131,7 +131,9 @@ function removeLegacyLatestCartModule(directory) {
     let html = fs.readFileSync(file, 'utf8');
     if (!/class="latest-cart-observation"[^>]*>/.test(html)) continue;
     const legacy = /<!--\s*VIP10_DISPLAY_START\s*-->[\s\S]*?<!--\s*VIP10_DISPLAY_END\s*-->/i;
-    const cleaned = html.replace(legacy, '');
+    const cleaned = html
+      .replace(legacy, '')
+      .replace(/Latest VIP10 cart check — December 6, 2026/g, 'Latest VIP10 cart observation — December 10, 2026');
     if (cleaned !== html) fs.writeFileSync(file, cleaned);
   }
 }
