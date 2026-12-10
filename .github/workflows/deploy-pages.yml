@@ -62,7 +62,6 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
       - name: Confirm optional public history and evidence indexes
-        continue-on-error: true
         run: node scripts/confirm-public-record-indexes.mjs
       - name: Independently confirm deployed current record and public surfaces
         env:

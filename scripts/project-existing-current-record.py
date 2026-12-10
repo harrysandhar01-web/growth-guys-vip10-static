@@ -69,6 +69,38 @@ class Element:
         self.props['children'] = list(children)
 
 
+def normalize_primary_current_modules(html, relative):
+    """Keep one generated current module on the public VIP10 primary pages."""
+    if relative not in {'index.html', 'vip10/index.html'}:
+        return html
+    pattern = re.compile(r'<(section|div)\b[^>]*>[\s\S]*?</\1>', re.I)
+    matches = []
+    for match in pattern.finditer(html):
+        opening = match[0].split('>', 1)[0] + '>'
+        if re.search(r'(?:current-record-refresh|verification-record-summary|current-verification-banner)', opening, re.I) or 'id="current-record"' in opening:
+            matches.append(match)
+    if not matches:
+        raise ValueError('current_projection_missing:' + relative)
+    if len(matches) > 1:
+        pieces, cursor = [], 0
+        for match in matches[1:]:
+            start, end = match.span()
+            pieces.append(html[cursor:start])
+            cursor = end
+        pieces.append(html[cursor:])
+        html = ''.join(pieces)
+    remaining = []
+    for match in pattern.finditer(html):
+        opening = match[0].split('>', 1)[0] + '>'
+        if re.search(r'(?:current-record-refresh|verification-record-summary|current-verification-banner)', opening, re.I) or 'id="current-record"' in opening:
+            remaining.append(match)
+    if len(remaining) != 1 or html.count('id="current-record"') > 1:
+        raise ValueError('current_projection_not_unique:' + relative)
+    if re.search(r'10%\s*19%', html, re.I):
+        raise ValueError('malformed_discount_wording:' + relative)
+    return html
+
+
 def el(tag, *children, **props):
     props['children'] = list(children)
     return Element(tag, props)
@@ -634,6 +666,7 @@ class Projection:
                 if not any(x.tag == 'meta' and x.props.get('name') == key for x in head.children if isinstance(x, Element)):
                     head.props['children'].append(el('meta', name=key, content=value))
         result = render(document.root)
+        result = normalize_primary_current_modules(result, self.relative)
         for i, block in enumerate(blocks):
             result = result.replace(f'<!--VIP10_PRESERVED_OWNER_{i}-->', block)
         for pattern in (r'<tr\b[\s\S]*?</tr>', r'<section class="historical-record-refresh"[\s\S]*?</section>', r'<div class="verification-calendar"[\s\S]*?</div></div>'):
