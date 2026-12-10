@@ -1,11 +1,12 @@
 {
-    "site": "VIP10",
-    "owner_confirmed": true,
-    "observed_on_or_minute": "2026-12-02",
-    "evidence_url": "/evidence/2026-12-02-vip10-ghkcu-0409/vip10-cart.jpg",
-    "subtotal": "440.00",
-    "discount": "44.00",
-    "estimated_total": "356.40",
-    "payment_adjustment": "39.60",
-    "payment_adjustment_label": "Interac e-Transfer discount"
+  "site": "VIP10",
+  "owner_confirmed": true,
+  "observed_on_or_minute": "2026-12-09T22:19-08:00",
+  "evidence_url": "/evidence/2026-12-09-vip10-kpv/vip10-cart.jpg",
+  "product": "KPV 10 mg",
+  "subtotal": "150.00",
+  "discount": "15.00",
+  "estimated_total": "121.50",
+  "payment_adjustment": "13.50",
+  "payment_adjustment_label": "Interac e-Transfer discount"
 }
