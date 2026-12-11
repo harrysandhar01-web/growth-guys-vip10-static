@@ -27,14 +27,25 @@ jobs:
           test -s public/static-route-map.json
           test -f public/.nojekyll
           node -e "const fs=require('fs'); const m=JSON.parse(fs.readFileSync('public/deployment-manifest.json')); if(m.deploymentState !== 'built_not_deployed') throw new Error('unexpected deployment state'); if(!m.code || !m.canonicalOrigin) throw new Error('incomplete manifest');"
-      - name: Validate canonical public-route snapshot
-        run: node scripts/validate-canonical-snapshot.mjs public
-      - name: Validate SEO sitemap and metadata snapshot
-        run: node scripts/validate-seo-snapshot.mjs public
+      - name: Validate raw source canonical routes and current record
+        run: |
+          node scripts/validate-canonical-snapshot.mjs public
+          node scripts/validate-current-record-projection.mjs public
+      - name: Check search presentation across repeated records
+        run: python3 -B scripts/test-search-presentation.py
+      - name: Generate optional public history and evidence indexes
+        continue-on-error: true
+        run: node scripts/build-public-record-indexes.mjs
+      - name: Prepare the GitHub Pages output
+        run: node scripts/prepare-pages-tree.mjs public .pages-deploy
+      - name: Validate canonical routes, SEO, and checkout evidence in the Pages output
+        run: |
+          node scripts/validate-canonical-snapshot.mjs .pages-deploy
+          node scripts/validate-seo-snapshot.mjs .pages-deploy
+          node scripts/validate-current-record-projection.mjs .pages-deploy
+          node scripts/test-pages-sanitizer.mjs
       - name: Verify single-image manual checkout publication in a private preview
         run: node scripts/test-manual-checkout-publication.mjs
-      - name: Validate current record projection
-        run: node scripts/validate-current-record-projection.mjs public
   candidate-audit:
     if: github.event_name == 'workflow_dispatch' && inputs.audit_candidate == true
     runs-on: ubuntu-latest
