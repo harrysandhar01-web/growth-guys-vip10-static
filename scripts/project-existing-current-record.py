@@ -35,6 +35,13 @@ VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
         'link', 'meta', 'param', 'source', 'track', 'wbr'}
 OWNER = re.compile(r'<!--\s*OWNER_RECORD_START\s*-->[\s\S]*?<!--\s*OWNER_RECORD_END\s*-->')
 HOST = 'https://growthguysvip10.ca'
+HOME_SEARCH_TITLE = 'Growth Guys Promo Code VIP10 | 10% Off'
+DESK_TITLE_SUFFIX = ' | The VIP10 Verification Desk'
+# Only remove the trailing date tokens formerly appended by this projector.
+GENERATED_TITLE_DATES = re.compile(
+    r'(?:\s*[·|]\s*(?:January|February|March|April|May|June|July|August|'
+    r'September|October|November|December) \d{1,2}, \d{4})+\s*$'
+)
 
 
 class Raw(str):
@@ -297,15 +304,21 @@ class Projection:
         return format(Decimal(str(value)), '.2f')
 
     def clean_title(self, value):
-        value = value.split(' | The VIP10 Verification Desk')[0]
+        value = GENERATED_TITLE_DATES.sub('', value.strip().removesuffix(DESK_TITLE_SUFFIX))
         value = re.sub(r'\s*[·|—]\s*Latest .*$', '', value)
-        value = re.sub(r'\s*[·|]\s*(?:October|November) \d{1,2}, 2026.*$', '', value)
         if '10% Off Site-wide' in value or '10% Off Site-wide,…' in value:
             value = 'Growth Guys VIP10 — 10% item discount verified at checkout' if self.checkout else 'Growth Guys VIP10 — dated cart discount evidence'
         if self.checkout:
             value = value.replace('documented cart results', 'documented checkout evidence')
             value = value.replace('What a dated cart record can show', '10% item discount checkout evidence')
         return value
+
+    def page_title(self, previous):
+        if self.relative == 'index.html':
+            return HOME_SEARCH_TITLE
+        base = self.clean_title(previous)
+        base = re.sub(r'\s*\|\s*VIP10 Verification Desk(?:\s*·\s*\d{4})?$', '', base)
+        return base + DESK_TITLE_SUFFIX
 
     def record_link(self, href):
         if re.search(r'/(?:owner-records|observations)/|/verification-archive(?:/[^/]+/|#record-)', str(href)):
@@ -327,6 +340,21 @@ class Projection:
     def card(self, node):
         links = self.links(node)
         heading_id = node.props.get('aria-labelledby')
+        if self.relative == 'index.html' and node.props.get('id') == 'current-record':
+            node.props['aria-label'] = 'Current VIP10 checkout evidence' if self.checkout else 'Current VIP10 cart evidence'
+            evidence_label = 'View original checkout screenshot' if self.checkout else 'View original cart screenshot'
+            node.put(el('div',
+                        el('h2', 'Growth Guys promo code: VIP10', **({'id': heading_id} if heading_id else {})),
+                        el('p', el('strong', self.benefit), ' ', self.method, ' · ',
+                           el('time', self.time, dateTime=self.record['observed_at'])),
+                        el('p', self.breakdown),
+                        el('p', self.scope),
+                        el('div', el('a', 'View dated VIP10 record', href=self.record['record_url']),
+                           ' · ', el('a', evidence_label, href=self.record['evidence_url']),
+                           className='reader-notice-links'),
+                        className='current-projection-card'))
+            node.props['data-observed-at'] = self.record['observed_at']
+            return
         heading = el('h2', 'VIP10: 10% item discount verified at checkout' if self.checkout else 'VIP10: dated cart discount evidence', **({'id': heading_id} if heading_id else {}))
         node.put(el('div', heading,
                     el('p', el('strong', self.status + ' · Dated record')),
@@ -348,6 +376,8 @@ class Projection:
             if kind != 'WebSite' or result.get('url') == HOST:
                 result['description'] = self.summary
                 result['dateModified'] = self.state['submittedAt']
+            if kind == 'WebPage' and self.relative == 'index.html' and result.get('url') == HOST + '/':
+                result['name'] = HOME_SEARCH_TITLE
             for key in ('headline', 'name'):
                 if isinstance(result.get(key), str) and ('VIP10' in result[key] or 'Growth Guys' in result[key]):
                     result[key] = self.clean_title(result[key])
@@ -381,7 +411,7 @@ class Projection:
             self.card(node)
             return node
         if node.tag == 'title':
-            node.put(self.title + ' | The VIP10 Verification Desk')
+            node.put(self.title)
         if node.tag == 'section' and any(isinstance(x, Element) and x.tag == 'strong' and plain(x).startswith('Latest verified checkout record —') for x in node.children):
             self.card(node)
             return node
@@ -627,7 +657,7 @@ class Projection:
 
     def html(self, original):
         title = re.search(r'<title>(.*?)</title>', original, re.S)
-        self.title = self.clean_title(unescape(title[1] if title else 'VIP10 verification evidence')) + ' · ' + self.date
+        self.title = self.page_title(unescape(title[1] if title else 'VIP10 verification evidence'))
         blocks = []
         def protect(match):
             blocks.append(match[0])
