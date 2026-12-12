@@ -100,8 +100,8 @@ const allowPublic=new RegExp("^https://"+cfg.domain.replaceAll(".","\\.")+"/(?:e
 if (!allowRelative.test(evidence) && !allowPublic.test(evidence)) throw new Error("evidence_must_be_existing_site_record_or_screenshot_link");
 const rel=evidence.startsWith("/") ? evidence : new URL(evidence).pathname;
 if (!fs.existsSync(p(rel.slice(1)))) throw new Error("evidence_does_not_exist_in_site_files");
-const id=profile+"-owner-"+observedAt.replace(/[-:TZ.]/g,"").slice(0,14)+"-"+(process.env.GITHUB_RUN_ID || "manual");
-if (fs.existsSync(p("owner-records/"+id+"/index.html"))) throw new Error("duplicate_owner_publication");
+const id=mode === "republish" ? prev.record_reference : profile+"-owner-"+observedAt.replace(/[-:TZ.]/g,"").slice(0,14)+"-"+(process.env.GITHUB_RUN_ID || "manual");
+if (mode !== "republish" && fs.existsSync(p("owner-records/"+id+"/index.html"))) throw new Error("duplicate_owner_publication");
 const dollars=n=>(n/100).toFixed(2);
 const escapeHtml=v=>String(v).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const dateLabel = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Toronto",month:"long",day:"numeric",year:"numeric"}).format(candidates[0]);
@@ -124,6 +124,7 @@ const record={
   ...(paymentAdjustment!==null ? {currency_fee_discount_cad:dollars(paymentAdjustment)} : {}),
   ...(checkout && (process.env.PAYMENT_ADJUSTMENT_LABEL || "").trim() ? {payment_adjustment_label:(process.env.PAYMENT_ADJUSTMENT_LABEL || "").trim()} : {}),
   ...(bitcoin!==null ? {bitcoin_adjustment_cad:dollars(bitcoin)} : {}),
+  ...(process.env.QUANTITY ? {quantity:Number(process.env.QUANTITY)} : {}),
   scope:checkout?"Checkout/payment screen observation stopped before payment. No personal, contact, identity, address or payment details were entered, and no order or payment was submitted.":"Documented pre-payment cart observation; no checkout, identity, address, payment details, order submission or purchase was used."
 };
 if (timestampPrecision) record.timestamp_precision=timestampPrecision;
@@ -167,7 +168,7 @@ try {
 const feed=readJson("verification-feed.json");
 if (profile==="vip10"){
   if(!Array.isArray(feed.records)) throw Error("vip10_feed_schema_changed");
-  feed.records.push({recordReference:id,recordUrl:url,checkedAt:observedAt,status:"accepted",recordType:checkout?"Verified at checkout":(mode==="correction"?"Verified cart-only correction":"Documented cart-only result"),productName:product,currency:"CAD",code:cfg.code,discountAmount:dollars(discount),bitcoinAdjustment:dollars(bitcoin),cartSubtotal:dollars(subtotal),displayedTotal:dollars(total),evidenceUrl:evidence});
+  if (mode !== "republish") feed.records.push({recordReference:id,recordUrl:url,checkedAt:observedAt,status:"accepted",recordType:checkout?"Verified at checkout":(mode==="correction"?"Verified cart-only correction":"Documented cart-only result"),productName:product,currency:"CAD",code:cfg.code,discountAmount:dollars(discount),bitcoinAdjustment:dollars(bitcoin),cartSubtotal:dollars(subtotal),displayedTotal:dollars(total),evidenceUrl:evidence});
 }else{
   if(!Array.isArray(feed.items)) throw Error("growth10_feed_schema_changed");
   feed.items.unshift({id,url:"https://"+cfg.domain+url,title:cfg.code+" verified checkout record",date_published:observedAt,date_modified:now,content_text:product+": "+cfg.code+" reduced a CAD "+dollars(subtotal)+" cart by CAD "+dollars(discount)+" to CAD "+dollars(total)+". No purchase was made.",attachments:[{url:evidence.startsWith("/")?"https://"+cfg.domain+evidence:evidence,title:"Documented original evidence"}]});
