@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "profile": "vip10",
+  "code": "VIP10",
+  "mode": "new",
+  "observationScope": "checkout-payment-screen",
+  "recordReference": "vip10-owner-20261212050100-49007829177",
+  "sourceRecordReference": "vip10-checkout-20261209174700-48366632497",
+  "correctionEventId": null,
+  "previousObservedAt": "2026-12-09T17:47:00.000Z",
+  "observedAt": "2026-12-12T05:01:00.000Z",
+  "owner": "harrysandhar01-web",
+  "reason": "Publish the owner-supplied December 12 VIP10 checkout evidence after preserving its original hash and separate cart context.",
+  "originalEvidence": "/evidence/2026-12-12-vip10-hmg01-checkout/vip10-final-checkout-original.jpg",
+  "bitcoinAdjustmentCad": null,
+  "timestampUncertainty": "Owner playbook control time: 9:01 PM America/Vancouver converted to 12:01 AM America/Toronto; exact seconds not retained in supplied evidence.",
+  "timestampPrecision": "minute-rounded",
+  "publishedByRun": "49007829177",
+  "submittedAt": "2026-12-12T18:06:28.353Z"
+}
