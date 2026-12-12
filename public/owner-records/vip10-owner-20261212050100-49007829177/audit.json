@@ -10,11 +10,11 @@
   "previousObservedAt": "2026-12-12T05:01:00.000Z",
   "observedAt": "2026-12-12T05:01:00.000Z",
   "owner": "harrysandhar01-web",
-  "reason": "Final idempotent downstream repair of the existing December 12 VIP10 publication; no duplicate observation.",
-  "originalEvidence": "/evidence/2026-12-12-vip10-hmg01-checkout/vip10-final-checkout-original.jpg",
-  "bitcoinAdjustmentCad": null,
-  "timestampUncertainty": "Owner playbook control time: 9:01 PM America/Vancouver converted to 12:01 AM America/Toronto; exact seconds not retained in supplied evidence.",
-  "timestampPrecision": "minute-rounded",
-  "publishedByRun": "49008672348",
-  "submittedAt": "2026-12-12T18:14:34.502Z"
+  "reason": "Idempotent publication retry for retained December 12 checkout evidence after prior input/path failures",
+  "originalEvidence": "https://growthguysvip10.ca/evidence/2026-12-12-vip10-hmg01-checkout/vip10-final-checkout-original.jpg",
+  "bitcoinAdjustmentCad": "0.00",
+  "timestampUncertainty": null,
+  "timestampPrecision": "millisecond",
+  "publishedByRun": "49009244884",
+  "submittedAt": "2026-12-12T18:20:07.597Z"
 }
