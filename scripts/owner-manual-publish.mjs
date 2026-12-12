@@ -14,7 +14,7 @@ if (process.env.GITHUB_ACTOR !== "harrysandhar01-web" || process.env.OWNER_CONFI
   throw new Error("authenticated_owner_confirmation_required");
 }
 const mode = process.env.PUBLICATION_MODE;
-if (!["new","correction"].includes(mode)) throw new Error("invalid_publication_mode");
+if (!["new","correction","republish"].includes(mode)) throw new Error("invalid_publication_mode");
 const scope = (process.env.OBSERVATION_SCOPE || "").trim();
 const historicalOnly = mode === "new" && scope === "cart-only";
 if (!["cart-only","checkout-payment-screen"].includes(scope)) throw new Error("invalid_observation_scope");
