@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { updateRssRecord, updateSitemapRecord } from "./current-record-xml.mjs";
 import { publishCartObservation } from "./publish-cart-observation.mjs";
 import { assertCorrectionPreservesObservation, correctionEventKey, immutableObservationSnapshot } from "./correction-integrity.mjs";
 
@@ -19,6 +20,7 @@ const scope = (process.env.OBSERVATION_SCOPE || "").trim();
 const historicalOnly = mode === "new" && scope === "cart-only";
 if (!["cart-only","checkout-payment-screen"].includes(scope)) throw new Error("invalid_observation_scope");
 const checkout = scope === "checkout-payment-screen";
+if (mode === "republish" && !checkout) throw new Error("republish_requires_checkout_record");
 const reason = (process.env.OWNER_REASON || "").trim();
 if (reason.length < 8 || reason.length > 700) throw new Error("owner_reason_required");
 if (historicalOnly) {
@@ -154,7 +156,8 @@ const bannerKind = checkout ? "checkout result" : "cart observation";
   const adjustmentText = checkout && paymentAdjustment ? " · CAD "+dollars(paymentAdjustment)+" "+escapeHtml(paymentLabel)+" discount" : "";
   const scopeText = checkout ? "Checkout/payment screen observed before payment; no personal, contact, identity, address or payment details were entered, and no order or payment was submitted." : "Documented pre-payment cart observation; no checkout, identity, address, payment details, order submission or purchase was used.";
   const badge = "<!-- OWNER_RECORD_START --><section aria-label=\"Current verified "+bannerKind+"\" data-owner-current-record=\""+id+"\" style=\"margin:12px auto;padding:16px;max-width:1200px;background:#f0f8ed;color:#16391c;border:3px solid #248044;font:16px/1.5 Arial,sans-serif;position:relative;z-index:10\"><strong>Latest verified "+escapeHtml(cfg.code)+" "+bannerKind+" — "+escapeHtml(dateLabel)+"</strong><p style=\"margin:5px 0\">"+observedLabel+" "+escapeHtml(timeLabel)+" · "+escapeHtml(product)+" · CAD "+dollars(subtotal)+" subtotal · CAD "+dollars(discount)+" code discount"+adjustmentText+" · CAD "+dollars(total)+" displayed total.</p><p style=\"margin:5px 0\">"+scopeText+" <a href=\""+url+"\">View record and evidence</a>.</p></section><!-- OWNER_RECORD_END -->";
-const summary = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>"+cfg.code+" verified record — "+dateLabel+"</title><link rel=\"canonical\" href=\"https://"+cfg.domain+url+"\"></head><body style=\"font:18px/1.6 Arial,sans-serif;max-width:820px;margin:auto;padding:20px\"><p><a href=\"/\">Home</a></p><h1>"+cfg.code+" documented cart-only record</h1><p><strong>Observed:</strong> "+escapeHtml(timeLabel)+"</p><p><strong>Product:</strong> "+escapeHtml(product)+"</p><p><strong>Subtotal:</strong> CAD "+dollars(subtotal)+"</p><p><strong>Code discount:</strong> CAD "+dollars(discount)+"</p><p><strong>Shipping:</strong> CAD "+dollars(shipping)+"</p><p><strong>Separate payment-method discount:</strong> CAD "+dollars(paymentAdjustment)+"</p><p><strong>Displayed total:</strong> CAD "+dollars(total)+"</p><p><strong>Source evidence:</strong> <a href=\""+escapeHtml(evidence)+"\">View evidence</a></p><p><strong>Record type:</strong> "+(checkout?"Verified at checkout":"Verified cart-only observation")+"</p><p>This reports a genuine pre-payment checkout observation. The timestamp is retained from the original evidence receipt. No personal, contact, identity, address or payment details were entered, and no order or payment was submitted.</p></body></html>";
+const optionalAmount = (label, value) => value === null ? "" : "<p><strong>"+label+":</strong> CAD "+dollars(value)+"</p>";
+const summary = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>"+cfg.code+" verified record — "+dateLabel+"</title><link rel=\"canonical\" href=\"https://"+cfg.domain+url+"\"></head><body style=\"font:18px/1.6 Arial,sans-serif;max-width:820px;margin:auto;padding:20px\"><p><a href=\"/\">Home</a></p><h1>"+cfg.code+" documented "+(checkout?"checkout record":"cart-only record")+"</h1><p><strong>Observed:</strong> "+escapeHtml(timeLabel)+"</p><p><strong>Product:</strong> "+escapeHtml(product)+"</p><p><strong>Subtotal:</strong> CAD "+dollars(subtotal)+"</p><p><strong>Code discount:</strong> CAD "+dollars(discount)+"</p>"+optionalAmount("Shipping", shipping)+optionalAmount("Separate payment-method discount", paymentAdjustment)+"<p><strong>Displayed total:</strong> CAD "+dollars(total)+"</p><p><strong>Source evidence:</strong> <a href=\""+escapeHtml(evidence)+"\">View evidence</a></p><p><strong>Record type:</strong> "+(checkout?"Verified at checkout":"Verified cart-only observation")+"</p><p>This reports a genuine pre-payment checkout observation. The timestamp is retained from the original evidence receipt. No personal, contact, identity, address or payment details were entered, and no order or payment was submitted.</p></body></html>";
 // Stage every file in memory first; invalid input must cause no partial writes.
 const out=new Map();
 const put=(f,v)=>out.set(f,typeof v==="string"?v:JSON.stringify(v,null,2)+"\n");
@@ -179,15 +182,16 @@ const xml=read("feed.xml");
 if(!xml.includes("<channel>")) throw Error("unsupported_rss_format");
 const description=escapeHtml(cfg.code+" "+product+" observed "+timeLabel+"; subtotal CAD "+dollars(subtotal)+", discount CAD "+dollars(discount)+", total CAD "+dollars(total)+".");
 const item="<item><guid>https://"+cfg.domain+url+"</guid><title>"+escapeHtml(cfg.code+" verified checkout record")+"</title><link>https://"+cfg.domain+url+"</link><pubDate>"+candidates[0].toUTCString()+"</pubDate><description>"+description+"</description></item>";
-put("feed.xml",xml.replace("<channel>","<channel>"+item).replace(/<lastBuildDate>[^<]*<\/lastBuildDate>/,"<lastBuildDate>"+new Date().toUTCString()+"</lastBuildDate>"));
+put("feed.xml",updateRssRecord(xml, "https://"+cfg.domain+url, item).replace(/<lastBuildDate>[^<]*<\/lastBuildDate>/,"<lastBuildDate>"+new Date().toUTCString()+"</lastBuildDate>"));
 for(const file of ["index.html",cfg.route+"/index.html","growth-guys-discount-code/index.html","does-vip10-work/index.html","verification-archive/index.html","verification-history/index.html","how-we-verify/index.html"]){
 if(!fs.existsSync(p(file))) continue;
 let html=read(file);
 if(!/<body(?:\s[^>]*)?>/i.test(html)) throw Error("missing_body_in_"+file);
 html=html.replace(/<!-- OWNER_RECORD_START -->[\s\S]*?<!-- OWNER_RECORD_END -->/g,"");
-html=html.replace(/(<body(?:\s[^>]*)?>)/i,(_match,opening)=>opening+badge);
-if(file==="index.html" || file===cfg.route+"/index.html"){
-  html=html.replace(/<section class="current-record-refresh"[\s\S]*?<\/section>/i,"");
+const primaryPage = file === "index.html" || file === cfg.route + "/index.html";
+const hasPrimaryProjection = primaryPage && /<section\b[^>]*\bclass="[^"]*\bcurrent-record-refresh\b[^"]*"/i.test(html);
+if (!hasPrimaryProjection) html=html.replace(/(<body(?:\s[^>]*)?>)/i,(_match,opening)=>opening+badge);
+if(primaryPage){
   html=html.replace(/<strong>Latest verified checkout record — [^<]+<\/strong>/i,"<strong>Latest verified checkout record — "+dateLabel+"</strong>");
   html=html.replace(/(<meta name="verification:date" content=")[^"]*(")/i,"$1"+escapeHtml(timeLabel)+"$2");
   html=html.replace(/(<meta name="verification:record-reference" content=")[^"]*(")/i,"$1"+id+"$2");
@@ -196,14 +200,17 @@ put(file,html);
 }
 const sitemap=read("sitemap.xml");
 if(!sitemap.includes("</urlset>")) throw Error("sitemap_missing_urlset");
-put("sitemap.xml",sitemap.replace("</urlset>","<url><loc>https://"+cfg.domain+url+"</loc><lastmod>"+now.slice(0,10)+"</lastmod></url></urlset>"));
+const updatedSitemap = updateSitemapRecord(sitemap, "https://"+cfg.domain+url, "<url><loc>https://"+cfg.domain+url+"</loc><lastmod>"+now.slice(0,10)+"</lastmod></url>");
+put("sitemap.xml", updatedSitemap);
 const routeMap=readJson("static-route-map.json");
 routeMap[url]=" /owner-records/"+id+"/index.html";
 routeMap[url]=routeMap[url].trim();
 put("static-route-map.json",routeMap);
 const manifest=readJson("deployment-manifest.json");
 if (!Number.isInteger(manifest.canonicalSnapshot?.publicRouteCount)) throw Error("unexpected_route_count_metadata");
-manifest.canonicalSnapshot.publicRouteCount += 1;
+const sitemapCount = (updatedSitemap.match(/<loc>/g) || []).length;
+manifest.canonicalSnapshot.publicRouteCount = sitemapCount;
+manifest.canonicalSnapshot.sitemapUrlCount = sitemapCount;
 manifest.eventKey=id;
 manifest.recordPublishedAt=now;
 manifest.generatedAt=now;
