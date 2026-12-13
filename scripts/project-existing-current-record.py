@@ -260,36 +260,24 @@ class Projection:
         self.scope = record['scope'].replace('Automated verification stopped at the checkout/payment screen.', 'Checked before payment.')
         self.benefit = f'VIP10 saved CAD {self.discount} (10%) on {self.product}.'
         self.breakdown = f'CAD {self.subtotal} item subtotal − CAD {self.discount} VIP10 code discount'
-        if self.manual:
+        self.bitcoin = self.amount('bitcoin_adjustment_cad') if record.get('bitcoin_adjustment_cad') is not None else None
+        if self.checkout:
             self.shipping = self.amount('shipping_cad') if record.get('shipping_cad') is not None else None
             self.adjustment = self.amount('currency_fee_discount_cad') if record.get('currency_fee_discount_cad') is not None else None
-            self.charge = None
-            self.bitcoin = self.amount('bitcoin_adjustment_cad') if record.get('bitcoin_adjustment_cad') is not None else None
+            self.charge = self.amount('charge_usd') if record.get('charge_usd') is not None else None
             if self.shipping is not None:
                 self.breakdown += f' + CAD {self.shipping} shipping'
             if self.adjustment is not None:
-                label = record.get('payment_adjustment_label') or 'payment-method discount'
-                self.breakdown += f' − CAD {self.adjustment} {label}'
-            if self.bitcoin is not None:
+                label = (record.get('payment_adjustment_label') or 'payment-method').removesuffix(' discount')
+                self.breakdown += f' − CAD {self.adjustment} separate {label} discount'
+            if self.bitcoin is not None and Decimal(self.bitcoin) > 0:
                 self.breakdown += f' − CAD {self.bitcoin} Bitcoin discount'
             total_label = 'estimated total' if record.get('estimated_total') else 'displayed total'
             self.breakdown += f'; CAD {self.total} {total_label}.'
             self.summary = f'VIP10: 10% off {self.product}, verified at checkout {self.date}. CAD {self.total} {total_label}.'
-        elif self.checkout:
-            # These are separate checkout fields, not a product-price substitution.
-            self.shipping = self.amount('shipping_cad')
-            self.adjustment = self.amount('currency_fee_discount_cad', '0.00')
-            self.charge = self.amount('charge_usd') if record.get('charge_usd') is not None else None
-            self.bitcoin = self.amount('bitcoin_adjustment_cad', '0.00')
-            if self.charge is None:
-                label = (record.get("payment_adjustment_label") or "payment-method").removesuffix(" discount")
-                self.breakdown += f' + CAD {self.shipping} shipping − CAD {self.adjustment} separate {label} discount = CAD {self.total} final checkout total. Payment method: {record.get("payment_method") or "not specified"}.'
-            else:
-                self.breakdown += f' + CAD {self.shipping} shipping − CAD {self.adjustment} separate currency-fee adjustment = CAD {self.total} final checkout total.'
-            self.summary = f'VIP10: 10% off {self.product}, verified at checkout {self.date}. CAD {self.total} final total includes shipping and a separate adjustment.'
         else:
             self.breakdown += f'; CAD {self.total} displayed total.'
-            self.summary = f'VIP10: 10% off {self.product}, cart observed {self.date}. CAD {self.total} displayed total; see the separate adjustment and evidence.'
+            self.summary = f'VIP10: 10% off {self.product}, cart observed {self.date}. CAD {self.total} displayed total.'
         self.title = ''
         self.answers = {
             'What is the Growth Guys discount code?': self.benefit + ' ' + self.summary,
@@ -339,6 +327,8 @@ class Projection:
 
     def card(self, node):
         links = self.links(node)
+        if self.relative in ('index.html', 'vip10/index.html'):
+            node.props['data-owner-current-record'] = self.record['record_reference']
         heading_id = node.props.get('aria-labelledby')
         if self.relative == 'index.html' and node.props.get('id') == 'current-record':
             node.props['aria-label'] = 'Current VIP10 checkout evidence' if self.checkout else 'Current VIP10 cart evidence'
@@ -436,6 +426,8 @@ class Projection:
                      el('span', self.time, className='verified-timestamp'),
                      el('em', 'View record'))
             return node
+        if 'promo-proof-label' in classes:
+            node.put('Current checkout snapshot' if self.checkout else 'Current cart snapshot')
         if 'promo-proof-card' in classes:
             for item in descendants(node):
                 if item.tag == 'div':
@@ -446,9 +438,16 @@ class Projection:
                                 child.put('CAD $' + self.subtotal)
                             elif label == 'Observed discount':
                                 child.put('CAD $' + self.discount)
+                            elif label == 'Boundary':
+                                child.put('Checkout observed before payment' if self.checkout else 'Cart observation only · before payment')
         if node.props.get('href') and re.match(r'^View the (?:[A-Za-z]+ \\d{1,2}|latest) VIP10 record', plain(node)):
             node.props['href'] = self.record['record_url']
             node.put('View the latest VIP10 record →')
+        if node.tag == 'a' and plain(node) in ('Read the cart record', 'Read the checkout record', 'Open the current cart record →', 'Open the current checkout record →'):
+            node.props['href'] = self.record['record_url']
+            node.put('View the dated checkout record' if self.checkout else 'View the dated cart record')
+        if active and self.checkout and plain(node) == 'Cart observation' and node.tag in ('span', 'small', 'p'):
+            node.put('Checkout observation')
         if 'artifact-result-line' in classes:
             node.put(el('strong', self.status + ': '), self.benefit)
         if 'artifact-status' in classes:
@@ -486,7 +485,7 @@ class Projection:
                     if isinstance(child, Element) and child.tag == 'small':
                         child.put(self.method if not child.classes else self.status)
         if 'status-band-copy' in classes:
-            node.put(el('p', el('strong', self.status + ' · ' + self.method)),
+            node.put(el('p', el('strong', self.status if self.status == self.method else self.status + ' · ' + self.method)),
                      el('p', self.benefit + ' Observed ' + self.time + '. ' + self.breakdown + ' ' + self.scope))
         if 'btc-savings-notice' in classes and self.checkout:
             node.put()
@@ -504,11 +503,11 @@ class Projection:
             node.put('VIP10 item discount')
         if 'hero-content' in parent_classes and node.tag == 'h1':
             if self.relative == 'index.html' and self.checkout:
-                node.put('Growth Guys Promo Code VIP10 — 10% Off, Verified Daily at Checkout')
+                node.put('Growth Guys Promo Code VIP10 — 10% Off, Verified at Checkout')
             else:
                 node.put('Growth Guys VIP10 — 10% item discount verified at checkout' if self.checkout else 'Growth Guys VIP10 — dated cart discount evidence')
         if 'hero-deck' in classes:
-            node.put(self.benefit + ' ' + self.status + ' on ' + self.date + '; the final total includes separate checkout charges and adjustments.' if self.checkout else self.benefit + ' ' + self.scope)
+            node.put(self.benefit + ' ' + self.status + ' on ' + self.date + '. See the displayed amounts below.' if self.checkout else self.benefit + ' ' + self.scope)
         if 'hero-trust' in parent_classes and plain(node) == 'Cart event logged':
             node.put('Automated checkout observed' if self.checkout else 'Cart event logged')
         if 'evidence-matrix' in classes:
@@ -696,12 +695,30 @@ class Projection:
                 if not any(x.tag == 'meta' and x.props.get('name') == key for x in head.children if isinstance(x, Element)):
                     head.props['children'].append(el('meta', name=key, content=value))
         result = render(document.root)
-        result = normalize_primary_current_modules(result, self.relative)
+        # Earlier manual publication replaced the primary current module with
+        # an owner banner. Convert that banner only when it refers to exactly
+        # the accepted record; elsewhere owner blocks remain byte-for-byte.
+        migrated = None
+        try:
+            result = normalize_primary_current_modules(result, self.relative)
+        except ValueError as err:
+            if str(err) != 'current_projection_missing:' + self.relative or len(blocks) != 1:
+                raise
+            reference, route = self.record['record_reference'], self.record['record_url']
+            if not (f'data-owner-current-record="{reference}"' in blocks[0]
+                    and f'href="{route}"' in blocks[0] and escape(self.product) in blocks[0]
+                    and self.date in blocks[0]):
+                raise
+            current = el('section', id='current-record', className='current-record-refresh')
+            self.card(current)
+            result = result.replace('<!--VIP10_PRESERVED_OWNER_0-->', render(current), 1)
+            result = normalize_primary_current_modules(result, self.relative)
+            migrated = 0
         for i, block in enumerate(blocks):
             result = result.replace(f'<!--VIP10_PRESERVED_OWNER_{i}-->', block)
         for pattern in (r'<tr\b[\s\S]*?</tr>', r'<section class="historical-record-refresh"[\s\S]*?</section>', r'<div class="verification-calendar"[\s\S]*?</div></div>'):
             assert re.findall(pattern, result) == re.findall(pattern, original), self.relative + ': historical region changed'
-        assert OWNER.findall(result) == OWNER.findall(original), self.relative + ': owner block changed'
+        assert OWNER.findall(result) == [block for i, block in enumerate(blocks) if i != migrated], self.relative + ': unexpected owner block change'
         return result
 
 

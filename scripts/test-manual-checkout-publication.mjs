@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { readManualCheckout } from './read-manual-checkout.mjs';
+import "./test-current-record-xml.mjs";
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'manual-checkout-test-'));
 const originalCwd = process.cwd();
