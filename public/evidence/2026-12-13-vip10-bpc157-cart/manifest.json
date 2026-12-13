@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "site": "VIP10",
+  "code": "VIP10",
+  "observation_date": "2026-12-13",
+  "observation_precision": "date-only",
+  "observation_scope": "cart-only",
+  "status": "Cart observation",
+  "product": "BPC-157 10 mg",
+  "quantity": 3,
+  "currency": "CAD",
+  "cart_subtotal": "180.00",
+  "code_discount": "18.00",
+  "payment_adjustment_label": "Interac e-Transfer discount",
+  "payment_adjustment": "16.20",
+  "estimated_total": "145.80",
+  "shipping": "Calculated at checkout",
+  "screenshot_sha256": "b1a6249ae6d81cb38e6bb772087ffe3aa5485ce298ed354568a3ab1ed2ffc062",
+  "screenshot_filename": "vip10-cart.jpg",
+  "source_time_note": "Phone status bar displayed 1:49; timezone and exact capture timestamp not retained.",
+  "integrity_note": "Original supplied screenshot copied without transformation. No checkout submission or payment occurred."
+}
