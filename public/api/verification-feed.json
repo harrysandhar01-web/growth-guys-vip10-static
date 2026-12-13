@@ -1093,6 +1093,21 @@
       "cartSubtotal": "200.00",
       "displayedTotal": "182.00",
       "evidenceUrl": "/evidence/2026-12-12-vip10-hmg01-checkout/vip10-final-checkout-original.jpg"
+    },
+    {
+      "recordReference": "vip10-cart-b1a6249ae6d81cb38e6bb772",
+      "recordUrl": "/owner-records/vip10-cart-b1a6249ae6d81cb38e6bb772/",
+      "checkedAt": null,
+      "observedOn": "2026-12-13",
+      "status": "cart-observation",
+      "recordType": "Cart observation",
+      "productName": "BPC-157 10 mg",
+      "currency": "CAD",
+      "code": "VIP10",
+      "discountAmount": "18.00",
+      "cartSubtotal": "180.00",
+      "displayedTotal": "145.80",
+      "evidenceUrl": "/evidence/2026-12-13-vip10-bpc157-cart/vip10-cart.jpg"
     }
   ],
   "health": {

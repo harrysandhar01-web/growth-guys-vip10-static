@@ -1,0 +1,23 @@
+{
+  "code": "VIP10",
+  "record_reference": "vip10-cart-b1a6249ae6d81cb38e6bb772",
+  "record_url": "/owner-records/vip10-cart-b1a6249ae6d81cb38e6bb772/",
+  "canonical_url": "https://growthguysvip10.ca/owner-records/vip10-cart-b1a6249ae6d81cb38e6bb772/",
+  "status": "Cart observation",
+  "observation_type": "cart",
+  "observed_on": "2026-12-13",
+  "observed_at": null,
+  "timestamp_precision": "date",
+  "published_at": "2026-12-13T09:03:51.793Z",
+  "currency": "CAD",
+  "product_name": "BPC-157 10 mg",
+  "subtotal_cad": "180.00",
+  "discount_cad": "18.00",
+  "total_cad": "145.80",
+  "total_is_estimated": true,
+  "bitcoin_adjustment_cad": null,
+  "payment_adjustment_cad": "16.20",
+  "payment_adjustment_label": "Interac e-Transfer discount",
+  "evidence_url": "/evidence/2026-12-13-vip10-bpc157-cart/vip10-cart.jpg",
+  "evidence_sha256": "b1a6249ae6d81cb38e6bb772087ffe3aa5485ce298ed354568a3ab1ed2ffc062"
+}
