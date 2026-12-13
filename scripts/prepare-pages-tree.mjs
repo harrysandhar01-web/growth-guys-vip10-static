@@ -125,15 +125,17 @@ sanitizeHtmlTree(destination);
 // primary pages. Keep the older record in its owner-record and archive routes,
 // but never ship two competing "latest" cart claims in the same document.
 function removeLegacyLatestCartModule(directory) {
+  // Cart observations belong in the archive unless a current, explicitly
+  // dated projection is generated for the same release. Never let an older
+  // block survive on the homepage as a misleading "latest" claim.
   for (const relative of ['index.html', path.join('vip10', 'index.html')]) {
     const file = path.join(directory, relative);
     if (!fs.existsSync(file)) continue;
-    let html = fs.readFileSync(file, 'utf8');
-    if (!/class="latest-cart-observation"[^>]*>/.test(html)) continue;
-    const legacy = /<!--\s*VIP10_DISPLAY_START\s*-->[\s\S]*?<!--\s*VIP10_DISPLAY_END\s*-->/i;
+    const html = fs.readFileSync(file, 'utf8');
     const cleaned = html
-      .replace(legacy, '')
-      .replace(/Latest VIP10 cart check — December 6, 2026/g, 'Latest VIP10 cart observation — December 10, 2026');
+      .replace(/<meta name="verification:latest-cart-observation-date"[^>]*>\s*/gi, '')
+      .replace(/<section class="latest-cart-observation"[^>]*>[\s\S]*?<\/section>/gi, '')
+      .replace(/<!--\s*VIP10_DISPLAY_START\s*-->[\s\S]*?<!--\s*VIP10_DISPLAY_END\s*-->/gi, '');
     if (cleaned !== html) fs.writeFileSync(file, cleaned);
   }
 }
