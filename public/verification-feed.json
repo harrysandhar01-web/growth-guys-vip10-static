@@ -1108,6 +1108,21 @@
       "cartSubtotal": "180.00",
       "displayedTotal": "145.80",
       "evidenceUrl": "/evidence/2026-12-13-vip10-bpc157-cart/vip10-cart.jpg"
+    },
+    {
+      "recordReference": "vip10-owner-20261215091000-49497444531",
+      "recordUrl": "/owner-records/vip10-owner-20261215091000-49497444531/",
+      "checkedAt": "2026-12-15T09:10:00.000Z",
+      "status": "accepted",
+      "recordType": "Verified at checkout",
+      "productName": "Orforglipron 6mg Tablets",
+      "currency": "CAD",
+      "code": "VIP10",
+      "discountAmount": "52.50",
+      "bitcoinAdjustment": "0.00",
+      "cartSubtotal": "525.00",
+      "displayedTotal": "425.25",
+      "evidenceUrl": "https://growthguysvip10.ca/evidence/2026-12-15-vip10-manual/original-checkout.jpg"
     }
   ],
   "health": {

@@ -1,9 +1,9 @@
 {
-  "latest": "vip10-owner-20261212050100-49007829177",
+  "latest": "vip10-owner-20261215091000-49497444531",
   "profile": "vip10",
   "code": "VIP10",
-  "observedAt": "2026-12-12T05:01:00.000Z",
-  "submittedAt": "2026-12-12T18:20:07.597Z",
-  "mode": "republish",
+  "observedAt": "2026-12-15T09:10:00.000Z",
+  "submittedAt": "2026-12-15T08:27:09.231Z",
+  "mode": "new",
   "previousReference": "vip10-owner-20261212050100-49007829177"
 }

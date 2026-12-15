@@ -3,10 +3,10 @@
   "profileId": "vip10",
   "code": "VIP10",
   "canonicalOrigin": "https://growthguysvip10.ca",
-  "generatedAt": "2026-12-13T09:03:51.793Z",
+  "generatedAt": "2026-12-15T08:27:09.231Z",
   "source": "canonical_public_html_snapshot",
-  "eventKey": "vip10-owner-20261212050100-49007829177",
-  "recordPublishedAt": "2026-12-12T18:20:07.597Z",
+  "eventKey": "vip10-owner-20261215091000-49497444531",
+  "recordPublishedAt": "2026-12-15T08:27:09.231Z",
   "staticRoutes": {
     "/": "/index.html",
     "/about-the-desk/": "/about-the-desk/index.html",
@@ -226,13 +226,13 @@
   "deploymentState": "built_not_deployed",
   "canonicalSnapshot": {
     "generatedAt": "2026-10-19T16:29:50.000Z",
-    "publicRouteCount": 256,
+    "publicRouteCount": 257,
     "nextAssetCount": 125,
     "publicHostedAssetCount": 3,
     "currentRecordEventKey": "vip10-observed-20261019-161519",
     "currentRecordObservedAt": "2026-10-19T16:15:19.000Z",
     "sourceOrigin": "https://growthguysvip10.ca",
-    "sitemapUrlCount": 255
+    "sitemapUrlCount": 257
   },
   "dynamicControlPlaneExcluded": [
     "owner authentication",
