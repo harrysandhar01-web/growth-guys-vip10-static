@@ -180,6 +180,8 @@ jobs:
             node scripts/validate-current-facing-projection.mjs public || echo "::warning::Customer-facing projection QA requires downstream repair"
             node scripts/validate-canonical-snapshot.mjs public || echo "::warning::Canonical snapshot QA requires downstream repair"
           fi
+      - name: Synchronize API aliases and slash routes
+        run: node scripts/sync-api-aliases.mjs public
       - name: Write directly to production source
         env:
           RECORD: ${{ steps.owner.outputs.record_reference }}

@@ -1,0 +1,41 @@
+{
+  "version": "1.1",
+  "currency": "CAD",
+  "observation_type": "checkout",
+  "published_at": "2026-12-15T08:29:03.845Z",
+  "code": "VIP10",
+  "record_reference": "vip10-owner-20261215091000-49497444531",
+  "record_url": "/owner-records/vip10-owner-20261215091000-49497444531/",
+  "observed_at": "2026-12-15T09:10:00.000Z",
+  "observed_timezone": "America/Toronto",
+  "status": "Verified at checkout",
+  "product_name": "Orforglipron 6mg Tablets",
+  "product": "Orforglipron 6mg Tablets",
+  "cart_subtotal": "525.00",
+  "subtotal_cad": "525.00",
+  "discount_amount": "52.50",
+  "discount_cad": "52.50",
+  "observed_total": "425.25",
+  "total_cad": "425.25",
+  "evidence_url": "https://growthguysvip10.ca/evidence/2026-12-15-vip10-manual/original-checkout.jpg",
+  "source_record_reference": "vip10-owner-20261215091000-49497444531",
+  "method": "Verified at checkout",
+  "payment_method_selected": true,
+  "payment_method": "Interac e-Transfer",
+  "shipping_cad": "0.00",
+  "currency_fee_discount_cad": "47.25",
+  "payment_adjustment_label": "Interac e-Transfer discount (10%)",
+  "bitcoin_adjustment_cad": "0.00",
+  "quantity": 3,
+  "scope": "Checkout/payment screen observation stopped before payment. No personal, contact, identity, address or payment details were entered, and no order or payment was submitted.",
+  "timestamp_precision": "minute-rounded",
+  "timestamp_uncertainty": "Owner-supplied Vancouver phone clock; minute-rounded; date and timezone supplied by owner; no seconds displayed",
+  "line_items": [
+    {
+      "product": "Orforglipron 6mg Tablets",
+      "quantity": 3,
+      "unit_price": "175.00",
+      "subtotal": "525.00"
+    }
+  ]
+}
