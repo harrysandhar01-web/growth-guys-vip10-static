@@ -26,6 +26,12 @@ class PublisherContracts(unittest.TestCase):
                     self.assertIn(f'scripts/{gate}.mjs .pages-deploy', text)
                 self.assertIn('scripts/confirm-live-publication.mjs', text)
 
+    def test_sanitized_validation_precedes_source_commit(self):
+        for name in ['automated-checkout-publish', 'owner-checkout-publish', 'owner-manual-publish', 'owner-content-publish']:
+            text = (ROOT / '.github/workflows' / (name + '.yml')).read_text()
+            self.assertLess(text.index('validate-seo-snapshot.mjs .pages-deploy'), text.index('git commit -m'), name)
+            self.assertIn('test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"', text)
+
     def test_private_diagnostics_survive_failure(self):
         for name in NAMES:
             text = (ROOT / '.github/workflows' / (name + '.yml')).read_text()

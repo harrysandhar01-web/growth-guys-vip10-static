@@ -301,5 +301,21 @@ const report = {
   retained_evidence_folder_count: referencedFolders.size,
   removed_unreferenced_evidence_folder_count: removed.length
 };
+// Originals remain durable in GitHub; private operational records are not
+// customer assets. No original accepted source, image or history is deleted.
+const privateArtifactNames = new Set(['audit.json', 'checkout-package.json', 'official-validator-receipt.json',
+  'owner-publication-state.json', 'editorial-publication-state.json']);
+report.removed_private_artifacts = [];
+function removePrivateArtifacts(directory) {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) removePrivateArtifacts(file);
+    else if (entry.isFile() && privateArtifactNames.has(entry.name)) {
+      fs.rmSync(file);
+      report.removed_private_artifacts.push(path.relative(destination, file));
+    }
+  }
+}
+removePrivateArtifacts(destination);
 fs.writeFileSync(path.join(path.dirname(destination), 'pages-deploy-receipt.json'), JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report));
