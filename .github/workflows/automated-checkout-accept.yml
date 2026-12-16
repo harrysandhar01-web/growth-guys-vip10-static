@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   timing:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       should_run: ${{ steps.timing.outputs.should_run }}
@@ -41,7 +41,7 @@ jobs:
   capture-and-accept:
     needs: timing
     if: needs.timing.outputs.should_run == 'true' && github.actor == 'harrysandhar01-web' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
       SITE_PROFILE: vip10
