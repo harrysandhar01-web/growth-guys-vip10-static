@@ -6,8 +6,6 @@ on:
 permissions:
   actions: read
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -15,29 +13,32 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.actor != 'github-actions[bot]'
+    permissions:
+      actions: read
+      contents: read
+      pages: write
+      id-token: write
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'harrysandhar01-web'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
-      - name: Enforce approved-certificate HTTPS using the site-scoped Pages permission
-        continue-on-error: true
+      - name: Record HTTPS setting without retrying an unauthorized mutation
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api --method PUT "repos/$GITHUB_REPOSITORY/pages" -F https_enforced=true
           gh api "repos/$GITHUB_REPOSITORY/pages" --jq '{cname,html_url,https_enforced,https_certificate}' > https-enforcement-receipt.json
-          test "$(jq -r .https_enforced https-enforcement-receipt.json)" = true
+          if [ "$(jq -r .https_enforced https-enforcement-receipt.json)" != true ]; then
+            echo '::warning::HTTPS enforcement remains an owner Pages-settings permission blocker; no mutation attempted'
+          fi
       - name: Generate optional public history and evidence indexes
-        continue-on-error: true
         run: node scripts/build-public-record-indexes.mjs
       - name: Sanitize Pages deployment tree
         run: node scripts/sanitize-automated-checkout-tree.mjs public .pages-deploy
@@ -79,12 +80,19 @@ jobs:
           PAGES_DEPLOY_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           node scripts/confirm-live-publication.mjs
+      - name: Preserve private publication execution diagnostics
+        if: always()
+        env:
+          PUBLICATION_JOB_STATUS: ${{ job.status }}
+          PUBLICATION_DEPLOYMENT_URL: ${{ steps.deployment.outputs.page_url }}
+        run: node scripts/write-publication-execution-receipt.mjs
       - name: Retain VIP10 deployment receipt and per-surface readback checklist
-        if: success()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: vip10-deployment-receipt-${{ github.run_id }}
           path: |
+            artifacts/publication-execution-receipt.json
             deployment-readback-receipt.json
             pages-deploy-receipt.json
             https-enforcement-receipt.json

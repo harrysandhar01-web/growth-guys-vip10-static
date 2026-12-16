@@ -11,14 +11,17 @@ on:
     types: [completed]
 permissions:
   actions: read
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
   publish:
+    permissions:
+      actions: read
+      contents: write
+      pages: write
+      id-token: write
     if: (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (github.actor == 'harrysandhar01-web' || github.actor == 'github-actions[bot]'))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -39,6 +42,11 @@ jobs:
       - name: Retrieve and independently authenticate exact successful acceptance artifact
         id: accepted
         run: node tools/independent-runner/scripts/retrieve-automated-acceptance.mjs
+      - name: Refuse a stale production source snapshot
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
       - name: Revalidate exact retained evidence and acceptance before projection
         id: projection
         if: steps.accepted.outputs.candidate == 'true'
@@ -91,6 +99,12 @@ jobs:
         run: |
           node scripts/confirm-live-publication.mjs
           node tools/independent-runner/scripts/check-existing-record.mjs
+      - name: Preserve private publication execution diagnostics
+        if: always()
+        env:
+          PUBLICATION_JOB_STATUS: ${{ job.status }}
+          PUBLICATION_DEPLOYMENT_URL: ${{ steps.deploy.outputs.page_url }}
+        run: node scripts/write-publication-execution-receipt.mjs
       - name: Retain execution and publication receipts (fixture or skipped states never claim publication)
         if: always()
         uses: actions/upload-artifact@v4

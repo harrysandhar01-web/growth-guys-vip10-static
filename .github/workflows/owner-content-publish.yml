@@ -86,6 +86,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Refuse a stale production source snapshot
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
       - name: Resolve owner content request from authenticated push
         if: github.event_name == 'push'
         id: request
@@ -138,10 +143,13 @@ jobs:
         if: github.event_name == 'workflow_dispatch' || steps.request.outputs.requested == 'true'
       - name: Generate optional derived public indexes
         if: github.event_name == 'workflow_dispatch' || steps.request.outputs.requested == 'true'
-        continue-on-error: true
         run: node scripts/build-public-record-indexes.mjs
       - name: Sanitize Pages deployment tree
-        run: node scripts/prepare-pages-tree.mjs public .pages-deploy
+        run: |
+          node scripts/sanitize-automated-checkout-tree.mjs public .pages-deploy
+          node scripts/validate-canonical-snapshot.mjs .pages-deploy
+          node scripts/validate-seo-snapshot.mjs .pages-deploy
+          node scripts/validate-current-record-projection.mjs .pages-deploy
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name == 'workflow_dispatch' || steps.request.outputs.requested == 'true'
         with:
@@ -151,7 +159,6 @@ jobs:
         id: deploy
       - name: Confirm optional public index availability
         if: github.event_name == 'workflow_dispatch' || steps.request.outputs.requested == 'true'
-        continue-on-error: true
         run: node scripts/confirm-public-record-indexes.mjs
       - name: Confirm owner update and image live
         if: github.event_name == 'workflow_dispatch' || steps.request.outputs.requested == 'true'
@@ -186,8 +193,24 @@ jobs:
 
       - name: Check verification aliases separately after ordinary owner publication
         if: github.event_name == 'workflow_dispatch' || steps.request.outputs.requested == 'true'
-        continue-on-error: true
         env:
           SITE_CODE: VIP10
           SITE_ORIGIN: https://growthguysvip10.ca
         run: node scripts/confirm-live-publication.mjs
+      - name: Preserve private publication execution diagnostics
+        if: always()
+        env:
+          PUBLICATION_JOB_STATUS: ${{ job.status }}
+          PUBLICATION_DEPLOYMENT_URL: ${{ steps.deploy.outputs.page_url }}
+        run: node scripts/write-publication-execution-receipt.mjs
+      - name: Retain publication diagnostics after success or failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vip10-content-execution-${{ github.run_id }}
+          path: |
+            artifacts/publication-execution-receipt.json
+            deployment-readback-receipt.json
+            pages-deploy-receipt.json
+          if-no-files-found: error
+          retention-days: 90

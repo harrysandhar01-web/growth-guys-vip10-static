@@ -87,15 +87,17 @@ on:
         default: false
         description: I checked original cart evidence and approve publication
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
   publish:
-    if: github.actor == 'harrysandhar01-web' && (github.event_name == 'push' || inputs.owner_confirmed == true)
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    if: github.ref == 'refs/heads/main' && github.actor == 'harrysandhar01-web' && (github.event_name == 'push' || inputs.owner_confirmed == true)
     runs-on: ubuntu-latest
     timeout-minutes: 18
     environment:
@@ -108,6 +110,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Refuse a stale production source snapshot
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
       - name: Resolve authenticated cart observation
         if: github.event_name == 'push'
         run: |
@@ -175,10 +182,10 @@ jobs:
           fi
           node scripts/owner-manual-publish.mjs
           if [ "$PUBLICATION_MODE:$OBSERVATION_SCOPE" != new:cart-only ]; then
-            python3 scripts/project-existing-current-record.py || echo "::warning::Current-record projection requires downstream repair"
-            node scripts/validate-current-record-projection.mjs public || echo "::warning::Current-record projection QA requires downstream repair"
-            node scripts/validate-current-facing-projection.mjs public || echo "::warning::Customer-facing projection QA requires downstream repair"
-            node scripts/validate-canonical-snapshot.mjs public || echo "::warning::Canonical snapshot QA requires downstream repair"
+            python3 scripts/project-existing-current-record.py
+            node scripts/validate-current-record-projection.mjs public
+            node scripts/validate-current-facing-projection.mjs public
+            node scripts/validate-canonical-snapshot.mjs public
           fi
       - name: Synchronize API aliases and slash routes
         run: node scripts/sync-api-aliases.mjs public
@@ -206,10 +213,13 @@ jobs:
           git push origin HEAD:main
       - uses: actions/configure-pages@v5
       - name: Generate optional public history and evidence indexes
-        continue-on-error: true
         run: node scripts/build-public-record-indexes.mjs
       - name: Sanitize Pages deployment tree
-        run: node scripts/prepare-pages-tree.mjs public .pages-deploy
+        run: |
+          node scripts/sanitize-automated-checkout-tree.mjs public .pages-deploy
+          node scripts/validate-canonical-snapshot.mjs .pages-deploy
+          node scripts/validate-seo-snapshot.mjs .pages-deploy
+          node scripts/validate-current-record-projection.mjs .pages-deploy
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./.pages-deploy
@@ -217,7 +227,6 @@ jobs:
         id: deploy
         uses: actions/deploy-pages@v4
       - name: Confirm optional public history and evidence indexes
-        continue-on-error: true
         run: node scripts/confirm-public-record-indexes.mjs
       - name: Confirm canonical routes and slash variants before publication receipt
         env:
@@ -268,12 +277,19 @@ jobs:
           done
           echo "::error::Production readback not confirmed"
           exit 1
+      - name: Preserve private publication execution diagnostics
+        if: always()
+        env:
+          PUBLICATION_JOB_STATUS: ${{ job.status }}
+          PUBLICATION_DEPLOYMENT_URL: ${{ steps.deploy.outputs.page_url }}
+        run: node scripts/write-publication-execution-receipt.mjs
       - name: Upload site-specific publication receipt
-        if: success()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: vip10-publication-receipt-${{ github.run_id }}
           path: |
+            artifacts/publication-execution-receipt.json
             artifacts/vip10-publication-receipt.json
             deployment-readback-receipt.json
             pages-deploy-receipt.json
