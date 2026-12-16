@@ -49,6 +49,7 @@ jobs:
           node scripts/validate-seo-snapshot.mjs .pages-deploy
           node scripts/validate-current-record-projection.mjs .pages-deploy
           node scripts/test-pages-sanitizer.mjs
+          node --test scripts/test-public-projection-contract.mjs
       - name: Verify single-image manual checkout publication in a private preview
         run: node scripts/test-manual-checkout-publication.mjs
   candidate-audit:

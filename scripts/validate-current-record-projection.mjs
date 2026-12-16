@@ -2,11 +2,21 @@ import { existsSync, readFileSync } from "node:fs";
 import { join as joinFile, resolve as resolveDir } from "node:path";
 import { formatCurrentRecordDate } from './format-current-record-date.mjs';
 const ownerDir = resolveDir(process.argv[2] ?? "public");
-if (existsSync(joinFile(ownerDir,"owner-publication-state.json"))) {
+// Public output must not depend on shipping the private publication state.
+// Bind the sanitized current record to its independently retained accepted archive.
+const publicCurrent = JSON.parse(readFileSync(joinFile(ownerDir,"api/current-record.json"),"utf8"));
+const retainedRef = typeof publicCurrent.record_reference === "string" && /^(vip10|growth10)-(?:checkout|owner)-[0-9]+-[0-9]+$/.test(publicCurrent.record_reference) ? publicCurrent.record_reference : null;
+const retainedArchive = retainedRef && joinFile(ownerDir,"owner-records",retainedRef,"record.json");
+if (existsSync(joinFile(ownerDir,"owner-publication-state.json")) || (retainedArchive && existsSync(retainedArchive))) {
   const j = f => JSON.parse(readFileSync(joinFile(ownerDir,f),"utf8"));
   const record=j("api/current-record.json");
   const alias=j(existsSync(joinFile(ownerDir,"api/current-record/index.html")) ? "api/current-record/index.html" : "api/current-record");
-  const state=j("owner-publication-state.json");
+  const archived = retainedArchive && existsSync(retainedArchive) ? JSON.parse(readFileSync(retainedArchive,"utf8")) : null;
+  if (!archived) throw Error("accepted_archive_record_missing");
+  for (const key of Object.keys(record)) if (JSON.stringify(record[key]) !== JSON.stringify(archived[key])) throw Error("accepted_archive_current_mismatch:"+key);
+  const state=existsSync(joinFile(ownerDir,"owner-publication-state.json")) ? j("owner-publication-state.json") : {
+    profile: {VIP10:"vip10",GROWTH10:"growth10"}[archived.code], latest: archived.record_reference, observedAt: archived.observed_at
+  };
   const cfg={vip10:{code:"VIP10",route:"vip10"},growth10:{code:"GROWTH10",route:"growth10"}}[state.profile];
   if (!cfg || record.code!==cfg.code || state.latest!==record.record_reference || alias.record_reference!==state.latest) throw Error("owner_current_record_identity_mismatch");
   const feed=j("verification-feed.json");
