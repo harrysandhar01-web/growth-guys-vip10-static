@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join as joinFile, resolve as resolveDir } from "node:path";
+import { formatCurrentRecordDate } from './format-current-record-date.mjs';
 const ownerDir = resolveDir(process.argv[2] ?? "public");
 if (existsSync(joinFile(ownerDir,"owner-publication-state.json"))) {
   const j = f => JSON.parse(readFileSync(joinFile(ownerDir,f),"utf8"));
@@ -11,7 +12,7 @@ if (existsSync(joinFile(ownerDir,"owner-publication-state.json"))) {
   const feed=j("verification-feed.json");
   const has=state.profile==="vip10" ? feed.records.some(x=>x.recordReference===state.latest) : feed.items.some(x=>x.id===state.latest);
   if (!has) throw Error("owner_record_absent_from_public_feed");
-  const displayDate=new Intl.DateTimeFormat("en-US",{timeZone:"UTC",month:"long",day:"numeric",year:"numeric"}).format(new Date(record.observed_at));
+  const displayDate=formatCurrentRecordDate(record);
   // Customer-facing current-record labels use the accepted observation's
   // calendar date while preserving the exact UTC timestamp in machine data.
   const publicationDate=displayDate;
@@ -33,6 +34,7 @@ import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 const publicDir=resolve(process.argv[2]??"public");
 const r=JSON.parse(await readFile(join(publicDir,"api/current-record.json"),"utf8"));
+const displayDate=formatCurrentRecordDate(r);
 const pages=["index.html","vip10/index.html","growth-guys-discount-code/index.html","verification-archive/index.html","does-vip10-work/index.html","how-we-verify/index.html"];
 for(const rel of pages){const html=await readFile(join(publicDir,rel),"utf8"); if(rel==="index.html"||rel==="vip10/index.html"){for(const value of [r.record_reference,r.observed_at,r.product_name,r.discount_amount,r.observed_total]){if(!html.includes(value)) throw new Error(`${rel}: missing authoritative current record field ${value}`);} if(!html.includes(r.evidence_url)) throw new Error(`${rel}: missing authoritative evidence link ${r.evidence_url}`);} else {for(const value of [r.record_reference,r.observed_at]) if(!html.includes(value)) throw new Error(`${rel}: missing ${value}`);}}
 const archive=await readFile(join(publicDir,"verification-archive/index.html"),"utf8"); for(const value of [r.product_name,r.cart_subtotal,r.discount_amount,r.evidence_url]) if(!archive.includes(value)) throw new Error(`archive: missing ${value}`);

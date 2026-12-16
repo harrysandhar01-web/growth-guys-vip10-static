@@ -26,9 +26,9 @@ export function isolatedSite(root, profile) {
   const priorPath = path.join(destination, 'public/api/current-record.json'); const prior = JSON.parse(fs.readFileSync(priorPath)); prior.observed_at = '2026-12-01T00:00:00.000Z'; json(priorPath, prior);
   return destination;
 }
-export function captureFixture(root, profile, { quantity = profile === 'vip10' ? 1 : 2 } = {}) {
+export function captureFixture(root, profile, { quantity = profile === 'vip10' ? 1 : 2, observedAt = '2026-12-16T20:10:00.000Z' } = {}) {
   const code = SITE_DESTINATIONS[profile].code, dir = path.join(root, profile, 'fixture-capture'); fs.mkdirSync(dir, { recursive: true });
-  const observedAt = '2026-12-16T20:10:00.000Z', ms = Date.parse(observedAt), product = 'ISOLATED FIXTURE item - not merchant evidence';
+  const ms = Date.parse(observedAt), product = 'ISOLATED FIXTURE item - not merchant evidence';
   const visibleFacts = { scope: 'checkout', visibleText: { product: product + ' × ' + quantity, subtotal: 'Subtotal $100.00', codeDiscount: 'Coupon: ' + code.toLowerCase() + ' -$10.00', shipping: 'Shipping $20.00', tax: null, total: 'Total $108.00', paymentAdjustment: 'Interac e-Transfer discount -$2.00' }, missingFields: ['tax'] };
   const audit = Object.fromEntries(['billing_email', 'billing_phone', 'billing_first_name', 'billing_last_name', 'billing_address_1', 'billing_postcode', 'shipping_first_name', 'shipping_last_name', 'shipping_address_1', 'shipping_postcode'].map(k => [k, '']));
   const productUrl = 'https://growthguys.com/shop/isolated-fixture-item/';
@@ -38,7 +38,7 @@ export function captureFixture(root, profile, { quantity = profile === 'vip10' ?
   const source = file => ({ path: file, sha256: sha256(fs.readFileSync(path.join(dir, file))) });
   const raw = { schemaVersion: 2, fixture: 'isolated-fixture-only-not-merchant-verification', profileId: profile, code, observedAt, observationType: 'checkout', checkoutVerified: true, visibleFacts, productUrl, checkoutUrl: 'https://growthguys.com/checkout/',
     evidence: { ...source('fixture-original.png'), kind: 'original-screenshot', capturedAt: observedAt, transformed: false },
-    sourceHtml: { ...source('fixture-checkout.html'), capturedAt: '2026-12-16T20:10:01.000Z' }, structuredObservation: source('fixture-observation.json'),
+    sourceHtml: { ...source('fixture-checkout.html'), capturedAt: new Date(ms + 1000).toISOString() }, structuredObservation: source('fixture-observation.json'),
     provenance: { source: 'browser-runner', observationContext: 'GitHub Actions isolated anonymous Playwright context', anonymous: true, isolatedContext: true, githubActions: true, repository: SITE_DESTINATIONS[profile].repository, workflow: '.github/workflows/automated-checkout-accept.yml', runId: '123456789', runAttempt: '1', sourceRevision: REVISION },
     scope: { reached_checkout_payment_screen: true, ...Object.fromEntries(['personal_details_entered', 'contact_details_entered', 'identity_entered', 'address_entered', 'payment_details_entered', 'order_submitted', 'payment_submitted'].map(k => [k, false])) },
     form_value_audit: audit, payment_method_selected: true, payment_method: 'Interac e-Transfer', gateway: 'gg_interac', payment_method_changed: false,

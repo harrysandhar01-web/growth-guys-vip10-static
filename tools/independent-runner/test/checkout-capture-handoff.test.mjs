@@ -13,8 +13,8 @@ const receipts = [];
 const profiles = process.env.RUNNER_PROFILE ? [process.env.RUNNER_PROFILE] : ['vip10', 'growth10'].filter(p => fs.existsSync(path.join(SOURCE_ROOTS[p], 'scripts/validate-checkout-evidence-v2.mjs')));
 assert.ok(profiles.every(p => ['vip10', 'growth10'].includes(p)), 'unknown rehearsal profile');
 function fixtureEnv(site, profile) { return { SITE_PROFILE: profile, CHECKOUT_REHEARSAL: 'isolated-fixture-only', GITHUB_ACTIONS: 'true', GITHUB_ACTOR: 'harrysandhar01-web', GITHUB_REF: 'refs/heads/main', GITHUB_REPOSITORY: SITE_DESTINATIONS[profile].repository, GITHUB_RUN_ID: '555555555', GITHUB_SHA: REVISION, OWNER_CONFIRMED: 'true', OWNER_REASON: 'ISOLATED FIXTURE ONLY - not real owner acceptance or merchant verification', ACCEPTANCE_RUN_ID: '123456789', ACCEPTANCE_SOURCE_REVISION: REVISION, ACCEPTANCE_WORKFLOW_NAME: 'Owner accepted checkout evidence (nonpublishing)', ACCEPTANCE_ARTIFACT_NAME: 'checkout-acceptance-receipt' }; }
-async function preparedFixture(tmp, profile) {
-  const site = isolatedSite(tmp, profile), captured = captureFixture(tmp, profile), output = path.join(tmp, profile, 'handoff');
+async function preparedFixture(tmp, profile, options) {
+  const site = isolatedSite(tmp, profile), captured = captureFixture(tmp, profile, options), output = path.join(tmp, profile, 'handoff');
   const old = process.env.CHECKOUT_REHEARSAL, cwd = process.cwd(); process.env.CHECKOUT_REHEARSAL = 'isolated-fixture-only'; process.chdir(site);
   let handoff; try { handoff = await prepareCheckoutHandoff({ capturePackage: captured.packagePath, profile, siteSourceRoot: site, output }); } finally { process.chdir(cwd); if (old === undefined) delete process.env.CHECKOUT_REHEARSAL; else process.env.CHECKOUT_REHEARSAL = old; }
   assert.equal(handoff.captureValidated, true, handoff.reason);
@@ -43,6 +43,23 @@ test('uncaptured and unapproved evidence stays owner_pending; fixture cannot ent
 });
 
 for (const profile of profiles) {
+  test(profile + ': 9:01 PM Vancouver publication keeps the previous UTC calendar date and approved wording', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'checkout-vancouver-' + profile + '-'));
+    try {
+      const f = await preparedFixture(tmp, profile, { observedAt: '2026-12-16T04:01:00.000Z' });
+      runSite(f.site, 'accept-checkout-evidence.mjs', f.env);
+      runSite(f.site, 'owner-checkout-publish.mjs', f.env);
+      const record = JSON.parse(fs.readFileSync(path.join(f.site, 'public/api/current-record.json')));
+      assert.equal(record.observed_at, '2026-12-16T04:01:00.000Z');
+      assert.equal(record.observed_timezone, 'America/Vancouver');
+      assert.equal(record.method, 'Verified at checkout'); assert.equal(record.run_type, 'automated');
+      const html = fs.readFileSync(path.join(f.site, 'public', record.record_url, 'index.html'), 'utf8');
+      assert.match(html, /December 15, 2026/); assert.match(html, /9:01:00 PM Vancouver \(UTC−07:00\)/);
+      assert.doesNotMatch(html, /December 16, 2026|\bEST\b|\bEDT\b|Toronto/);
+      assert.equal(sha256(fs.readFileSync(path.join(f.site, 'public', record.evidence_url))), f.captured.raw.evidence.sha256);
+    } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  });
+
   test(profile + ': actual schema2 validator rejects unsafe, ambiguous, missing, forged and cross-site sources', async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'schema2-validator-' + profile + '-'));
     try {
@@ -106,7 +123,10 @@ for (const profile of profiles) {
       assert.notEqual(runSite(f.site, 'verify-acceptance-artifact.mjs', f.env, [f.env.ACCEPTANCE_RECEIPT, artifactReceipt, profile, f.packagePath], false).status, 0, 'borrowed artifact rejection');
       runSite(f.site, 'owner-checkout-publish.mjs', f.env);
       const expected = JSON.parse(fs.readFileSync(path.join(f.site, 'public/api/current-record.json')));
-      assert.equal(expected.method, 'Automated independent checkout verification'); assert.equal(expected.browser_route, 'GitHub Actions isolated anonymous Playwright context'); assert.equal(expected.quantity, f.pkg.quantity);
+      assert.equal(expected.method, 'Verified at checkout'); assert.equal(expected.run_type, 'automated'); assert.equal(expected.observed_timezone, 'America/Vancouver');
+      assert.equal(expected.browser_route, 'GitHub Actions isolated anonymous Playwright context'); assert.equal(expected.quantity, f.pkg.quantity);
+      const summary = fs.readFileSync(path.join(f.site, 'public', expected.record_url, 'index.html'), 'utf8');
+      assert.match(summary, /Vancouver \(UTC−07:00\)/); assert.doesNotMatch(summary, /\bEST\b|\bEDT\b|Toronto/);
       runSite(f.site, 'sanitize-automated-checkout-tree.mjs', f.env, ['public', '.pages-deploy']);
       const deployment = path.join(f.site, '.pages-deploy');
       assert.equal(fs.existsSync(path.join(deployment, f.packagePath.replace(/^public\//, ''))), false, 'new capture receipt must not be public');

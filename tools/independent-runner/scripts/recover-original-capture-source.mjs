@@ -9,6 +9,7 @@ import { SITE_DESTINATIONS, privateOutputDirectory, sha256 } from '../lib/checko
 const WORKFLOW_PATH = '.github/workflows/automated-checkout-accept.yml';
 const WORKFLOW_NAME = 'Automated checkout acceptance (nonpublishing)';
 const ACCEPTANCE_ARTIFACT = 'automated-checkout-acceptance';
+const PUBLICATION_WORKFLOW = 'automated-checkout-publish.yml';
 const OWNER = 'harrysandhar01-web';
 const ROUTE = 'GitHub Actions isolated anonymous Playwright context';
 const requireThat = (ok, reason) => { if (!ok) throw Error(reason); };
@@ -17,10 +18,13 @@ const revision = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(val
 const exactTimestamp = value => typeof value === 'string' && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
 
 // No URL/token/transport overrides: the production entry point always uses authenticated gh.
-function ghApi(endpoint, { method = 'GET' } = {}) {
+function ghApi(endpoint, { method = 'GET', body } = {}) {
   requireThat(process.env.GH_TOKEN, 'authenticated_GH_TOKEN_required');
-  const result = execFileSync('gh', ['api', '--method', method, endpoint], {
+  const args = ['api', '--method', method, endpoint];
+  if (body !== undefined) args.push('--input', '-');
+  const result = execFileSync('gh', args, {
     encoding: 'utf8', timeout: 30000, maxBuffer: 8 * 1024 * 1024,
+    input: body === undefined ? undefined : JSON.stringify(body),
     env: { ...process.env, GH_HOST: 'github.com', GH_DEBUG: '' },
   });
   return result.trim() ? JSON.parse(result) : null;
@@ -114,7 +118,8 @@ function validateArtifact(artifact, run, name) {
 export async function recoverOriginalCaptureSource(env = process.env, { api } = {}) {
   let receipt, output, lock, ledgerPath, ledger;
   const fields = { recovery_dispatched: false, original_source_run_id: '', original_source_revision: '',
-    original_source_acceptance_available: false, recovery_skip_capture: false, recovery_state: 'not_needed' };
+    original_source_acceptance_available: false, publication_recovery_dispatched: false,
+    recovery_skip_capture: false, recovery_state: 'not_needed' };
   const finish = (status, extra = {}, exitCode = 0) => {
     fields.recovery_state = status;
     receipt = { schemaVersion: 1, status, profile: env.RUNNER_PROFILE || null, dateKey: env.RUNNER_DATE || null,
@@ -195,10 +200,49 @@ export async function recoverOriginalCaptureSource(env = process.env, { api } = 
       validateArtifact(accepts[0], run, ACCEPTANCE_ARTIFACT);
       requireThat(!accepts[0].expired && run.conclusion === 'success', 'successful_available_original_acceptance_required');
       fields.original_source_acceptance_available = true;
-      return finish('authenticated_original_acceptance_source_available', { sourceAuthenticated: true,
+    }
+    const publicationEndpoint = `repos/${cfg.repository}/actions/workflows/${PUBLICATION_WORKFLOW}/dispatches`;
+    const publicationPrior = ledger.originalPublicationRecovery;
+    if (Object.hasOwn(ledger, 'originalPublicationRecovery')) {
+      requireThat(publicationPrior?.schemaVersion === 1 && publicationPrior.dispatchCount === 1
+        && publicationPrior.sourceRunId === fields.original_source_run_id
+        && publicationPrior.sourceRevision === pkg.provenance.sourceRevision
+        && publicationPrior.packageSha256 === ledger.packageSha256 && publicationPrior.observedAt === ledger.observedAt
+        && publicationPrior.repository === cfg.repository && publicationPrior.workflow === PUBLICATION_WORKFLOW
+        && publicationPrior.ref === 'main' && exactTimestamp(publicationPrior.dispatchRequestedAt)
+        && ['reserved', 'dispatched', 'failed_or_uncertain_no_retry'].includes(publicationPrior.dispatchStatus),
+      'durable_original_publication_recovery_binding_mismatch');
+      return finish('original_publication_recovery_already_requested', { sourceAuthenticated: true, publicationRequested: true,
+        dispatchRequestedAt: publicationPrior.dispatchRequestedAt, dispatchStatus: publicationPrior.dispatchStatus,
+        packageSha256: ledger.packageSha256, originalObservedAt: pkg.observedAt,
+        note: 'The sole publication request is consumed, including reserved or uncertain requests. Publication is not confirmed.' });
+    }
+    if (accepts.length) {
+      // Only request the existing publisher; it must independently reverify the full original artifact and receipt.
+      // Reserve under the site/day lock BEFORE POST: even a crash or ambiguous API failure consumes this request.
+      ledger.originalPublicationRecovery = { schemaVersion: 1, sourceRunId: fields.original_source_run_id,
+        sourceRevision: pkg.provenance.sourceRevision, packageSha256: ledger.packageSha256, observedAt: ledger.observedAt,
+        repository: cfg.repository, workflow: PUBLICATION_WORKFLOW, ref: 'main', originalAcceptanceArtifactId: accepts[0].id,
+        dispatchCount: 1, dispatchRequestedAt: new Date().toISOString(), requestingRunId: String(env.GITHUB_RUN_ID), dispatchStatus: 'reserved' };
+      atomicJson(ledgerPath, ledger);
+      try {
+        await api(publicationEndpoint, { method: 'POST', body: { ref: 'main', inputs: { source_run_id: fields.original_source_run_id } } });
+      } catch {
+        ledger.originalPublicationRecovery.dispatchStatus = 'failed_or_uncertain_no_retry';
+        atomicJson(ledgerPath, ledger);
+        return finish('original_publication_recovery_request_failed_or_uncertain', { sourceAuthenticated: true, publicationRequested: true,
+          reason: 'authenticated_publication_API_failed_no_second_request_allowed',
+          packageSha256: ledger.packageSha256, originalObservedAt: pkg.observedAt }, 1);
+      }
+      ledger.originalPublicationRecovery.dispatchStatus = 'dispatched';
+      ledger.originalPublicationRecovery.dispatchedAt = new Date().toISOString();
+      atomicJson(ledgerPath, ledger);
+      fields.publication_recovery_dispatched = true;
+      return finish('original_publication_recovery_dispatched', { sourceAuthenticated: true, publicationRequested: true,
         originalAcceptanceArtifactId: accepts[0].id, originalStateArtifactId: states[0]?.id || null,
         packageSha256: ledger.packageSha256, originalObservedAt: pkg.observedAt,
-        note: 'Existing original source available for the parent publication recovery; full acceptance artifact/receipt verification remains mandatory.' });
+        dispatchRequestedAt: ledger.originalPublicationRecovery.dispatchRequestedAt, publicationEndpoint,
+        note: 'Publication requested, not confirmed. The existing publisher must independently reverify the full original acceptance artifact and receipt; no new capture or acceptance is performed here.' });
     }
     const prior = ledger.originalSourceRecovery;
     if (prior) {

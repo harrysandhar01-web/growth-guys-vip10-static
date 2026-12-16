@@ -5,7 +5,7 @@ Only HTML routes with existing current modules are considered. Accepted JSON, ow
 blocks, dated archive routes, original evidence, rows and calendars are read-only.
 """
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from html import escape, unescape
 from html.parser import HTMLParser
@@ -245,12 +245,27 @@ class Projection:
         self.record, self.state, self.relative = record, state, relative
         self.checkout = record.get('observation_type') == 'checkout' or record['status'] == 'Verified at checkout'
         observed_utc = datetime.fromisoformat(record['observed_at'].replace('Z', '+00:00'))
-        self.observed = observed_utc.astimezone(ZoneInfo('America/Toronto'))
-        self.date = f'{observed_utc:%B} {observed_utc.day}, {observed_utc.year}'
+        vancouver = record.get('observed_timezone') == 'America/Vancouver'
+        if vancouver:
+            # BC remains at UTC−07 after the March 8, 2026 transition. Older
+            # system tzdata incorrectly returns PST for later winters.
+            zone = (timezone(timedelta(hours=-7))
+                    if observed_utc >= datetime(2026, 3, 8, 10, tzinfo=timezone.utc)
+                    else ZoneInfo('America/Vancouver'))
+            self.observed = observed_utc.astimezone(zone)
+            date_observed = self.observed
+        else:
+            self.observed = observed_utc.astimezone(ZoneInfo('America/Toronto'))
+            date_observed = observed_utc  # Preserve the historical VIP UTC date.
+        self.date = f'{date_observed:%B} {date_observed.day}, {date_observed.year}'
+        zone_label = f'{self.observed:%Z}'
+        if vancouver:
+            offset = self.observed.strftime('%z').replace('-', '−')
+            zone_label = f'Vancouver (UTC{offset[:3]}:{offset[3:]})'
         self.manual = record.get('run_type') in ('manual', 'checkout') and record.get('observed_time_precision') == 'minute'
         seconds = '' if self.manual else f':{self.observed.second:02d}'
         precision = ' (approx.)' if self.manual else ''
-        self.time = f"{self.date} at {self.observed.hour % 12 or 12}:{self.observed.minute:02d}{seconds} {'a.m.' if self.observed.hour < 12 else 'p.m.'} {self.observed:%Z}{precision}"
+        self.time = f"{self.date} at {self.observed.hour % 12 or 12}:{self.observed.minute:02d}{seconds} {'a.m.' if self.observed.hour < 12 else 'p.m.'} {zone_label}{precision}"
         self.product = record['product_name']
         self.subtotal = self.amount('subtotal_cad')
         self.discount = self.amount('discount_cad')

@@ -59,6 +59,7 @@ function fixture(t, profile = 'growth10') {
   let artifacts = [artifact(`checkout-state-${profile}-111`)];
   const calls = [];
   const endpoint = `repos/${repository}/actions/runs/111`;
+  const publicationEndpoint = `repos/${repository}/actions/workflows/automated-checkout-publish.yml/dispatches`;
   const api = async (request, options) => {
     calls.push({ endpoint: request, ...options });
     if (request === endpoint && options.method === 'GET') return structuredClone(run);
@@ -67,13 +68,17 @@ function fixture(t, profile = 'growth10') {
       return { total_count: artifacts.length, artifacts: structuredClone(artifacts.slice((page - 1) * 100, page * 100)) };
     }
     if (request === endpoint + '/rerun' && options.method === 'POST') return null;
+    if (request === publicationEndpoint && options.method === 'POST') {
+      assert.deepEqual(options.body, { ref: 'main', inputs: { source_run_id: '111' } });
+      return null;
+    }
     throw Error('unexpected_offline_API_call');
   };
   const save = () => { write(packagePath, pkg); ledger.packageSha256 = hash(fs.readFileSync(packagePath)); write(ledgerPath, ledger); };
   save();
   write(currentPath, { code: profile.toUpperCase(), status: 'Verified at checkout', record_reference: 'original-previous', observed_at: '2026-12-16T18:00:00.000Z' });
   const originals = () => Object.fromEntries(fs.readdirSync(evidenceRoot).map(file => [file, fs.readFileSync(path.join(evidenceRoot, file)).toString('base64')]));
-  return { root, env, pkg, ledger, run, calls, endpoint, api, artifact, save, originals, evidenceRoot, packagePath, ledgerPath,
+  return { root, env, pkg, ledger, run, calls, endpoint, publicationEndpoint, api, artifact, save, originals, evidenceRoot, packagePath, ledgerPath,
     currentPath, setArtifacts: rows => { artifacts = rows; }, receipt: () => read(path.join(env.RUNNER_OUTPUT, 'original-source-recovery-receipt.json')) };
 }
 
@@ -136,16 +141,34 @@ for (const time of ['2026-12-16T19:00:00.000Z', '2026-12-17T19:00:00.000Z']) tes
   assert.deepEqual(fs.readFileSync(f.currentPath), currentBefore); assert.deepEqual(fs.readFileSync(f.ledgerPath), ledgerBefore);
 });
 
-test('successful exact original acceptance artifact signals publication recovery, never another acceptance rerun', async t => {
-  const f = fixture(t); f.run.conclusion = 'success';
-  f.setArtifacts([f.artifact('automated-checkout-acceptance'), f.artifact('checkout-state-growth10-111', 12)]);
-  const before = fs.readFileSync(f.ledgerPath);
+for (const profile of ['vip10', 'growth10']) test(`${profile}: successful original acceptance dispatches only own publisher on main, never recaptures or claims publication`, async t => {
+  const f = fixture(t, profile); f.run.conclusion = 'success';
+  f.setArtifacts([f.artifact('automated-checkout-acceptance'), f.artifact(`checkout-state-${profile}-111`, 12)]);
+  const before = f.originals(), ledgerBefore = read(f.ledgerPath), currentBefore = fs.readFileSync(f.currentPath);
   const result = await recoverOriginalCaptureSource(f.env, { api: f.api });
-  assert.equal(result.status, 'authenticated_original_acceptance_source_available');
+  assert.equal(result.exitCode, 0, JSON.stringify(result));
+  assert.equal(result.status, 'original_publication_recovery_dispatched');
   assert.equal(result.original_source_acceptance_available, true); assert.equal(result.original_source_run_id, '111');
+  assert.equal(result.original_source_revision, sourceSha); assert.equal(result.publication_recovery_dispatched, true);
   assert.equal(result.recovery_dispatched, false); assert.equal(result.recovery_skip_capture, true);
-  assert.equal(result.originalAcceptanceArtifactId, 11); assert.deepEqual(fs.readFileSync(f.ledgerPath), before);
-  assert.ok(f.calls.every(call => call.method === 'GET'));
+  assert.equal(result.originalAcceptanceArtifactId, 11); assert.equal(result.originalStateArtifactId, 12);
+  assert.equal(result.publicationRequested, true); assert.equal(result.publicationPerformed, false);
+  assert.equal(result.acceptancePerformed, false); assert.equal(result.merchantContacted, false); assert.equal(result.provenanceRewritten, false);
+  assert.deepEqual(f.calls, [{ endpoint: f.endpoint, method: 'GET' },
+    { endpoint: f.endpoint + '/artifacts?per_page=100&page=1', method: 'GET' },
+    { endpoint: f.publicationEndpoint, method: 'POST', body: { ref: 'main', inputs: { source_run_id: '111' } } }]);
+  const ledger = read(f.ledgerPath), recovery = ledger.originalPublicationRecovery;
+  assert.deepEqual({ ...ledger, originalPublicationRecovery: undefined }, { ...ledgerBefore, originalPublicationRecovery: undefined });
+  assert.equal(recovery.sourceRunId, '111'); assert.equal(recovery.sourceRevision, sourceSha);
+  assert.equal(recovery.packageSha256, ledgerBefore.packageSha256); assert.equal(recovery.observedAt, ledgerBefore.observedAt);
+  assert.equal(recovery.repository, f.env.GITHUB_REPOSITORY); assert.equal(recovery.workflow, 'automated-checkout-publish.yml');
+  assert.equal(recovery.ref, 'main'); assert.equal(recovery.dispatchCount, 1); assert.equal(recovery.dispatchStatus, 'dispatched');
+  assert.equal(recovery.originalAcceptanceArtifactId, 11); assert.equal(recovery.requestingRunId, '222');
+  assert.ok(Number.isFinite(Date.parse(recovery.dispatchRequestedAt))); assert.ok(Number.isFinite(Date.parse(recovery.dispatchedAt)));
+  assert.deepEqual(f.originals(), before); assert.deepEqual(fs.readFileSync(f.currentPath), currentBefore);
+  assert.equal(fs.existsSync(path.join(f.env.RUNNER_OUTPUT, 'checkout-package.json')), false);
+  assert.match(fs.readFileSync(f.env.GITHUB_OUTPUT, 'utf8'), /publication_recovery_dispatched=true\nrecovery_skip_capture=true\n/);
+  assert.match(result.note, /independently reverify the full original acceptance artifact and receipt/);
 });
 
 test('missing original state artifact after retention/failure does not fabricate it or block authenticated source rerun', async t => {
@@ -154,12 +177,13 @@ test('missing original state artifact after retention/failure does not fabricate
   assert.equal(result.recovery_dispatched, true); assert.equal(result.originalStateArtifactId, null);
 });
 
-test('complete paginated inventory finds acceptance on page two instead of rerunning', async t => {
+test('complete paginated inventory finds acceptance on page two and dispatches publisher instead of rerunning', async t => {
   const f = fixture(t); f.run.conclusion = 'success';
   f.setArtifacts([...Array.from({ length: 100 }, (_, i) => f.artifact('unrelated-' + i, i + 1)), f.artifact('automated-checkout-acceptance', 101)]);
   const result = await recoverOriginalCaptureSource(f.env, { api: f.api });
-  assert.equal(result.original_source_acceptance_available, true); assert.equal(f.calls.length, 3);
-  assert.match(f.calls[2].endpoint, /page=2$/); assert.ok(f.calls.every(call => call.method === 'GET'));
+  assert.equal(result.original_source_acceptance_available, true); assert.equal(result.publication_recovery_dispatched, true);
+  assert.equal(result.originalStateArtifactId, null); assert.equal(f.calls.length, 4);
+  assert.match(f.calls[2].endpoint, /page=2$/); assert.equal(f.calls[3].endpoint, f.publicationEndpoint);
 });
 
 test('one persisted dispatch across restored state and another output/current run, with reservation preceding POST', async t => {
@@ -189,6 +213,131 @@ test('ambiguous POST failure consumes sole request and never leaks token/API err
   const second = await recoverOriginalCaptureSource(f.env, { api });
   assert.equal(second.status, 'original_source_recovery_already_requested'); assert.equal(posts, 1);
   assert.ok(!JSON.stringify(f.receipt()).includes(f.env.GH_TOKEN));
+});
+
+function publicationSource(f) {
+  f.run.conclusion = 'success';
+  f.setArtifacts([f.artifact('automated-checkout-acceptance')]);
+}
+function publicationReservation(f, dispatchStatus = 'reserved') {
+  return { schemaVersion: 1, sourceRunId: '111', sourceRevision: sourceSha,
+    packageSha256: f.ledger.packageSha256, observedAt: f.ledger.observedAt,
+    repository: f.env.GITHUB_REPOSITORY, workflow: 'automated-checkout-publish.yml', ref: 'main',
+    originalAcceptanceArtifactId: 11, dispatchCount: 1, dispatchRequestedAt: '2026-12-16T19:01:00.000Z',
+    requestingRunId: '221', dispatchStatus };
+}
+
+test('publication reservation is persisted BEFORE POST and consumed across restored state and current runs', async t => {
+  const f = fixture(t); publicationSource(f);
+  const api = async (endpoint, options) => {
+    if (options.method === 'POST') {
+      const prior = read(f.ledgerPath).originalPublicationRecovery;
+      assert.equal(prior.dispatchCount, 1); assert.equal(prior.dispatchStatus, 'reserved');
+      assert.equal(prior.sourceRunId, '111'); assert.equal(prior.sourceRevision, sourceSha);
+      assert.equal(prior.packageSha256, f.ledger.packageSha256); assert.equal(prior.observedAt, f.pkg.observedAt);
+      assert.ok(fs.existsSync(path.join(path.dirname(f.ledgerPath), '.runner-lock')));
+    }
+    return f.api(endpoint, options);
+  };
+  assert.equal((await recoverOriginalCaptureSource(f.env, { api })).publication_recovery_dispatched, true);
+  const before = fs.readFileSync(f.ledgerPath), originals = f.originals();
+  const result = await recoverOriginalCaptureSource({ ...f.env, GITHUB_RUN_ID: '333', RUNNER_OUTPUT: path.join(f.root, 'new-output') }, { api });
+  assert.equal(result.status, 'original_publication_recovery_already_requested');
+  assert.equal(result.dispatchStatus, 'dispatched'); assert.equal(result.publicationRequested, true);
+  assert.equal(result.publication_recovery_dispatched, false); assert.equal(result.recovery_dispatched, false);
+  assert.equal(result.recovery_skip_capture, true); assert.equal(result.publicationPerformed, false);
+  assert.equal(f.calls.filter(call => call.method === 'POST').length, 1);
+  assert.deepEqual(fs.readFileSync(f.ledgerPath), before); assert.deepEqual(f.originals(), originals);
+});
+
+for (const acceptedByAPI of [false, true]) test(`publication POST failure (API may have accepted: ${acceptedByAPI}) never retries or claims publication`, async t => {
+  const f = fixture(t); publicationSource(f); const originals = f.originals(); let posts = 0;
+  const api = async (endpoint, options) => {
+    if (options.method === 'POST') {
+      posts++; assert.equal(read(f.ledgerPath).originalPublicationRecovery.dispatchStatus, 'reserved');
+      if (acceptedByAPI) await f.api(endpoint, options);
+      throw Error(f.env.GH_TOKEN);
+    }
+    return f.api(endpoint, options);
+  };
+  const first = await recoverOriginalCaptureSource(f.env, { api });
+  assert.equal(first.exitCode, 1); assert.equal(first.status, 'original_publication_recovery_request_failed_or_uncertain');
+  assert.equal(first.publication_recovery_dispatched, false); assert.equal(first.publicationPerformed, false);
+  assert.equal(first.original_source_acceptance_available, true); assert.equal(first.recovery_skip_capture, true);
+  assert.equal(read(f.ledgerPath).originalPublicationRecovery.dispatchStatus, 'failed_or_uncertain_no_retry');
+  const before = fs.readFileSync(f.ledgerPath);
+  const second = await recoverOriginalCaptureSource({ ...f.env, GITHUB_RUN_ID: '333' }, { api });
+  assert.equal(second.status, 'original_publication_recovery_already_requested'); assert.equal(posts, 1);
+  assert.equal(second.dispatchStatus, 'failed_or_uncertain_no_retry'); assert.equal(second.publicationPerformed, false);
+  assert.deepEqual(fs.readFileSync(f.ledgerPath), before); assert.deepEqual(f.originals(), originals);
+  assert.ok(!JSON.stringify(first).includes(f.env.GH_TOKEN)); assert.ok(!JSON.stringify(f.receipt()).includes(f.env.GH_TOKEN));
+});
+
+for (const status of ['reserved', 'dispatched', 'failed_or_uncertain_no_retry']) test(`persisted ${status} publication reservation never re-POSTs, even if acceptance is no longer inventoried`, async t => {
+  const f = fixture(t); f.ledger.originalPublicationRecovery = publicationReservation(f, status); write(f.ledgerPath, f.ledger);
+  const before = fs.readFileSync(f.ledgerPath);
+  for (const available of [true, false]) {
+    if (available) publicationSource(f); else f.setArtifacts([]);
+    const result = await recoverOriginalCaptureSource(f.env, { api: f.api });
+    assert.equal(result.status, 'original_publication_recovery_already_requested'); assert.equal(result.dispatchStatus, status);
+    assert.equal(result.publication_recovery_dispatched, false); assert.equal(result.recovery_dispatched, false);
+    assert.equal(result.recovery_skip_capture, true); assert.equal(result.publicationPerformed, false);
+  }
+  assert.ok(f.calls.every(call => call.method === 'GET')); assert.deepEqual(fs.readFileSync(f.ledgerPath), before);
+});
+
+test('completed original acceptance after the sole source rerun may dispatch publication once without rewriting the rerun reservation', async t => {
+  const f = fixture(t);
+  assert.equal((await recoverOriginalCaptureSource(f.env, { api: f.api })).recovery_dispatched, true);
+  const sourceRecovery = read(f.ledgerPath).originalSourceRecovery, originals = f.originals();
+  publicationSource(f);
+  const result = await recoverOriginalCaptureSource({ ...f.env, GITHUB_RUN_ID: '333' }, { api: f.api });
+  assert.equal(result.publication_recovery_dispatched, true); assert.equal(result.recovery_dispatched, false);
+  assert.deepEqual(read(f.ledgerPath).originalSourceRecovery, sourceRecovery); assert.deepEqual(f.originals(), originals);
+  assert.deepEqual(f.calls.filter(call => call.method === 'POST').map(call => call.endpoint), [f.endpoint + '/rerun', f.publicationEndpoint]);
+  const again = await recoverOriginalCaptureSource({ ...f.env, GITHUB_RUN_ID: '444' }, { api: f.api });
+  assert.equal(again.status, 'original_publication_recovery_already_requested');
+  assert.equal(f.calls.filter(call => call.method === 'POST').length, 2);
+});
+
+for (const duringAPI of [false, true]) test(`successful original acceptance remains superseded without publication POST (current advances during API: ${duringAPI})`, async t => {
+  const f = fixture(t); publicationSource(f); const before = fs.readFileSync(f.ledgerPath), originals = f.originals();
+  const advanceCurrent = () => { const current = read(f.currentPath); current.observed_at = f.pkg.observedAt; write(f.currentPath, current); };
+  if (!duringAPI) advanceCurrent();
+  const api = async (endpoint, options) => {
+    const response = await f.api(endpoint, options);
+    if (endpoint.includes('/artifacts?')) advanceCurrent();
+    return response;
+  };
+  const result = await recoverOriginalCaptureSource(f.env, { api });
+  assert.equal(result.status, 'original_capture_superseded_nonpublishing'); assert.equal(result.recovery_skip_capture, true);
+  assert.equal(result.publication_recovery_dispatched, false); assert.equal(result.recovery_dispatched, false);
+  assert.ok(f.calls.every(call => call.method === 'GET')); assert.deepEqual(fs.readFileSync(f.ledgerPath), before);
+  assert.deepEqual(f.originals(), originals);
+});
+
+const publicationBindingNegatives = {
+  schemaVersion: 2, sourceRunId: '999', sourceRevision: currentSha, packageSha256: 'c'.repeat(64),
+  observedAt: '2026-12-16T19:00:01.000Z', repository: 'attacker/foreign', workflow: 'fake.yml', ref: 'other',
+  dispatchCount: 2, dispatchRequestedAt: 'not-a-time', dispatchStatus: 'retry_allowed',
+};
+for (const [key, value] of Object.entries(publicationBindingNegatives)) test(`publication ledger ${key} mismatch rejects without overwriting or POST`, async t => {
+  const f = fixture(t); publicationSource(f);
+  f.ledger.originalPublicationRecovery = { ...publicationReservation(f), [key]: value }; write(f.ledgerPath, f.ledger);
+  const before = fs.readFileSync(f.ledgerPath), originals = f.originals();
+  const result = await recoverOriginalCaptureSource(f.env, { api: f.api });
+  assert.equal(result.exitCode, 1); assert.equal(result.reason, 'durable_original_publication_recovery_binding_mismatch');
+  assert.equal(result.publication_recovery_dispatched, false); assert.equal(result.recovery_dispatched, false);
+  assert.ok(f.calls.every(call => call.method === 'GET')); assert.deepEqual(fs.readFileSync(f.ledgerPath), before);
+  assert.deepEqual(f.originals(), originals);
+});
+
+for (const reservation of [null, false, 0, '']) test(`present malformed publication reservation ${JSON.stringify(reservation)} cannot authorize dispatch`, async t => {
+  const f = fixture(t); publicationSource(f); f.ledger.originalPublicationRecovery = reservation; write(f.ledgerPath, f.ledger);
+  const before = fs.readFileSync(f.ledgerPath);
+  const result = await recoverOriginalCaptureSource(f.env, { api: f.api });
+  assert.equal(result.exitCode, 1); assert.equal(result.reason, 'durable_original_publication_recovery_binding_mismatch');
+  assert.ok(f.calls.every(call => call.method === 'GET')); assert.deepEqual(fs.readFileSync(f.ledgerPath), before);
 });
 
 const sourceNegatives = {
@@ -268,6 +417,18 @@ for (const [label, mutate] of Object.entries(sourceNegatives)) test(`fail closed
   assert.equal(fs.existsSync(path.join(path.dirname(f.ledgerPath), '.runner-lock')), false);
 });
 
+for (const label of ['wrong source run ID', 'wrong source SHA', 'wrong source repository', 'fork head repository',
+  'wrong workflow path', 'wrong workflow name', 'wrong actor', 'wrong triggering actor', 'non-main branch',
+  'PR source', 'workflow_run source', 'wrong package lane', 'package SHA changed', 'observedAt not exact ledger',
+  'challenge flag', 'order submitted']) test(`publication source fail closed: ${label}`, async t => {
+  const f = fixture(t); publicationSource(f); sourceNegatives[label](f);
+  const before = fs.readFileSync(f.ledgerPath), originals = f.originals();
+  const result = await recoverOriginalCaptureSource(f.env, { api: f.api });
+  assert.equal(result.exitCode, 1, JSON.stringify(result)); assert.equal(result.publication_recovery_dispatched, false);
+  assert.ok(f.calls.every(call => call.method !== 'POST')); assert.deepEqual(fs.readFileSync(f.ledgerPath), before);
+  assert.deepEqual(f.originals(), originals);
+});
+
 test('incomplete inventory cannot imply absent acceptance or authorize POST', async t => {
   const f = fixture(t);
   const api = async (endpoint, options) => endpoint.includes('/artifacts?') ? { total_count: 101, artifacts: [] } : f.api(endpoint, options);
@@ -324,6 +485,38 @@ test('production CLI uses gh with authenticated GET inventory and exact bodyless
     ['api', '--method', 'GET', f.endpoint + '/artifacts?per_page=100&page=1'], ['api', '--method', 'POST', f.endpoint + '/rerun']]);
   assert.ok(calls.every(c => c.host === 'github.com' && c.actor === originalActor && c.tokenPresent));
   assert.equal(f.receipt().recovery_dispatched, true);
+});
+
+test('production CLI sends publisher JSON payload through authenticated gh stdin only and reserves before POST', t => {
+  const f = fixture(t); publicationSource(f);
+  const bin = path.join(f.root, 'bin'), callsFile = path.join(f.root, 'cli-calls.jsonl'); fs.mkdirSync(bin);
+  const inventory = { total_count: 1, artifacts: [f.artifact('automated-checkout-acceptance')] };
+  fs.writeFileSync(path.join(bin, 'gh'), `#!/usr/bin/env node
+import fs from 'node:fs';
+const args = process.argv.slice(2), isPost = args[2] === 'POST';
+const body = isPost ? fs.readFileSync(0, 'utf8') : '';
+const reservation = isPost ? JSON.parse(fs.readFileSync(${JSON.stringify(f.ledgerPath)})).originalPublicationRecovery : null;
+fs.appendFileSync(${JSON.stringify(callsFile)}, JSON.stringify({ args, body, reservation, host: process.env.GH_HOST,
+  actor: process.env.GITHUB_ACTOR, tokenPresent: Boolean(process.env.GH_TOKEN) }) + '\\n');
+if (isPost) process.exit(0);
+console.log(JSON.stringify(args[3].includes('/artifacts?') ? ${JSON.stringify(inventory)} : ${JSON.stringify(f.run)}));
+`, { mode: 0o700 });
+  const originals = f.originals();
+  const result = spawnSync(process.execPath, [script], { cwd: f.root, encoding: 'utf8', env: { ...process.env, ...f.env,
+    PATH: bin + path.delimiter + process.env.PATH, GITHUB_ACTOR: 'natural-current-owner', GH_HOST: 'ignored.invalid',
+    RECOVERY_FIXTURE: 'true', RECOVERY_API_URL: 'http://127.0.0.1:1', RECOVERY_RUN_JSON: '{"id":999}' } });
+  assert.equal(result.status, 0, result.stderr + result.stdout);
+  const calls = fs.readFileSync(callsFile, 'utf8').trim().split('\n').map(JSON.parse);
+  assert.deepEqual(calls.map(c => c.args), [['api', '--method', 'GET', f.endpoint],
+    ['api', '--method', 'GET', f.endpoint + '/artifacts?per_page=100&page=1'],
+    ['api', '--method', 'POST', f.publicationEndpoint, '--input', '-']]);
+  assert.deepEqual(JSON.parse(calls[2].body), { ref: 'main', inputs: { source_run_id: '111' } });
+  assert.equal(calls[2].reservation.dispatchStatus, 'reserved'); assert.equal(calls[2].reservation.dispatchCount, 1);
+  assert.equal(calls[2].reservation.sourceRevision, sourceSha); assert.equal(calls[2].reservation.packageSha256, f.ledger.packageSha256);
+  assert.equal(calls[2].reservation.observedAt, f.pkg.observedAt);
+  assert.ok(calls.every(c => c.host === 'github.com' && c.actor === 'natural-current-owner' && c.tokenPresent));
+  assert.equal(f.receipt().publication_recovery_dispatched, true); assert.equal(f.receipt().recovery_dispatched, false);
+  assert.equal(f.receipt().publicationPerformed, false); assert.deepEqual(f.originals(), originals);
 });
 
 test('API injection unavailable outside node:test', t => {

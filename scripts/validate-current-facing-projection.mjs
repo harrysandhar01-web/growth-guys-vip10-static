@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { formatCurrentRecordDate } from './format-current-record-date.mjs';
 const root = resolve(process.argv[2] || 'public');
 const baseline = process.argv[3];
 const read = f => readFileSync(join(root, f), 'utf8');
 const record = JSON.parse(read('api/current-record.json'));
-const date = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(record.observed_at));
+const date = formatCurrentRecordDate(record);
 const pages = ['index.html', 'vip10/index.html', 'growth-guys-discount-code/index.html', 'does-vip10-work/index.html', 'how-we-verify/index.html', 'verification-archive/index.html'];
 const selectors = /current-record-refresh|verification-record-summary|current-verification-banner|search-evidence-module|verification-artifact|ledger-section/;
 function assert(ok, message) { if (!ok) throw new Error(message); }
