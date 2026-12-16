@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { projectSocialMetadata, projectCurrentSummary, projectSiteIdentity } from './public-presentation.mjs';
 
 const source = path.resolve(process.argv[2] || 'public');
 const destination = path.resolve(process.argv[3] || '.pages-deploy');
@@ -115,7 +116,8 @@ function sanitizeHtmlTree(directory) {
         .replace(/owner-supplied date/gi, 'promotion end date')
         .replace(/>([^<>]*)manual verification([^<>]*)</gi, '>$1documented checkout record$2<')
         .replace(/>([^<>]*)automated verification([^<>]*)</gi, '>$1documented checkout record$2<');
-      if (cleaned !== original) fs.writeFileSync(file, cleaned);
+      const presented = projectSocialMetadata(cleaned);
+      if (presented !== original) fs.writeFileSync(file, presented);
     }
   }
 }
@@ -301,5 +303,23 @@ const report = {
   retained_evidence_folder_count: referencedFolders.size,
   removed_unreferenced_evidence_folder_count: removed.length
 };
+// Originals remain durable in GitHub; private operational records are not
+// customer assets. No original accepted source, image or history is deleted.
+const privateArtifactNames = new Set(['audit.json', 'checkout-package.json', 'official-validator-receipt.json',
+  'owner-publication-state.json', 'editorial-publication-state.json']);
+report.removed_private_artifacts = [];
+function removePrivateArtifacts(directory) {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) removePrivateArtifacts(file);
+    else if (entry.isFile() && privateArtifactNames.has(entry.name)) {
+      fs.rmSync(file);
+      report.removed_private_artifacts.push(path.relative(destination, file));
+    }
+  }
+}
+removePrivateArtifacts(destination);
+projectCurrentSummary(destination);
+projectSiteIdentity(destination);
 fs.writeFileSync(path.join(path.dirname(destination), 'pages-deploy-receipt.json'), JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report));

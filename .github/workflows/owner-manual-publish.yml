@@ -189,6 +189,14 @@ jobs:
           fi
       - name: Synchronize API aliases and slash routes
         run: node scripts/sync-api-aliases.mjs public
+      - name: Generate optional public history and evidence indexes
+        run: node scripts/build-public-record-indexes.mjs
+      - name: Sanitize Pages deployment tree
+        run: |
+          node scripts/sanitize-automated-checkout-tree.mjs public .pages-deploy
+          node scripts/validate-canonical-snapshot.mjs .pages-deploy
+          node scripts/validate-seo-snapshot.mjs .pages-deploy
+          node scripts/validate-current-record-projection.mjs .pages-deploy
       - name: Write directly to production source
         env:
           RECORD: ${{ steps.owner.outputs.record_reference }}
@@ -212,14 +220,6 @@ jobs:
           git commit -m "Owner approved vip10 record $RECORD"
           git push origin HEAD:main
       - uses: actions/configure-pages@v5
-      - name: Generate optional public history and evidence indexes
-        run: node scripts/build-public-record-indexes.mjs
-      - name: Sanitize Pages deployment tree
-        run: |
-          node scripts/sanitize-automated-checkout-tree.mjs public .pages-deploy
-          node scripts/validate-canonical-snapshot.mjs .pages-deploy
-          node scripts/validate-seo-snapshot.mjs .pages-deploy
-          node scripts/validate-current-record-projection.mjs .pages-deploy
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./.pages-deploy

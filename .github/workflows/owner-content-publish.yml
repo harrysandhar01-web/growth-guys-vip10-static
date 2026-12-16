@@ -132,6 +132,11 @@ jobs:
             node scripts/publish-owner-update.mjs
           fi
           git diff --exit-code -- public/api public/owner-records public/owner-publication-state.json public/verification-feed.json public/verification-archive public/evidence
+          node scripts/build-public-record-indexes.mjs
+          node scripts/sanitize-automated-checkout-tree.mjs public .pages-deploy
+          node scripts/validate-canonical-snapshot.mjs .pages-deploy
+          node scripts/validate-seo-snapshot.mjs .pages-deploy
+          node scripts/validate-current-record-projection.mjs .pages-deploy
           git add public/owner-updates public/index.html "public/$SITE_PROFILE/index.html" public/sitemap.xml public/static-route-map.json public/deployment-manifest.json
           git config user.name "Owner Content Publisher"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

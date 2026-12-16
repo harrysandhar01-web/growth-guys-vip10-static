@@ -167,6 +167,14 @@ jobs:
           node --check scripts/validate-checkout-evidence.mjs
           node --check scripts/owner-checkout-publish.mjs
           node scripts/owner-checkout-publish.mjs
+      - name: Generate optional public history and evidence indexes
+        run: node scripts/build-public-record-indexes.mjs
+      - name: Sanitize Pages deployment tree
+        run: |
+          node scripts/sanitize-automated-checkout-tree.mjs public .pages-deploy
+          node scripts/validate-canonical-snapshot.mjs .pages-deploy
+          node scripts/validate-seo-snapshot.mjs .pages-deploy
+          node scripts/validate-current-record-projection.mjs .pages-deploy
       - name: Commit validated current records and projections
         if: steps.owner.outputs.reused != 'true'
         env:
@@ -183,14 +191,6 @@ jobs:
           git commit -m "Owner approved checkout record $RECORD"
           git push origin HEAD:main
       - uses: actions/configure-pages@v5
-      - name: Generate optional public history and evidence indexes
-        run: node scripts/build-public-record-indexes.mjs
-      - name: Sanitize Pages deployment tree
-        run: |
-          node scripts/sanitize-automated-checkout-tree.mjs public .pages-deploy
-          node scripts/validate-canonical-snapshot.mjs .pages-deploy
-          node scripts/validate-seo-snapshot.mjs .pages-deploy
-          node scripts/validate-current-record-projection.mjs .pages-deploy
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./.pages-deploy

@@ -62,6 +62,14 @@ jobs:
           node scripts/owner-checkout-publish.mjs
           node scripts/validate-current-record-projection.mjs public
           node scripts/validate-canonical-snapshot.mjs public
+      - name: Build and validate privacy-safe deployment
+        if: steps.accepted.outputs.candidate == 'true'
+        run: |
+          node scripts/build-public-record-indexes.mjs
+          node scripts/sanitize-automated-checkout-tree.mjs public .pages-deploy
+          node scripts/validate-canonical-snapshot.mjs .pages-deploy
+          node scripts/validate-seo-snapshot.mjs .pages-deploy
+          node scripts/validate-current-record-projection.mjs .pages-deploy
       - name: Commit only validated public projections without rewriting history
         if: steps.accepted.outputs.candidate == 'true' && steps.projection.outputs.reused != 'true'
         env:
@@ -77,14 +85,6 @@ jobs:
           git push origin HEAD:main
       - uses: actions/configure-pages@v5
         if: steps.accepted.outputs.candidate == 'true'
-      - name: Build and validate privacy-safe deployment
-        if: steps.accepted.outputs.candidate == 'true'
-        run: |
-          node scripts/build-public-record-indexes.mjs
-          node scripts/sanitize-automated-checkout-tree.mjs public .pages-deploy
-          node scripts/validate-canonical-snapshot.mjs .pages-deploy
-          node scripts/validate-seo-snapshot.mjs .pages-deploy
-          node scripts/validate-current-record-projection.mjs .pages-deploy
       - uses: actions/upload-pages-artifact@v3
         if: steps.accepted.outputs.candidate == 'true'
         with: {path: ./.pages-deploy}
