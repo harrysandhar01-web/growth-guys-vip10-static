@@ -7,6 +7,8 @@
 - `c5e278ee4e8e25478b9f92eae72f628e8ebd2ca5` — P0 fail-closed publication checks, owner/main/source guards, job-scoped write permissions, no repeated HTTPS mutation, always-retained private execution receipts.
 - `de5a24ae542adc1c0d23226442b5599383dc5ec9` — factual existing-page VIP10/site identity and schema, truthful route social metadata, accepted-record llms summary, Pages-only diagnostic exclusions, sanitized validation before source commits.
 
+- `1ec2b9a03dd2bfbf46554f3e3e80c52ab9c439b7` — permanent individual register, exact safe evidence/test receipts, pinned sanitized output hashes and owner deployment/recovery documentation.
+
 ## Tests and receipts
 
 Seven offline publisher contracts pass, including actual success/failure/cancelled receipt behavior and wrong-site rejection. Presentation regression passes source-byte/JPEG/history-fact preservation, all generated schema syntax, exact entity IDs/no fake sameAs/ratings, snippet/indexability controls, accepted summary values and Vancouver/legacy date handling. Existing sanitizer, original-evidence/idempotence/tamper and manual private preview tests pass. Sanitized release checks pass: **259 sitemap URLs, 259 unique titles/descriptions, 260 mapped HTML outputs, zero SEO issues**. Tests overlap and are not added as a new all-suite count.
