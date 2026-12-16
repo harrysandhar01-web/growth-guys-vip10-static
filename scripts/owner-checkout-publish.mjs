@@ -25,8 +25,10 @@ const validation = manual ? null : validateCheckoutPackage(packageInput, profile
 const candidate = manual
   ? readManualCheckout(packageInput, cfg.code, previous)
   : JSON.parse(fs.readFileSync(packageInput, 'utf8'));
+const syncAliases = () => execFileSync('node', [path.join(root, 'scripts', 'sync-api-aliases.mjs'), path.join(root, 'public')], { cwd: root, stdio: 'inherit' });
 if (candidate.reused === true || validation?.status === 'validated_existing_checkout_record') {
   if (preview) throw new Error('already_current_record_needs_no_preview');
+  syncAliases();
   const checks = ['validate-current-record-projection.mjs', profile === 'vip10' ? 'validate-current-facing-projection.mjs' : 'validate-customer-facing-site.mjs', 'validate-canonical-snapshot.mjs'];
   for (const check of checks) execFileSync('node', [path.join(sourceRoot, 'scripts', check), 'public'], { cwd: sourceRoot, stdio: 'inherit' });
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'record_reference=' + previous.record_reference + '\nreused=true\n');
@@ -141,6 +143,7 @@ if (preview) {
 for (const [relative, content] of out) {
   const file = path.join(root, 'public', relative); fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, content);
 }
+syncAliases();
 execFileSync('python3', [path.join(root, 'scripts/project-existing-current-record.py')], { cwd: root, stdio: 'inherit' });
 if (profile === 'vip10') execFileSync('python3', [path.join(root, 'scripts/repair-static-root-runtime.py'), path.join(root, 'public')], { cwd: root, stdio: 'inherit' });
 const checks = ['validate-current-record-projection.mjs', profile === 'vip10' ? 'validate-current-facing-projection.mjs' : 'validate-customer-facing-site.mjs', 'validate-canonical-snapshot.mjs'];
