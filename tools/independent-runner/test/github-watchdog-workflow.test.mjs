@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const root=new URL('../../../',import.meta.url);
+const read=name=>fs.readFileSync(new URL(name,root),'utf8');
+const central=read('.github/workflows/independent-checkout-runner.yml');
+const monitor=read('.github/workflows/github-watchdog.yml');
+const diagnostic=read('.github/workflows/github-watchdog-diagnostic.yml');
+test('central runner keeps existing manual diagnostic choices not a second scheduled checkout',()=>{assert.match(central,/options: \[preflight, rehearsal, existing-record, catalog-only\]/);assert.doesNotMatch(central,/^  schedule:/m);assert.match(central,/RUNNER_LIVE: 'false'/);});
+test('central known HTTP403 catalog mode fails safely without another merchant call',()=>{assert.doesNotMatch(central,/check-merchant-access\.mjs/);assert.match(central,/49898646532/);assert.match(central,/exit 2/);});
+test('central fail-fast false keeps independent diagnostic lanes',()=>{assert.match(central,/fail-fast: false/);assert.match(central,/cancel-in-progress: false/);});
+test('central diagnostics have finite timing/job timeout and always-retained safe artifacts',()=>{assert.match(central,/timeout-minutes: 5/);assert.match(central,/timeout-minutes: 25/);assert.match(central,/if: always\(\)/);assert.match(central,/retention-days: 30/);});
+test('central diagnostic permissions cannot publish public records',()=>{assert.match(central,/contents: read/);assert.doesNotMatch(central,/contents: write|pages: write|id-token: write/);assert.doesNotMatch(central,/git push|deploy-pages@/);});
+test('manual watchdog audit has read-only job permission and no issue, state or publisher write',()=>{const lane=monitor.slice(monitor.indexOf('  audit:'),monitor.indexOf('  monitor:'));assert.match(lane,/WATCHDOG_MODE: audit/);assert.match(lane,/contents: read/);assert.match(lane,/actions: read/);assert.doesNotMatch(lane,/issues: write|contents: write|WATCHDOG_OWNER_TOKEN/);});
+test('watchdog scheduled monitoring retains explicit owner authorization and no new merchant runner',()=>{assert.match(monitor,/WATCHDOG_ENABLED: 'true'/);assert.match(monitor,/github.actor == 'harrysandhar01-web'/);assert.doesNotMatch(monitor,/vars\.GITHUB_/);assert.doesNotMatch(monitor,/playwright|check-merchant|independent-checkout-runner\.mjs/);assert.match(read('systems/v3/scripts/github-watchdog.mjs'),/env\.GITHUB_REF !== 'refs\/heads\/main'/);});
+test('watchdog independent evening checkpoint identities include all owner target times',()=>{for(const tick of ['45 3','55 3','4 4','5 4','10 4','15 4','25 4'])assert.ok(monitor.includes(`cron: '${tick} * * *'`));assert.doesNotMatch(monitor,/cron: '1 4/);});
+test('nonpublishing branch diagnostic is target-specific tests without merchant credentials/browser',()=>{assert.match(diagnostic,/remediation\/watchdog-20261216/);assert.match(diagnostic,/github-watchdog\*\.test\.mjs/);assert.match(diagnostic,/contents: read/);assert.doesNotMatch(diagnostic,/secrets\.|playwright|merchant-access|git push|deploy-pages/);});

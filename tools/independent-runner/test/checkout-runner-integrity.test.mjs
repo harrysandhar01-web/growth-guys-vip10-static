@@ -6,6 +6,7 @@ import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {localDate,alreadyVerified,merchantBlocked,assessCouponRow,retainScreenshot,readVisibleFacts} from '../lib/checkout-runner-integrity.mjs';
+import {testPng} from './fixtures/screenshot-png.mjs';
 
 test('Vancouver date crosses UTC midnight without allowing another same-day record',()=>{
   assert.equal(localDate('2026-12-12T05:01:00Z'),'2026-12-11');
@@ -32,15 +33,16 @@ test('five screenshot failures do not create evidence or return a bogus path',as
   let calls=0;
   try {
     const r=await retainScreenshot({page:{screenshot:async({path:p})=>{calls++;fs.writeFileSync(p,'bad');throw Error('failed');}},outputRoot:dir,maxAttempts:5,allowed:()=>true,log:()=>{},delay:async()=>{}});
-    assert.equal(calls,5);assert.equal(r,null);assert.deepEqual(fs.readdirSync(dir),[]);
+    assert.equal(calls,5);assert.equal(r,null);assert.equal(fs.readdirSync(dir).length,5);
+    assert.ok(fs.readdirSync(dir).every(file=>fs.readFileSync(path.join(dir,file),'utf8')==='bad'));
   } finally {fs.rmSync(dir,{recursive:true,force:true});}
 });
-test('same-page retry retains only a valid original and its hash',async()=>{
+test('same-page retry retains a valid original and hash plus unqualified failed originals',async()=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'capture-'));
   let calls=0;
   try {
-    const r=await retainScreenshot({page:{screenshot:async({path:p})=>{calls++;fs.writeFileSync(p,calls===1?Buffer.from('bad'):Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),Buffer.alloc(1200)]));}},outputRoot:dir,maxAttempts:5,allowed:()=>true,log:()=>{},delay:async()=>{}});
-    assert.equal(calls,2);assert.match(r.sha256,/^[a-f0-9]{64}$/);assert.equal(fs.readdirSync(dir).length,1);
+    const r=await retainScreenshot({page:{screenshot:async({path:p})=>{calls++;fs.writeFileSync(p,calls===1?Buffer.from('bad'):testPng());}},outputRoot:dir,maxAttempts:5,allowed:()=>true,log:()=>{},delay:async()=>{}});
+    assert.equal(calls,2);assert.match(r.sha256,/^[a-f0-9]{64}$/);assert.equal(fs.readdirSync(dir).length,2);assert.equal(r.imageInspection.decoded,true);
   } finally {fs.rmSync(dir,{recursive:true,force:true});}
 });
 test('both real runner preflights exit successfully without any configured network',()=>{
@@ -57,7 +59,7 @@ test('both real runner preflights exit successfully without any configured netwo
 
 test('visible checkout fields retain merchant text and leave missing amounts unknown',async()=>{
   const page={locator:sel=>({first:()=>({
-    count:async()=>sel.includes('.tax-total')||sel.includes('.fee')?0:1,
+    count:async()=>sel.includes('.tax-total')||sel.includes('.fee')||sel.includes('charge-usd')?0:1,
     isVisible:async()=>!sel.includes('.woocommerce-shipping-totals'),
     innerText:async()=>sel.includes('.order-total')?'Total CAD $54.00':sel.includes('.cart-subtotal')?'Subtotal CAD $60.00':sel.includes('.cart-discount')?'Coupon VIP10 -$6.00':'Example product'
   })})};
@@ -67,5 +69,14 @@ test('visible checkout fields retain merchant text and leave missing amounts unk
   assert.equal(result.visibleText.tax,null);
   assert.equal(result.visibleText.shipping,null);
   assert.equal(result.visibleText.paymentAdjustment,null);
-  assert.deepEqual(result.missingFields,['shipping','tax','paymentAdjustment']);
+  assert.equal(result.complete,false);assert.ok(result.requiredMissing.includes('shipping'));assert.ok(result.requiredMissing.includes('paymentAdjustment'));
+  assert.deepEqual(result.missingFields,['shipping','tax','paymentAdjustment','chargeUsd']);
+});
+test('PRD-018 unknown or conflicting currency remains unknown instead of assumed CAD',async()=>{
+  for(const currency of ['','USD','CAD']) {
+    const page={locator:()=>({first:()=>({count:async()=>1,isVisible:async()=>true,innerText:async()=>`Total ${currency} $54.00`})})};
+    const facts=await readVisibleFacts(page,'VIP10','checkout');
+    assert.equal(facts.totals.currency,currency==='CAD'?'CAD':null);
+    if(currency!=='CAD') assert.ok(facts.requiredMissing.includes('explicit_merchant_currency'));
+  }
 });

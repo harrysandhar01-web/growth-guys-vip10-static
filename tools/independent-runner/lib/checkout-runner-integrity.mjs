@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { vancouverDateKey } from './supervisor-window.mjs';
+import { inspectOriginalPng } from './screenshot-image.mjs';
 
 export function localDate(value) { try { return vancouverDateKey(value); } catch { return null; } }
 export function alreadyVerified(record, code, dateKey) {
@@ -17,22 +18,28 @@ export function assessCouponRow({code, rowText, bodyText}) {
   const exact = new RegExp('\\b'+code+'\\b','i').test(text);
   return exact && /(?:[-−]\s*(?:CAD\s*)?\$?\s*[1-9]\d*(?:[.,]\d+)?|[-−]\s*(?:CAD\s*)?\$?\s*0[.,]\d*[1-9]\d*|\(\s*\$\s*[1-9]\d*(?:[.,]\d+)?\s*\))/.test(text);
 }
-export async function retainScreenshot({page, outputRoot, maxAttempts, allowed, log, delay, startAttempt = 1, onAttempt = () => {}}) {
+export async function retainScreenshot({page, outputRoot, maxAttempts, allowed, log, delay, startAttempt = 1, onAttempt = () => {}, validateFacts = async () => {}}) {
+  if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 5 || !Number.isInteger(startAttempt) || startAttempt < 1) throw Error('capture_attempt_policy_violation');
   fs.mkdirSync(outputRoot, { recursive: true });
   for (let attempt=startAttempt; attempt<=maxAttempts; attempt++) {
     if (!allowed(attempt)) throw new Error('capture_attempt_policy_violation');
     onAttempt(attempt); // Persist before capture so interruption cannot reset the five-attempt limit.
     const file = outputRoot + '/checkout-' + attempt + '.png';
+    if (fs.existsSync(file)) throw Error('original_screenshot_collision');
     try {
+      await validateFacts();
       await page.screenshot({path:file,fullPage:true});
       const data = fs.readFileSync(file);
-      if (data.length < 1000 || !data.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) throw new Error('invalid_screenshot');
+      const imageInspection = inspectOriginalPng(data);
+      await validateFacts();
       const sha256=crypto.createHash('sha256').update(data).digest('hex');
-      log('evidence_capture_succeeded',{attempt,sha256});
-      return {path:file,sha256};
+      log('evidence_capture_succeeded',{attempt,sha256,imageInspection});
+      return {path:file,sha256,imageInspection};
     } catch(error) {
-      fs.rmSync(file,{force:true});
-      log('evidence_capture_retry',{attempt,error:String(error.message || error)});
+      const reason=String(error.message || error);
+      // Failed/partial originals remain private diagnostics, never qualifying evidence.
+      log('evidence_capture_retry',{attempt,error:reason,originalPreserved:fs.existsSync(file)});
+      if (/state_changed|facts_incomplete|not_blank|collision|browser_(?:process_crash|disconnected|context_closed|page_closed)/.test(reason)) throw error;
       if (attempt<maxAttempts) await delay();
     }
   }
@@ -40,10 +47,38 @@ export async function retainScreenshot({page, outputRoot, maxAttempts, allowed, 
 }
 /** Read only explicit merchant money, never derive missing totals. */
 export function visibleAmount(text) {
-  const amounts = [...String(text || '').matchAll(/(?:CAD\s*)?\$\s*([\d,]+(?:\.\d{2})?)/g)];
+  const amounts = [...String(text || '').matchAll(/(?:CAD\s*)?\$\s*([−-]?\d[\d,]*\.\d{2})(?!\d)/g)];
   if (amounts.length !== 1) return null;
-  const value = Number(amounts[0][1].replaceAll(',', ''));
+  const value = Number(amounts[0][1].replaceAll(',', '').replace(/^[−-]/, ''));
   return Number.isFinite(value) ? value : null;
+}
+/** DOM visibility/occlusion evidence, not OCR or a fabricated screenshot interpretation. */
+export async function auditRequiredVisualFacts(page, code, custom = {}, gateway = null) {
+  const root='.woocommerce-checkout-review-order-table';
+  const selectors={product:custom.product || `${root} .cart_item .product-name`,subtotal:custom.subtotal || `${root} .cart-subtotal`,
+    codeDiscount:custom.codeDiscount || `${root} .cart-discount.coupon-${code.toLowerCase()}`,total:custom.total || `${root} .order-total`,
+    shipping:custom.shipping || `${root} .woocommerce-shipping-totals`,paymentAdjustment:custom.paymentAdjustment || `${root} .fee`};
+  if(gateway==='gg_nmi') selectors.chargeUsd=custom.chargeUsd || custom.cardCharge || '.payment_box.payment_method_gg_nmi .charge-usd, #gg_nmi_charge_usd';
+  return page.evaluate(async selectors=>{
+    const position={x:scrollX,y:scrollY}, facts={};
+    try {
+      for(const [key,selector] of Object.entries(selectors)) {
+        const el=document.querySelector(selector);
+        // Scroll only, never edit source; below-viewport rows must also pass a real hit-test.
+        el?.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        const rect=el?.getBoundingClientRect(), style=el && getComputedStyle(el);
+        const visible=Boolean(rect?.width>0 && rect.height>0 && style.visibility!=='hidden' && Number(style.opacity)>0 && style.display!=='none');
+        let unobscured=false;
+        if(visible && rect.top<innerHeight && rect.bottom>0 && rect.left<innerWidth && rect.right>0) {
+          const x=Math.max(0,Math.min(innerWidth-1,rect.left+rect.width/2)),y=Math.max(0,Math.min(innerHeight-1,rect.top+rect.height/2));
+          const hit=document.elementFromPoint(x,y);unobscured=Boolean(hit && (el.contains(hit) || hit.contains(el)));
+        }
+        facts[key]={visible,unobscured};
+      }
+    } finally {scrollTo(position.x,position.y);}
+    return {method:'DOM visibility and viewport hit-test — not OCR',facts,complete:Object.values(facts).every(f=>f.visible && f.unobscured)};
+  },selectors);
 }
 /** Ordinary WooCommerce defaults, configurable for supported merchant themes. */
 export async function readVisibleFacts(page, code, scope, custom = {}) {
@@ -61,6 +96,7 @@ export async function readVisibleFacts(page, code, scope, custom = {}) {
     tax:await text(custom.tax || `${root} .tax-total, ${root} .tax-rate`),
     total:await text(custom.total || `${root} .order-total`),
     paymentAdjustment:await text(custom.paymentAdjustment || `${root} .fee`),
+    chargeUsd:scope==='checkout' ? await text(custom.chargeUsd || custom.cardCharge || '.payment_box.payment_method_gg_nmi .charge-usd, #gg_nmi_charge_usd') : null,
   };
   let lineItems = [];
   try {
@@ -80,13 +116,29 @@ export async function readVisibleFacts(page, code, scope, custom = {}) {
       lineItems.push({ name, quantity, lineSubtotal, unitPrice: quantity === 1 ? lineSubtotal : null, visibleName: rawName, visibleQuantity: qtyText, visibleAmount: amountText });
     }
   } catch { lineItems = []; }
-  const totals = { currency: 'CAD', subtotal: visibleAmount(facts.subtotal), discount: visibleAmount(facts.codeDiscount),
-    total: visibleAmount(facts.total), shipping: visibleAmount(facts.shipping), tax: visibleAmount(facts.tax), paymentAdjustment: visibleAmount(facts.paymentAdjustment) };
+  let gateway=null;
+  if(scope==='checkout') {
+    try { gateway=await page.locator('input[name="payment_method"]:checked').inputValue(); } catch {}
+  }
+  const moneyText=[facts.subtotal,facts.codeDiscount,facts.total,facts.shipping,facts.paymentAdjustment].filter(Boolean).join(' ');
+  const cad=/\bCAD\b|C\$/.test(moneyText), conflicting=/\b(?:USD|EUR|GBP|AUD)\b/.test(moneyText);
+  const currency=cad && !conflicting ? 'CAD' : null;
+  const totals = { currency, subtotal: visibleAmount(facts.subtotal), discount: visibleAmount(facts.codeDiscount),
+    total: visibleAmount(facts.total), shipping: visibleAmount(facts.shipping), tax: visibleAmount(facts.tax), paymentAdjustment: visibleAmount(facts.paymentAdjustment), chargeUsd: visibleAmount(facts.chargeUsd) };
   const requiredMissing = [];
   for (const key of ['product','subtotal','codeDiscount','total']) if (!facts[key]) requiredMissing.push(key);
+  if(scope==='checkout') {
+    for(const key of ['shipping','paymentAdjustment']) if(!facts[key] || totals[key]===null) requiredMissing.push(key);
+    if(!['gg_interac','gg_nmi'].includes(gateway)) requiredMissing.push('supported_selected_payment_method');
+    if(gateway==='gg_nmi' && (!facts.chargeUsd || !/\bUSD\b/.test(facts.chargeUsd) || totals.chargeUsd===null)) requiredMissing.push('chargeUsd');
+    if(gateway==='gg_interac' && facts.chargeUsd!==null) requiredMissing.push('unexpected_interac_USD_charge');
+    if(facts.tax!==null) requiredMissing.push('unsupported_visible_tax');
+    if(!/Currency fee discount|Interac e-Transfer discount/.test(facts.paymentAdjustment || '') || !/(?:[-−]\s*(?:CAD\s*)?\$|\$\s*[-−]|\(\s*(?:CAD\s*)?\$)/.test(facts.paymentAdjustment || '')) requiredMissing.push('supported_payment_discount_reduction');
+  }
   if (lineItems.length !== 1 || !lineItems[0]?.name || lineItems[0]?.quantity !== 1 || !(lineItems[0]?.lineSubtotal > 0)) requiredMissing.push('single_item_products_quantity_amount');
+  if(currency===null) requiredMissing.push('explicit_merchant_currency');
   if (!(totals.subtotal > 0) || !(totals.discount > 0) || totals.total === null) requiredMissing.push('explicit_merchant_amounts');
   if (!assessCouponRow({ code, rowText: facts.codeDiscount })) requiredMissing.push('exact_code_positive_discount');
   return {scope, visibleText:facts, missingFields:Object.keys(facts).filter(k=>facts[k]===null), requiredMissing, complete:requiredMissing.length===0, lineItems, totals,
-    unknownFields:['shipping','tax','paymentAdjustment'].filter(k => totals[k] === null)};
+    unknownFields:['shipping','tax','paymentAdjustment','chargeUsd'].filter(k => totals[k] === null)};
 }

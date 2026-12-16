@@ -65,7 +65,7 @@ export function rotationOrder(candidates, rows) {
 export function eligiblePackage(pkg, root) {
   if (pkg?.checkoutVerified !== true || pkg?.handoffEligible !== true || pkg?.evidence?.kind !== 'original-screenshot') return false;
   try {
-    for (const entry of [pkg.evidence, pkg.structuredObservation, pkg.sourceHtml]) {
+    for (const entry of [pkg.evidence, pkg.structuredObservation, pkg.sourceHtml, ...(pkg.productSourceHtml ? [pkg.productSourceHtml] : [])]) {
       if (!entry?.path || path.basename(entry.path) !== entry.path || fileHash(path.join(root, entry.path)) !== entry.sha256) return false;
     }
     return true;

@@ -10,6 +10,7 @@ import { requestDecision } from '../lib/checkout-runner-safety.mjs';
 import { runnerConfig } from '../lib/checkout-runner-config.mjs';
 import { openState, atomicJson, readJson, rotationOrder, eligiblePackage, receiptAccepted, fileHash } from '../lib/checkout-runner-state.mjs';
 import { localDate, visibleAmount } from '../lib/checkout-runner-integrity.mjs';
+import { executeWithRecovery } from '../scripts/execute-checkout-with-recovery.mjs';
 
 let playwrightModule=process.env.RUNNER_TEST_PLAYWRIGHT_MODULE;
 if(!playwrightModule){try{playwrightModule=fileURLToPath(import.meta.resolve('playwright'));}catch{}}
@@ -62,8 +63,11 @@ test('merchant challenge is terminal with no coupon/order and no retry after sta
 test('checkout-ready durable checkpoint resumes guest cart without another add or site attempt',{skip:!playwrightModule},async()=>{
   const root=temp();const fixture=await merchantFixture();
   try{const env=fixtureEnv(root,fixture);const result=await runCheckout(env);assert.equal(result.exitCode,0,JSON.stringify(result));
-    const ledger=readJson(result.ledgerPath);ledger.stage='checkout_ready';ledger.packageSha256=null;ledger.captureAttempts=0;ledger.terminal=false;atomicJson(result.ledgerPath,ledger);
+    const original=fs.readFileSync(path.join(result.evidenceRoot,'checkout-1.png'));
+    const ledger=readJson(result.ledgerPath);ledger.stage='checkout_ready';ledger.packageSha256=null;ledger.terminal=false;atomicJson(result.ledgerPath,ledger);
     const resumed=await runCheckout({...env,RUNNER_OUTPUT:path.join(root,'resume')});assert.equal(resumed.exitCode,0,JSON.stringify(resumed));
+    assert.deepEqual(fs.readFileSync(path.join(result.evidenceRoot,'checkout-1.png')),original);
+    assert.equal(readJson(resumed.packagePath).evidence.path,'checkout-2.png');
     assert.equal(fixture.calls.add,1);assert.equal(readJson(resumed.ledgerPath).attempts.length,1);assert.equal(fixture.calls.coupon.at(-1).scope,'checkout');
   }finally{await fixture.close();fs.rmSync(root,{recursive:true,force:true});}
 });
@@ -110,4 +114,38 @@ test('structured-only package and mismatched acceptance receipt cannot become ac
   assert.equal(eligiblePackage({checkoutVerified:true,handoffEligible:true,evidence:{kind:'structured-observation'}},'/tmp'),false);
   const ledger={profile:'vip10',dateKey:'2026-12-16',packageSha256:'a'.repeat(64)};
   assert.equal(receiptAccepted({accepted:true,profileId:'growth10',code:'VIP10',dateKey:ledger.dateKey,packageSha256:ledger.packageSha256,acceptedAt:'2026-12-16T20:00:00Z'},ledger,'VIP10'),false);
+});
+for(const mode of ['page-close','screenshot-failure']) {
+  test('IND-052/053 actual isolated browser recovers '+mode+' without duplicate cart',{skip:!playwrightModule},async()=>{
+    const root=temp(),fixture=await merchantFixture();
+    try {
+      const wrapper=path.join(root,'fixture-playwright.mjs');
+      fs.writeFileSync(wrapper,`import fs from 'node:fs';import {chromium as real} from ${JSON.stringify(playwrightModule)};
+let failed=false;export const chromium={launch:async options=>{const browser=await real.launch(options);const newContext=browser.newContext.bind(browser);
+browser.newContext=async options=>{const context=await newContext(options);const newPage=context.newPage.bind(context);
+context.newPage=async()=>{const page=await newPage();
+${mode==='page-close'?`const goto=page.goto.bind(page);page.goto=async(...args)=>{if(!failed){failed=true;await page.close();}return goto(...args);};`:`const screenshot=page.screenshot.bind(page);page.screenshot=async options=>{if(!failed){failed=true;fs.writeFileSync(options.path,'ORIGINAL PARTIAL FIXTURE IMAGE');throw Error('transient screenshot timeout');}return screenshot(options);};`}
+return page;};return context;};return browser;}};`);
+      const env={...fixtureEnv(root,fixture),RUNNER_PLAYWRIGHT_MODULE:wrapper};
+      const result=await executeWithRecovery(env,runCheckout,async()=>{});
+      assert.equal(result.status,'handoff_ready',JSON.stringify(result));assert.equal(fixture.calls.add,1);
+      assert.equal(fixture.calls.orders,0);assert.equal(fixture.calls.payments,0);
+      const recovery=readJson(path.join(env.RUNNER_OUTPUT,'controlled-recovery-receipt.json'));
+      if(mode==='page-close'){assert.equal(recovery.attempts.length,2);assert.equal(recovery.attempts[0].reason,'browser_page_closed');}
+      else {const pkg=readJson(result.packagePath);assert.equal(pkg.evidence.path,'checkout-2.png');assert.equal(fs.readFileSync(path.join(result.evidenceRoot,'checkout-1.png'),'utf8'),'ORIGINAL PARTIAL FIXTURE IMAGE');}
+    } finally {await fixture.close();fs.rmSync(root,{recursive:true,force:true});}
+  });
+}
+test('PRD-024 unavailable alternative falls back once and records repetition exception',{skip:!playwrightModule},async()=>{
+  const root=temp(),fixture=await merchantFixture({unavailableAlternative:true});
+  try{const result=await runCheckout(fixtureEnv(root,fixture));assert.equal(result.status,'handoff_ready',JSON.stringify(result));
+    assert.deepEqual(fixture.calls.product,['/shop/alternative/','/shop/previous/']);assert.equal(fixture.calls.add,1);
+    assert.deepEqual(readJson(result.ledgerPath).rotationExceptions,['previous_product_reused_no_usable_alternative']);
+  }finally{await fixture.close();fs.rmSync(root,{recursive:true,force:true});}
+});
+test('CHK-031 rejected exact coupon stops without checkout or payment',{skip:!playwrightModule},async()=>{
+  const root=temp(),fixture=await merchantFixture({rejectCoupon:true});
+  try{const result=await runCheckout(fixtureEnv(root,fixture));assert.equal(result.status,'terminal_stop');assert.match(result.reason,/exact_coupon_discount_unconfirmed/);
+    assert.equal(fixture.calls.checkout,0);assert.equal(fixture.calls.orders,0);assert.equal(fixture.calls.payments,0);
+  }finally{await fixture.close();fs.rmSync(root,{recursive:true,force:true});}
 });

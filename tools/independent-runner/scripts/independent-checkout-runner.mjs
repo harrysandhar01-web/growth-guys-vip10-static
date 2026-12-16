@@ -1,13 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { localDate, merchantBlocked, assessCouponRow, retainScreenshot, readVisibleFacts } from '../lib/checkout-runner-integrity.mjs';
+import { localDate, merchantBlocked, assessCouponRow, retainScreenshot, readVisibleFacts, auditRequiredVisualFacts } from '../lib/checkout-runner-integrity.mjs';
 import { SITE_PROFILES } from '../lib/control-core.mjs';
 import { SUPERVISOR_POLICY, siteAttemptAllowed, captureAttemptAllowed } from '../lib/supervisor-policy.mjs';
 import { openState, atomicJson, readJson, fileHash, recordRows, verifyLaneRows, recordAccepted, rotationOrder, eligiblePackage, receiptAccepted } from '../lib/checkout-runner-state.mjs';
 import { runnerConfig } from '../lib/checkout-runner-config.mjs';
 import { installSafety } from '../lib/checkout-runner-safety.mjs';
 import { auditCheckout, cleanCartAudit } from '../lib/checkout-runner-audit.mjs';
+import { RunnerFailure, classifyBrowserFailure, observeBrowserHealth, waitPageReady } from '../lib/checkout-browser-health.mjs';
+import { planProductRotation } from '../lib/checkout-observation-policy.mjs';
 
 const now = () => new Date().toISOString();
 const limit = (value, ceiling) => { const n=Number(value ?? ceiling); if (!Number.isInteger(n) || n<1) throw Error('runner_attempt_limit_invalid'); return Math.min(n,ceiling); };
@@ -35,7 +37,7 @@ export async function runCheckout(env=process.env) {
   // Stable state is independent of job/run output; the parent restores this whole directory.
   const state=openState(path.resolve(env.RUNNER_STATE_DIR || 'private-runner-state'),profileId,dateKey);
   const ledger=state.ledger;
-  let browser, context, config;
+  let browser, context, config, health, operationStage='initialization';
   const receipt=(status, extra={})=>{
     const value={schemaVersion:2,profileId,code:profile.requiredCode,dateKey,status,stage:ledger.stage,ledgerPath:state.ledgerPath,
       stateDirectory:state.directory,attemptsUsed:ledger.attempts.length,maxSiteAttempts,publicationEligible:false,accepted:false,noOrderOrPayment:true,...extra};
@@ -52,7 +54,8 @@ export async function runCheckout(env=process.env) {
     ledger.stage=stage;Object.assign(ledger,extra);if(ledger.attempts.length) ledger.attempts.at(-1).stage=stage;state.save();log('stage_checkpoint',{stage});
   };
   const waitSettled=async()=>{
-    await page.waitForLoadState('domcontentloaded').catch(()=>{});
+    health?.assert('merchant_state_update');
+    await page.waitForLoadState('domcontentloaded',{timeout:10000});
     await page.waitForTimeout(300);
     const busy=page.locator(config.selectors.busy);
     for(let i=0;i<30;i++){ if(!(await busy.count()) || !(await busy.first().isVisible())) return; await page.waitForTimeout(200); }
@@ -98,25 +101,37 @@ export async function runCheckout(env=process.env) {
       const gate=siteAttemptAllowed(ledger,profileId,dateKey);
       if(!gate.allowed || gate.attemptNumber>maxSiteAttempts) {ledger.terminal=true;ledger.stage='terminal';ledger.terminalReason='site_attempt_budget_exhausted';state.save();return {exitCode:2,...receipt('terminal_stop',{reason:ledger.terminalReason})};}
       ledger.attempts.push({attempt:gate.attemptNumber,startedAt:now(),stage:'attempt_started'});
-      ledger.stage='attempt_started';ledger.captureAttempts=0;ledger.productUrl=null;state.save();
+      ledger.stage='attempt_started';ledger.captureAttempts=0;ledger.productUrl=null;ledger.productSourceHtml=null;state.save();
     }
     let chromium;
     if(env.RUNNER_PLAYWRIGHT_MODULE) {
       if(!config.fixture) throw Error('playwright_module_override_fixture_only');
       ({chromium}=await import(pathToFileURL(path.resolve(env.RUNNER_PLAYWRIGHT_MODULE)).href));
     } else { ({chromium}=await import('playwright')); }
+    operationStage='browser_startup';
     browser=await chromium.launch({headless:true});
+    operationStage='context_creation';
     context=await browser.newContext({locale:'en-CA',timezoneId:'America/Vancouver',serviceWorkers:'block',...(resumable?{storageState:storageFile}:{})});
-    await installSafety(context,config,profile.requiredCode,log);page=await context.newPage();
-    log('browser_opened',{resumed:resumable});
+    await installSafety(context,config,profile.requiredCode,log);operationStage='page_creation';page=await context.newPage();
+    page.setDefaultTimeout(10000);page.setDefaultNavigationTimeout(30000);
+    health=observeBrowserHealth(browser,context,page,log);
+    log('browser_opened',{resumed:resumable,browserVersion:browser.version(),platform:process.platform,nodeVersion:process.version,githubActions:env.GITHUB_ACTIONS==='true'});
     const visit=async(url)=>{
+      operationStage='authorized_navigation';health.assert(operationStage);
       const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
       const body=await page.locator('body').innerText().catch(()=>'');
       if(merchantBlocked(response?.status(),body)) throw Error('merchant_security_or_access_challenge');
-      if(new URL(page.url()).origin!==config.merchantOrigin || !response?.ok()) throw Error('merchant_route_http_'+response?.status());
+      if(!response?.ok()) throw new RunnerFailure('merchant_route_http_'+response?.status(),operationStage,response?.status()>=500);
+      operationStage='page_readiness';
+      const route=new URL(url).pathname;
+      const essentialSelector=route===new URL(config.cartUrl).pathname ? '.woocommerce-cart-form, .cart-empty, .wc-block-cart__empty-cart__title'
+        : route===new URL(config.checkoutUrl).pathname ? '.woocommerce-checkout-review-order-table'
+        : route.startsWith('/shop/') ? config.selectors.add+', '+config.selectors.outOfStock : 'body';
+      await waitPageReady({page,expectedUrl:url,fixture:config.fixture,essentialSelector,health,log});
       await waitSettled();
     };
     const applyCoupon=async(scope)=>{
+      operationStage=scope+'_code_application';health.assert(operationStage);
       if(scope==='checkout') {
         const input=page.locator(config.selectors.coupon).first();
         if(!(await input.count()) || !(await input.isVisible())) {
@@ -155,6 +170,7 @@ export async function runCheckout(env=process.env) {
         }
       }
       candidates=rotationOrder(config.products,[...currentRows,...historyRows]);
+      const rotation=planProductRotation(config.products,[...currentRows,...historyRows]);candidates=rotation.candidates;
       let selected;
       for(const candidate of candidates) {
         await visit(candidate.url);
@@ -167,13 +183,28 @@ export async function runCheckout(env=process.env) {
         selected=candidate;break;
       }
       if(!selected) throw Error('no_supported_in_stock_single_item');
-      await checkpoint('product_selected',{productUrl:selected.url,merchantOrigin:config.merchantOrigin});
+      const rotationExceptions=rotation.exceptionFor(selected);
+      log('product_selected',{productUrl:selected.url,rotationExceptions,eligibleCandidateLimit:rotation.boundedCandidates});
+      await checkpoint('product_selected',{productUrl:selected.url,merchantOrigin:config.merchantOrigin,rotationExceptions});
     }
     if(ledger.stage==='product_selected') {
       if(resumable) await visit(ledger.productUrl);
       const qty=page.locator(config.selectors.quantity).first();if(await qty.count()) await qty.fill('1');
+      // Retain the actual selected product page before add; never insert its URL into checkout HTML.
+      if(page.url()!==ledger.productUrl) throw Error('product_source_origin_or_route_mismatch');
+      const canonical=page.locator('link[rel="canonical"]');
+      if(await canonical.count()!==1 || await canonical.getAttribute('href')!==ledger.productUrl) throw Error('product_source_origin_or_route_mismatch');
+      const productTitle=page.locator('.product_title').first();
+      const productName=(await productTitle.innerText()).trim();
+      if(!productName || !(await productTitle.isVisible())) throw Error('product_source_facts_incomplete');
+      fs.mkdirSync(state.evidenceRoot,{recursive:true,mode:0o700});
+      const productFile=path.join(state.evidenceRoot,`product-${ledger.attempts.length}.html`);
+      if(fs.existsSync(productFile)) throw Error('original_product_source_collision');
+      const productHtml=await page.content(), productCapturedAt=now();
+      fs.writeFileSync(productFile,productHtml,{flag:'wx',mode:0o600});
+      ledger.productSourceHtml={path:path.basename(productFile),sha256:fileHash(productFile),url:page.url(),capturedAt:productCapturedAt,productName};
       // Checkpoint before cart mutation: interrupted ambiguous add must start a fresh anonymous attempt, never add twice.
-      await checkpoint('add_in_progress');await page.locator(config.selectors.add).first().click();await waitSettled();
+      ledger.productSourceHtml.addStartedAt=now();await checkpoint('add_in_progress');await page.locator(config.selectors.add).first().click();await waitSettled();
       await visit(config.cartUrl);await checkpoint('cart_ready');
     }
     if(ledger.stage==='cart_ready') {if(resumable) await visit(config.cartUrl);const facts=await applyCoupon('cart');
@@ -186,7 +217,7 @@ export async function runCheckout(env=process.env) {
       // A restored checkout is a new merchant state, so reapply exact lane coupon before final capture.
       await applyCoupon('checkout');
     }
-    const actualCheckout=new URL(page.url()).pathname.replace(/\/+$/,'')===new URL(config.checkoutUrl).pathname.replace(/\/+$/,'');
+    const actualCheckout=page.url()===config.checkoutUrl;
     let visibleFacts=await readVisibleFacts(page,profile.requiredCode,'checkout',config.selectors.checkoutFacts);
     let safetyAudit=await auditCheckout(page);
     if(!safetyAudit.allSensitiveBlank) throw Error('personal_payment_form_not_blank');
@@ -194,10 +225,32 @@ export async function runCheckout(env=process.env) {
     if(paymentChanged){visibleFacts=await applyCoupon('checkout');ledger.code_application.reapplied_after_payment_change=true;safetyAudit=await auditCheckout(page);state.save();}
     if(!safetyAudit.allSensitiveBlank) throw Error('personal_payment_form_not_blank');
     if(!actualCheckout || !visibleFacts.complete) throw Error('final_checkout_facts_incomplete:'+visibleFacts.requiredMissing.join(','));
+    if(!ledger.productSourceHtml || ledger.productSourceHtml.url!==ledger.productUrl || ledger.productSourceHtml.productName!==visibleFacts.lineItems[0]?.name || fileHash(path.join(state.evidenceRoot,ledger.productSourceHtml.path))!==ledger.productSourceHtml.sha256) throw Error('product_source_facts_incomplete');
+    // Two equal explicit merchant reads are required; missing totals are never calculated.
+    operationStage='checkout_totals_stability';
+    let stable=false;
+    for(let poll=1;poll<=5;poll++) {
+      await page.waitForTimeout(Math.min(250*poll,1000));health.assert(operationStage);
+      const next=await readVisibleFacts(page,profile.requiredCode,'checkout',config.selectors.checkoutFacts);
+      if(next.complete && JSON.stringify(next)===JSON.stringify(visibleFacts)){stable=true;break;}
+      visibleFacts=next;
+    }
+    if(!stable) throw Error('merchant_state_update_timeout');
     fs.mkdirSync(state.evidenceRoot,{recursive:true,mode:0o700});
     await checkpoint('capture_in_progress');
+    operationStage='original_screenshot_capture';
+    let visualFactAudit;
+    const validateCaptureFacts=async()=>{
+      health.assert(operationStage);
+      const facts=await readVisibleFacts(page,profile.requiredCode,'checkout',config.selectors.checkoutFacts);
+      const audit=await auditCheckout(page);
+      if(!facts.complete || JSON.stringify(facts)!==JSON.stringify(visibleFacts) || audit.gateway!==safetyAudit.gateway) throw Error('merchant_state_changed_during_capture');
+      if(!audit.allSensitiveBlank) throw Error('personal_payment_form_not_blank');
+      visualFactAudit=await auditRequiredVisualFacts(page,profile.requiredCode,config.selectors.checkoutFacts,safetyAudit.gateway);
+      if(!visualFactAudit.complete) throw Error('final_checkout_facts_incomplete:required_visual_facts_occluded');
+    };
     const captured=await retainScreenshot({page,outputRoot:state.evidenceRoot,maxAttempts:maxCaptureAttempts,startAttempt:(ledger.captureAttempts||0)+1,
-      allowed:captureAttemptAllowed,onAttempt:attempt=>{ledger.captureAttempts=attempt;state.save();},log,delay:()=>page.waitForTimeout(300)});
+      allowed:captureAttemptAllowed,onAttempt:attempt=>{ledger.captureAttempts=attempt;state.save();},validateFacts:validateCaptureFacts,log,delay:()=>page.waitForTimeout(300)});
     if(!captured) {ledger.stage='terminal';ledger.terminal=true;ledger.terminalReason='original_screenshot_unavailable';state.save();return {exitCode:2,...receipt('terminal_stop',{reason:ledger.terminalReason,handoffEligible:false})};}
     const observedAt=now();ledger.observedAt=observedAt;state.save();
     const sourceHtml=path.join(state.evidenceRoot,'checkout.html');fs.writeFileSync(sourceHtml,await page.content());const htmlCapturedAt=now();
@@ -211,26 +264,34 @@ export async function runCheckout(env=process.env) {
     const packagePath=path.join(state.evidenceRoot,'checkout-package.json');
     const pkg={schemaVersion:2,profileId,code:profile.requiredCode,dateKey,observedAt,observationType:'checkout',checkoutVerified:true,handoffEligible:true,
       visibleFacts,lineItems:visibleFacts.lineItems,totals:visibleFacts.totals,productUrl:ledger.productUrl,cartUrl:config.cartUrl,checkoutUrl:config.checkoutUrl,finalUrl:page.url(),
-      evidence:{kind:'original-screenshot',path:path.basename(captured.path),sha256:captured.sha256,capturedAt:observedAt,transformed:false},
-      structuredObservation:entry(path.join(state.evidenceRoot,'observation.json')),sourceHtml:{...entry(sourceHtml),capturedAt:htmlCapturedAt},
+      evidence:{kind:'original-screenshot',path:path.basename(captured.path),sha256:captured.sha256,capturedAt:observedAt,transformed:false,imageInspection:captured.imageInspection,visualFactAudit},
+      structuredObservation:entry(path.join(state.evidenceRoot,'observation.json')),sourceHtml:{...entry(sourceHtml),capturedAt:htmlCapturedAt},productSourceHtml:ledger.productSourceHtml,
       scope:{reached_checkout_payment_screen:actualCheckout,personal_details_entered:false,contact_details_entered:false,identity_entered:false,address_entered:false,payment_details_entered:false,order_submitted:false,payment_submitted:false},
       form_value_audit:safetyAudit.form_value_audit,form_field_observations:safetyAudit.form_field_observations,
       payment_method_selected:safetyAudit.payment_method_selected,payment_method:safetyAudit.payment_method,gateway:safetyAudit.gateway,payment_method_changed:paymentChanged,
       code_application:ledger.code_application,fixture:config.fixture,
       provenance:{source:'browser-runner',observationContext:config.fixture?'LOCALHOST CONTROLLED MERCHANT FIXTURE — NOT PRODUCTION':'GitHub Actions isolated anonymous Playwright context',fixture:config.fixture,
-        anonymous:true,isolatedContext:true,githubActions:env.GITHUB_ACTIONS==='true',repository:env.GITHUB_REPOSITORY || null,
-        workflow:env.GITHUB_WORKFLOW_REF?.split('@')[0]?.replace(/^.*\/\.github\//,'.github/') || null,runId:env.GITHUB_RUN_ID || null,runAttempt:env.GITHUB_RUN_ATTEMPT || null,sourceRevision:env.GITHUB_SHA || null},
+        anonymous:true,isolatedContext:true,githubActions:!config.fixture && env.GITHUB_ACTIONS==='true',repository:!config.fixture ? env.GITHUB_REPOSITORY || null : null,
+        workflow:!config.fixture ? env.GITHUB_WORKFLOW_REF?.split('@')[0]?.replace(/^.*\/\.github\//,'.github/') || null : null,runId:!config.fixture ? env.GITHUB_RUN_ID || null : null,runAttempt:!config.fixture ? env.GITHUB_RUN_ATTEMPT || null : null,sourceRevision:!config.fixture ? env.GITHUB_SHA || null : null},
       publication:{state:'handoff_required',noOrderOrPayment:true,accepted:false,publicationEligible:false}};
     atomicJson(packagePath,pkg);ledger.packageSha256=fileHash(packagePath);await checkpoint('handoff_ready');
     log('evidence_retained_publication_handoff',{checkoutVerified:true,packageSha256:ledger.packageSha256,screenshotSha256:captured.sha256});
     return {exitCode:0,...exportEvidence()};
   } catch(error) {
-    const reason=String(error.message || error);log('run_failed',{stage:ledger.stage,error:reason});
-    const terminal=/security_or_access_challenge|site_mismatch|origin_or_route_mismatch|durable_handoff_integrity|exact_coupon_discount_unconfirmed|facts_incomplete|state_changed_during_capture|personal_payment_form_not_blank|independent_clean_cart_unconfirmed/.test(reason);
+    const classified=health?.classify(error,operationStage) || classifyBrowserFailure(error,operationStage);
+    const reason=classified?.code || String(error.message || error);
+    const failureStage=classified?.failureStage || operationStage;
+    log('run_failed',{stage:ledger.stage,failureStage,error:reason,retryable:classified?.retryable ?? null});
+    const terminal=(classified && !classified.retryable) || /security_or_access_challenge|site_mismatch|origin_or_route_mismatch|durable_handoff_integrity|exact_coupon_discount_unconfirmed|facts_incomplete|state_changed_during_capture|personal_payment_form_not_blank|independent_clean_cart_unconfirmed|original_screenshot_collision|original_product_source_collision/.test(reason);
     if(terminal){ledger.terminal=true;ledger.stage='terminal';ledger.terminalReason=reason;}
     else if(['add_in_progress','attempt_started'].includes(ledger.stage)){ledger.stage='retryable';ledger.lastFailure=reason;}
-    ledger.lastFailure=reason;state.save();return {exitCode:terminal?2:1,...receipt(terminal?'terminal_stop':'resume_required',{reason,handoffEligible:false})};
-  } finally {await browser?.close().catch(()=>{});state.close();}
+    if(classified?.retryable && !terminal) {
+      ledger.browserRecoveries=(ledger.browserRecoveries || 0)+1;
+      if(ledger.browserRecoveries>=6){ledger.terminal=true;ledger.stage='terminal';ledger.terminalReason='browser_recovery_budget_exhausted';}
+    }
+    if(ledger.terminal && !terminal){ledger.lastFailure=reason;state.save();return {exitCode:2,...receipt('terminal_stop',{reason:ledger.terminalReason,failureStage,errorCode:classified?.code,escalationRequired:true,handoffEligible:false})};}
+    ledger.lastFailure=reason;ledger.failureStage=failureStage;state.save();return {exitCode:terminal?2:1,...receipt(terminal?'terminal_stop':'resume_required',{reason,failureStage,...(classified?{retryable:classified.retryable,errorCode:classified.code}:{}),handoffEligible:false})};
+  } finally {health?.cleanup();await context?.close().catch(()=>{});await browser?.close().catch(()=>{});state.close();}
 }
 if(process.argv[1] && path.resolve(process.argv[1])===path.resolve(new URL(import.meta.url).pathname)) {
   runCheckout().then(result=>{process.exitCode=result.exitCode;}).catch(error=>{console.error(error.stack || error);process.exitCode=1;});
