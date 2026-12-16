@@ -23,15 +23,14 @@ on:
       - 'operations/owner-checkout-request.json'
 permissions:
   actions: read
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
   authorize:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: read
     outputs:
@@ -81,6 +80,11 @@ jobs:
           fs.appendFileSync(e.GITHUB_OUTPUT,'evidence_package='+req.evidence_package+'\nowner_reason='+req.owner_reason+'\nacceptance_receipt=operations/accepted-checkout.json\naccepted_source_revision='+acceptanceRecord.acceptance_source_revision+'\naccepted_run_id='+acceptanceRecord.acceptance_workflow_run_id+'\naccepted_artifact_name='+acceptanceRecord.acceptance_artifact_name+'\nrequest_sha='+e.GITHUB_SHA+'\nrequest_receipt_sha256='+receiptSha+'\n');
           NODE
   publish:
+    permissions:
+      actions: read
+      contents: write
+      pages: write
+      id-token: write
     needs: authorize
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -94,6 +98,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Refuse a stale production source snapshot
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
       - name: Validate source evidence and build owner-approved checkout record
         id: owner
         env:
@@ -175,10 +184,13 @@ jobs:
           git push origin HEAD:main
       - uses: actions/configure-pages@v5
       - name: Generate optional public history and evidence indexes
-        continue-on-error: true
         run: node scripts/build-public-record-indexes.mjs
       - name: Sanitize Pages deployment tree
-        run: node scripts/prepare-pages-tree.mjs public .pages-deploy
+        run: |
+          node scripts/sanitize-automated-checkout-tree.mjs public .pages-deploy
+          node scripts/validate-canonical-snapshot.mjs .pages-deploy
+          node scripts/validate-seo-snapshot.mjs .pages-deploy
+          node scripts/validate-current-record-projection.mjs .pages-deploy
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./.pages-deploy
@@ -202,7 +214,6 @@ jobs:
         id: deploy
         uses: actions/deploy-pages@v4
       - name: Confirm optional public history and evidence indexes
-        continue-on-error: true
         run: node scripts/confirm-public-record-indexes.mjs
       - name: Confirm canonical routes and slash variants before publication receipt
         env:
@@ -236,11 +247,21 @@ jobs:
           done
           echo '::error::Live current record not yet confirmed'
           exit 1
+      - name: Preserve private publication execution diagnostics
+        if: always()
+        env:
+          PUBLICATION_JOB_STATUS: ${{ job.status }}
+          PUBLICATION_DEPLOYMENT_URL: ${{ steps.deploy.outputs.page_url }}
+        run: node scripts/write-publication-execution-receipt.mjs
       - name: Save authoritative publication receipt
-        if: success()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: checkout-publication-receipt
-          path: artifacts/checkout-publication-receipt.json
+          path: |
+            artifacts/checkout-publication-receipt.json
+            artifacts/publication-execution-receipt.json
+            deployment-readback-receipt.json
+            pages-deploy-receipt.json
           if-no-files-found: error
           retention-days: 30
