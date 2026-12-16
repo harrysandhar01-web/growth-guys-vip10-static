@@ -27,11 +27,20 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Enforce approved-certificate HTTPS using the site-scoped Pages permission
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --method PUT "repos/$GITHUB_REPOSITORY/pages" -F https_enforced=true
+          gh api "repos/$GITHUB_REPOSITORY/pages" --jq '{cname,html_url,https_enforced,https_certificate}' > https-enforcement-receipt.json
+          test "$(jq -r .https_enforced https-enforcement-receipt.json)" = true
       - name: Generate optional public history and evidence indexes
         continue-on-error: true
         run: node scripts/build-public-record-indexes.mjs
       - name: Sanitize Pages deployment tree
-        run: node scripts/prepare-pages-tree.mjs public .pages-deploy
+        run: node scripts/sanitize-automated-checkout-tree.mjs public .pages-deploy
       - name: Validate sanitized current record, canonical routes and SEO metadata
         run: |
           node scripts/validate-canonical-snapshot.mjs .pages-deploy
@@ -78,5 +87,6 @@ jobs:
           path: |
             deployment-readback-receipt.json
             pages-deploy-receipt.json
+            https-enforcement-receipt.json
           if-no-files-found: error
           retention-days: 90

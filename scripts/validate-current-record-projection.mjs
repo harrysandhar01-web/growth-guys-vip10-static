@@ -4,7 +4,7 @@ const ownerDir = resolveDir(process.argv[2] ?? "public");
 if (existsSync(joinFile(ownerDir,"owner-publication-state.json"))) {
   const j = f => JSON.parse(readFileSync(joinFile(ownerDir,f),"utf8"));
   const record=j("api/current-record.json");
-  const alias=j("api/current-record");
+  const alias=j(existsSync(joinFile(ownerDir,"api/current-record/index.html")) ? "api/current-record/index.html" : "api/current-record");
   const state=j("owner-publication-state.json");
   const cfg={vip10:{code:"VIP10",route:"vip10"},growth10:{code:"GROWTH10",route:"growth10"}}[state.profile];
   if (!cfg || record.code!==cfg.code || state.latest!==record.record_reference || alias.record_reference!==state.latest) throw Error("owner_current_record_identity_mismatch");

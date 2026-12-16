@@ -30,11 +30,12 @@ function localExpected(route) {
   let decoded;
   try { decoded = decodeURIComponent(route.split('?')[0]); }
   catch { throw new Error('invalid asset path encoding'); }
-  const projectionPath = decoded === '/api/current-record' ? '/api/current-record.json' : decoded;
+  const projectionPath = /^\/api\/current-record\/?$/.test(decoded) ? '/api/current-record.json'
+    : /^\/api\/variants\/?$/.test(decoded) ? '/api/variants/index.html' : decoded;
   const file = path.resolve(projectionRoot, '.' + projectionPath);
   if (!(file.startsWith(projectionRoot + path.sep) || file === path.join(projectionRoot, 'index.html')) || !fs.existsSync(file) || !fs.statSync(file).isFile()) throw new Error('local projection asset missing');
   const body = fs.readFileSync(file);
-  if (file.toLowerCase().endsWith('.json') || decoded === '/api/current-record') return {kind:'json', body:Buffer.from(JSON.stringify(stable(redact(JSON.parse(body.toString('utf8'))))))};
+  if (file.toLowerCase().endsWith('.json') || /^\/api\/(?:current-record|variants)\/?$/.test(decoded)) return {kind:'json', body:Buffer.from(JSON.stringify(stable(redact(JSON.parse(body.toString('utf8'))))))};
   if (file.toLowerCase().endsWith('.xml')) return {kind:'xml', body:Buffer.from(normalizeXml(body))};
   return {kind:'bytes', body};
 }
@@ -214,11 +215,12 @@ async function confirmAllSlashVariants() {
 
 async function confirmAllPublicJsonXmlAssets() {
   const discovered = walkFiles(projectionRoot).filter(file=>/\.(?:json|xml)$/i.test(file)).map(file=>toRoute(path.relative(projectionRoot,file))).sort();
-  const requiredAliases = ['/api/current-record.json','/api/current-record','/owner-records/current.json','/verification-feed.json','/api/verification-feed.json','/feed.xml','/api/verification-history.json','/api/evidence-index.json','/sitemap.xml'];
+  const requiredAliases = ['/api/current-record.json','/api/current-record','/api/current-record/','/current-record.json','/api/variants','/api/variants/','/owner-records/current.json','/verification-feed.json','/api/verification-feed.json','/feed.xml','/api/verification-history.json','/api/evidence-index.json','/sitemap.xml'];
   // Only require aliases that exist in this site-specific projection. Optional
   // feeds are still audited whenever the authoritative site actually publishes them.
   const applicableAliases = requiredAliases.filter(route => {
-    const candidate = route === '/api/current-record' ? '/api/current-record.json' : route;
+    const candidate = /^\/api\/current-record\/?$/.test(route) ? '/api/current-record.json'
+      : /^\/api\/variants\/?$/.test(route) ? '/api/variants/index.html' : route;
     return fs.existsSync(path.resolve(projectionRoot, '.' + candidate));
   });
   const routes = [...new Set([...discovered,...applicableAliases])];
@@ -241,9 +243,10 @@ async function confirmAllPublicJsonXmlAssets() {
 }
 
 async function confirmApiAliases() {
-  const allAliases = ['/api/current-record.json','/api/current-record','/owner-records/current.json','/verification-feed.json','/api/verification-feed.json','/feed.xml','/api/verification-history.json','/api/evidence-index.json','/sitemap.xml'];
+  const allAliases = ['/api/current-record.json','/api/current-record','/api/current-record/','/current-record.json','/api/variants','/api/variants/','/owner-records/current.json','/verification-feed.json','/api/verification-feed.json','/feed.xml','/api/verification-history.json','/api/evidence-index.json','/sitemap.xml'];
   const aliases = allAliases.filter(route => {
-    const candidate = route === '/api/current-record' ? '/api/current-record.json' : route;
+    const candidate = /^\/api\/current-record\/?$/.test(route) ? '/api/current-record.json'
+      : /^\/api\/variants\/?$/.test(route) ? '/api/variants/index.html' : route;
     return fs.existsSync(path.resolve(projectionRoot, '.' + candidate));
   });
   const report = [];

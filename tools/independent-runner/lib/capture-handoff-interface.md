@@ -1,0 +1,57 @@
+# Independent checkout capture interface (2026-12-16)
+
+Only capture/runner implementation is owned here; scheduling, cache restore/save, pipeline acceptance, publication and workflow dispatch are parent-owned.
+
+## Execution
+
+`node systems/v3/scripts/independent-checkout-runner.mjs` or import `runCheckout(env)` from that module. `RUNNER_PROFILE` is `vip10` or `growth10`; code is fixed by profile. `RUNNER_LIVE=true` enables the ordinary anonymous browser observation. Preflight does not contact any network or reserve attempts. `RUNNER_DATE` is the parent-admitted Vancouver date; default uses shared `vancouverDateKey`. `RUNNER_STATE_DIR` must be restored/saved by the parent and is independent of per-run `RUNNER_OUTPUT`.
+
+`CURRENT_RECORD_URL` (fresh public endpoint) or `CURRENT_RECORD_PATH` (parent-trusted local readback) is mandatory before browser launch or attempt reservation. Recognized accepted rows have exact lane code, `status` equal to `Verified at checkout` or `accepted`, and `observed_at` / `observedAt` / `checkedAt`. Rows may be an object, array, `{current}`, `{records}`, or `{events}`. Optional `HISTORY_RECORD_URL` / `HISTORY_RECORD_PATH` supplies lane-only rotation history. Current and history with a different code/profile fail closed. No accepted source is written.
+
+Merchant defaults are growthguys.com `/cart/`, `/checkout/`, with product routes `/shop/ghk-cu-100mg/` and `/shop/aromasin/` taken from existing paired product configuration tests and owner-evidence manifest. They are route candidates, not claims of current inventory. Ordinary browser stock/add controls establish availability. `MERCHANT_PRODUCTS_JSON` overrides with a list of `{url,name?}` (maximum 30) and is preferred to expand the approved pool. Optional `MERCHANT_PRODUCT_URL` adds one candidate ahead of those existing known routes, not a fixed product forever. Rotation places the last accepted product last and older/unseen alternatives first. Profile-prefix overrides e.g. `VIP10_MERCHANT_PRODUCTS_JSON` take precedence. `MERCHANT_CART_URL`, `MERCHANT_CHECKOUT_URL`, `MERCHANT_CATALOG_URLS_JSON` support approved same-origin routes.
+
+Selectors support ordinary WooCommerce defaults plus `ADD_TO_CART_SELECTOR`, `PRODUCT_QUANTITY_SELECTOR`, `IN_STOCK_SELECTOR`, `OUT_OF_STOCK_SELECTOR`, `SINGLE_ITEM_VARIATION_SELECTOR`, `COUPON_SELECTOR`, `APPLY_SELECTOR`, `CHECKOUT_COUPON_TOGGLE_SELECTOR`, `BUSY_SELECTOR`, `CART_FACT_SELECTORS_JSON`, `CHECKOUT_FACT_SELECTORS_JSON`. Fact overrides: `itemRows`, `itemName`, `itemQuantity`, `itemAmount`, `product`, `subtotal`, `codeDiscount`, `shipping`, `tax`, `total`, `paymentAdjustment`. Unknown themes/variant requirements fail closed. No selector config supports personal/payment entry.
+
+## Persistent state
+
+`$RUNNER_STATE_DIR/<profile>/<YYYY-MM-DD>/attempt-ledger.json` is atomically saved. `browser-storage.json` retains private anonymous guest cookies only; restore the entire state directory. The six site attempts are durable. Stages are `ready`, `attempt_started`, `product_selected`, `add_in_progress`, `cart_ready`, `cart_coupon_applied`, `checkout_ready`, `checkout_coupon_applied`, `capture_in_progress`, `handoff_ready`, `accepted`, `retryable`, `terminal`. Resumable pre-capture states retain guest cart and do not consume another site attempt or repeat add. Ambiguous interrupted add starts a fresh anonymous attempt, never restores-and-adds twice. Handoff-ready resumes original retained files/timestamp without browser. Captured state has a total five same-page screenshot attempts. Challenge/invalid coupon/incomplete final facts/capture-state change stop terminally. Lock directory `.runner-lock` prevents overlap; a crashed-process stale lock must be explicitly cleared by a parent after confirming no active process, not automatically stolen.
+
+Valid current accepted records stop first. Parent can additionally provide `RUNNER_ACCEPTANCE_RECEIPT_PATH` containing `{accepted:true,profileId,code,dateKey,packageSha256,acceptedAt}`; all bindings must match the durable retained package. This means pipeline acceptance can be remembered without another checkout. The runner itself does not accept or publish.
+
+## Exact output schema
+
+`$RUNNER_OUTPUT/runner-receipt.json` has `schemaVersion:2`, `profileId`, `code`, `dateKey`, `status`, `stage`, `ledgerPath`, `stateDirectory`, `attemptsUsed`, `maxSiteAttempts`, `publicationEligible:false`, `accepted:false`, `noOrderOrPayment:true`. Handoff-ready adds `handoffEligible:true`, `checkoutVerified:true`, `packagePath`, `packageSha256`, `observedAt`, `evidenceRoot`. Other statuses: `preflight_only` (only preflight file), `already_accepted`, `terminal_stop`, `resume_required`. Exit codes: 0 preflight/already-accepted/handoff-ready, 2 terminal, 1 retryable or dependency/guard failure. No `publication-request.json` is dispatched; parent owns the next pipeline call.
+
+`checkout-package.json` (schema 2) at output and durable `evidence/` includes:
+
+- Exact `profileId`, `code`, `dateKey`, original actual `observedAt`, `observationType:'checkout'`, `checkoutVerified:true`, `handoffEligible:true`.
+- `lineItems:[{name,quantity:1,lineSubtotal,unitPrice,visibleName,visibleQuantity,visibleAmount}]`; quantity and amounts read from visible merchant row.
+- `totals:{currency:'CAD',subtotal,discount,total,shipping,tax,paymentAdjustment}`. Required subtotal/discount/total are explicit merchant amounts. Optional absent fields stay `null`; never substitute zero or derive them.
+- `visibleFacts:{scope:'checkout',visibleText:{product,subtotal,codeDiscount,shipping,tax,total,paymentAdjustment},missingFields,requiredMissing:[],complete:true,lineItems,totals,unknownFields}`.
+- `productUrl`, `cartUrl`, `checkoutUrl`, `finalUrl`.
+- `evidence:{kind:'original-screenshot',path:'checkout-N.png',sha256,capturedAt}`; original PNG only.
+- `structuredObservation:{path:'observation.json',sha256}`, `sourceHtml:{path:'checkout.html',sha256}`; all paths package-relative.
+- `provenance:{source:'browser-runner',observationContext,fixture:boolean}`. Production is `GitHub Actions isolated anonymous Playwright context`; fixture is explicitly `LOCALHOST CONTROLLED MERCHANT FIXTURE — NOT PRODUCTION`.
+- `publication:{state:'handoff_required',noOrderOrPayment:true,accepted:false,publicationEligible:false}`.
+
+Never accept a structured-only package. Final visible single item, quantity, amount, exact coupon and positive discount, subtotal, total, checkout route and original screenshot are all required. Optional shipping/tax/payment unknowns remain unknown and parent validator must apply its scope rule, not fabricate values. Cart observations are retained privately outside the handoff and are not checkout acceptance.
+
+## Local controlled fixture
+
+`test/fixtures/checkout-merchant-fixture.mjs` exports `merchantFixture(options)` returning `{origin,calls,close}`. It binds 127.0.0.1 only and clearly labels every page as fixture, not production. `RUNNER_FIXTURE=true` allows only localhost merchant origins. `RUNNER_PLAYWRIGHT_MODULE` is permitted only in fixture mode; normal GitHub run imports workflow-pinned `playwright@1.56.1`. Tests use `RUNNER_TEST_PLAYWRIGHT_MODULE=/tmp/checkout-runner-deps/node_modules/playwright/index.mjs node --test systems/v3/test/checkout-runner-integration.test.mjs` in this sandbox, or installed `playwright` by default. Parent rehearsal can import `runCheckout` and the fixture helper, but fixture packages must never be public merchant verification.
+
+## Boundaries / gaps
+
+Context-wide interception (including frames/popups, service workers disabled) positively permits ordinary guest product/cart/coupon and checkout review Ajax. Blocks external requests/navigation, arbitrary mutations, checkout/order/payment endpoints/actions, non-lane coupon, personal/payment fields. It does not defeat merchant security. No production merchant was contacted by this subagent. Actual merchant layout and live route/stock availability are unvalidated, and known-route defaults are intentionally small/configurable. Parent must persist state/cache and schedule admission; runner cannot make GitHub cache immutable or clear stale locks from crashed jobs safely by itself.
+
+## Implemented audit additions / integration receipt
+
+The runner additionally reads a genuinely empty WooCommerce guest cart before add (`.cart-empty` / ordinary block empty marker, zero items and zero visible coupon rows), retains clean-cart timestamp and exact coupon input/apply timing as `code_application`, and records `form_value_audit` as an object of actual observed sensitive input names and values (never manufactures missing input keys). Only empty personal/address/payment inputs may proceed. Country/state merchant defaults are not personal data supplied by the runner. `payment_method_selected`, `payment_method` (visible merchant label), `gateway`, `payment_method_changed` are observed from merchant radio input, not selected by the runner. Changed merchant-default payment state causes a fresh exact-code reapplication before capture. `scope` records runner actions; no identity/contact/address/payment input or submission is performed. Review Ajax may carry the merchant default `payment_method`, but actual checkout/order/payment endpoints remain denied.
+
+`observedAt` and `evidence.capturedAt` are identical original screenshot-completion timestamp; `transformed:false`. HTML is retained directly afterward with `sourceHtml.capturedAt` and both final facts and blank/payment audit are checked again for capture-state continuity. Interrupted capture is retained for review and stops without another checkout; it cannot reset its screenshot allowance. Pre-capture stages remain resumable. Code-application audit is in the durable ledger and final package; missing or too-old clean-cart proof can be rejected by the stricter parent validator without silently inventing a new capture.
+
+Default production catalog discovery reads `https://growthguys.com/` (an existing diagnostic route) and only adopts ordinary same-origin `/shop/<slug>/` anchor URLs, maximum 30 candidates, before lane-history rotation. No fixed product variable is required. Configurable catalog route lists override the home route; the two existing known fallback candidates remain available. This behavior has not been production-tested by this subagent.
+
+For a retained real-browser localhost screenshot run: `RUNNER_PROFILE=vip10 RUNNER_OUTPUT=<private-path> RUNNER_STATE_DIR=<private-fixture-state> node systems/v3/scripts/controlled-checkout-capture.mjs`. Install normal pinned Playwright or provide sandbox-only `RUNNER_TEST_PLAYWRIGHT_MODULE`. The script writes `controlled-capture-receipt.json`, original screenshot, package and runner receipt, with `fixture:true`, `productionMerchantContacted:false`, `publicFilesModified:false`, and actual order/payment sentinel counts. This helper is distinct from parent-owned `controlled-pipeline-rehearsal.mjs`.
+
+Strict validator compatibility caveat: the parent schema-two validator requires nonmissing shipping and fee/payment adjustment rows, recognized selected gateway, production GitHub run provenance, and merchant product link in retained HTML. The capture runner records those only if merchant actually exposes them. The controlled localhost capture proves runner behavior, not production-validator acceptance; fixture origin/provenance and missing optional monetary rows intentionally cannot pass production acceptance.

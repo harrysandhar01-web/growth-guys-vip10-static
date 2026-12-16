@@ -21,6 +21,13 @@ try {
   };
   Object.assign(current, privateFields, { private_nested: { declared_hashes: ['private-list-fixture'], declared_hash_match: true } });
   fs.writeFileSync(path.join(source, 'api/current-record.json'), JSON.stringify(current, null, 2));
+  const stale = { ...current, record_reference: 'stale-alias-regression-fixture' };
+  fs.writeFileSync(path.join(source, 'current-record.json'), JSON.stringify(stale));
+  fs.writeFileSync(path.join(source, 'api/variants/index.html'), JSON.stringify({ schema_version: 1,
+    ...privateFields, record_reference: stale.record_reference, observed_at: stale.observed_at,
+    status: stale.status, record: stale }));
+  const sourceBytes = new Map(['api/current-record.json', 'api/current-record', 'current-record.json',
+    'api/variants/index.html'].map(file => [file, fs.readFileSync(path.join(source, file))]));
   const candidateFolder = 'synthetic-unaccepted-candidate';
   fs.mkdirSync(path.join(source, 'evidence', candidateFolder), { recursive: true });
   fs.writeFileSync(path.join(source, 'evidence', candidateFolder, 'candidate.txt'), 'must not ship');
@@ -33,6 +40,20 @@ try {
   assert.equal(fs.existsSync(path.join(out, 'evidence', candidateFolder)), false, 'unaccepted candidate leaked');
   const sourceCurrent = JSON.parse(fs.readFileSync(path.join(source, 'api/current-record.json'), 'utf8'));
   const deployedCurrent = JSON.parse(fs.readFileSync(path.join(out, 'api/current-record.json'), 'utf8'));
+  for (const [file, bytes] of sourceBytes) {
+    assert.deepEqual(fs.readFileSync(path.join(source, file)), bytes, `source ${file} changed`);
+  }
+  assert.ok(fs.statSync(path.join(out, 'api/current-record')).isDirectory(), 'slash alias must be a directory');
+  for (const file of ['api/current-record/index.html', 'current-record.json']) {
+    assert.deepEqual(fs.readFileSync(path.join(out, file)), fs.readFileSync(path.join(out, 'api/current-record.json')),
+      `${file} must match sanitized current-record bytes`);
+  }
+  const deployedVariants = JSON.parse(fs.readFileSync(path.join(out, 'api/variants/index.html'), 'utf8'));
+  assert.deepEqual(deployedVariants.record, deployedCurrent, 'variants nested record is stale or unsanitized');
+  assert.equal(deployedVariants.record_reference, deployedCurrent.record_reference, 'variants identity is stale');
+  assert.equal(deployedVariants.observed_at, deployedCurrent.observed_at, 'variants original timestamp changed');
+  assert.ok(deployedVariants.aliases.includes('/api/current-record/'), 'slash alias missing from public contract');
+  for (const key of Object.keys(privateFields)) assert.equal(Object.hasOwn(deployedVariants, key), false, `variants ${key} leaked`);
   for (const [key, value] of Object.entries(privateFields)) {
     assert.equal(sourceCurrent[key], value, `source provenance ${key} was altered`);
     assert.equal(Object.hasOwn(deployedCurrent, key), false, `private field ${key} leaked into deployment`);

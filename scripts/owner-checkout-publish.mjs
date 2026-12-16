@@ -3,6 +3,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { validateCheckoutPackage } from './validate-checkout-evidence.mjs';
 import { readManualCheckout } from './read-manual-checkout.mjs';
+import { verifyAutomatedSource } from './verify-automated-source.mjs';
 
 const configs = { vip10: { code: 'VIP10', domain: 'growthguysvip10.ca', route: 'vip10' }, growth10: { code: 'GROWTH10', domain: 'growthguysgrowth10.ca', route: 'growth10' } };
 const profile = process.env.SITE_PROFILE, cfg = configs[profile];
@@ -11,12 +12,17 @@ const previewIndex = process.argv.indexOf('--preview');
 const preview = previewIndex !== -1;
 const sourceRoot = process.cwd();
 let root = sourceRoot;
+let automatedSource = null;
 if (preview) {
   root = path.resolve(process.argv[previewIndex + 1] || '');
   if (root === sourceRoot || root.startsWith(path.join(sourceRoot, 'public'))) throw new Error('preview_must_use_separate_private_directory');
 } else {
-  if (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_ACTOR !== 'harrysandhar01-web' || process.env.OWNER_CONFIRMED !== 'true' || !/^\d+$/.test(process.env.GITHUB_RUN_ID || '')) throw new Error('real_GitHub_owner_confirmation_required');
-  if (!String(process.env.OWNER_REASON || '').trim()) throw new Error('owner_reason_required');
+  if (process.env.AUTOMATED_CHECKOUT_SOURCE === 'true') {
+    automatedSource = verifyAutomatedSource();
+  } else {
+    if (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_ACTOR !== 'harrysandhar01-web' || process.env.OWNER_CONFIRMED !== 'true' || !/^\d+$/.test(process.env.GITHUB_RUN_ID || '')) throw new Error('real_GitHub_owner_confirmation_required');
+    if (!String(process.env.OWNER_REASON || '').trim()) throw new Error('owner_reason_required');
+  }
 }
 const packageInput = process.env.EVIDENCE_PACKAGE;
 const previous = JSON.parse(fs.readFileSync('public/api/current-record.json', 'utf8'));
@@ -50,7 +56,7 @@ const record = {
   observed_at: candidate.observed_at, observed_timezone: 'America/Toronto',
   observed_time_precision: manual ? 'minute' : 'milliseconds', timestamp_precision: manual ? 'minute' : 'milliseconds',
   timestamp_uncertainty: candidate.timestamp_uncertainty,
-  published_at: now, method: manual ? 'Verified at checkout' : 'Automated laptop checkout verification',
+  published_at: now, method: manual ? 'Verified at checkout' : candidate.schemaVersion === 2 ? 'Automated independent checkout verification' : 'Automated laptop checkout verification',
   run_type: manual ? 'checkout' : 'automated', browser_route: candidate.browser_route, observation_type: 'checkout',
   scope: manual ? 'The discount was documented on the checkout screen before payment.' : 'Automated verification stopped at the checkout/payment screen. No personal, contact, identity, address or payment details were entered, and no order or payment was submitted.',
   product: candidate.product, product_name: candidate.product, product_url: candidate.product_url,
@@ -95,6 +101,7 @@ const out = new Map();
 const put = (file, value) => out.set(file, typeof value === 'string' || Buffer.isBuffer(value) ? value : JSON.stringify(value, null, 2) + '\n');
 const state = { latest: id, profile, code: cfg.code, observedAt: record.observed_at, submittedAt: now, mode: 'new', previousReference: previous.record_reference, evidenceEventKey: candidate.event_key, publicationPhase: record.publication_phase };
 const audit = { schemaVersion: 2, profile, code: cfg.code, mode: 'new', observationType: 'checkout', runType: 'automated', browserRoute: candidate.browser_route, recordReference: id, sourceRecordReference: previous.record_reference, observedAt: record.observed_at, originalEvidence: evidenceUrl, originalEvidenceSha256: record.evidence_sha256, sourceHtmlSha256: candidate.source_excerpt?.original_html_sha256, validation, owner: preview ? null : process.env.GITHUB_ACTOR, ownerConfirmed: !preview, reason: preview ? 'Local validation preview; not owner acceptance or publication.' : process.env.OWNER_REASON, publishedByRun: preview ? null : runId, submittedAt: now, publicationPhase: record.publication_phase };
+if (automatedSource) { audit.automatedSource = automatedSource; audit.owner = automatedSource.owner; audit.reason = 'Exact authenticated owner acceptance source and artifact independently verified.'; }
 for (const alias of ['api/current-record.json', 'api/current-record', 'owner-records/current.json']) put(alias, record);
 put(`owner-records/${id}/record.json`, record);
 if (manual) put(evidenceUrl.slice(1), candidate.original_screenshot.bytes);

@@ -212,8 +212,31 @@ ensureRecordMetadata(destination);
 // This prevents stale alias bytes from surviving an otherwise clean deployment.
 const currentRecordJson = path.join(destination, 'api', 'current-record.json');
 const currentRecordAlias = path.join(destination, 'api', 'current-record');
-if (fs.existsSync(currentRecordJson) && fs.existsSync(currentRecordAlias)) {
-  fs.copyFileSync(currentRecordJson, currentRecordAlias);
+if (fs.existsSync(currentRecordJson)) {
+  // GitHub Pages cannot have a file and directory at this same path. Only the
+  // deployment projection becomes a directory; accepted source bytes stay intact.
+  fs.rmSync(currentRecordAlias, { recursive: true, force: true });
+  fs.mkdirSync(currentRecordAlias, { recursive: true });
+  fs.copyFileSync(currentRecordJson, path.join(currentRecordAlias, 'index.html'));
+  const rootAlias = path.join(destination, 'current-record.json');
+  if (fs.existsSync(rootAlias)) fs.copyFileSync(currentRecordJson, rootAlias);
+  const routeMapFile = path.join(destination, 'static-route-map.json');
+  if (fs.existsSync(routeMapFile)) {
+    const routeMap = JSON.parse(fs.readFileSync(routeMapFile, 'utf8'));
+    for (const route of ['/api/current-record', '/api/current-record/']) routeMap[route] = '/api/current-record.json';
+    fs.writeFileSync(routeMapFile, JSON.stringify(routeMap, null, 2) + '\n');
+  }
+  // This JSON projection has an .html suffix for static directory routing.
+  // Rebuild it from sanitized data instead of shipping stale/private source bytes.
+  const variantsFile = path.join(destination, 'api', 'variants', 'index.html');
+  if (fs.existsSync(variantsFile)) {
+    const current = JSON.parse(fs.readFileSync(currentRecordJson, 'utf8'));
+    const variants = JSON.parse(fs.readFileSync(variantsFile, 'utf8'));
+    Object.assign(variants, { record_reference: current.record_reference,
+      observed_at: current.observed_at, status: current.status, record: current });
+    variants.aliases = [...new Set([...(variants.aliases || []), '/api/current-record/'])];
+    fs.writeFileSync(variantsFile, JSON.stringify(redactPrivateFields(variants), null, 2) + '\n');
+  }
 }
 
 // Keep the deployment manifest's immutable route snapshot synchronized with the

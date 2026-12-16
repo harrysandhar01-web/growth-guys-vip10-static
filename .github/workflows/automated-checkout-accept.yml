@@ -1,0 +1,144 @@
+name: Automated checkout acceptance (nonpublishing)
+on:
+  schedule:
+    - cron: '1 4 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Safe preflight or accepted-record readback by default; live stops before payment
+        type: choice
+        required: true
+        default: preflight
+        options: [preflight, rehearsal, existing-record, live]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: automated-checkout-vip10
+  cancel-in-progress: false
+jobs:
+  timing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      should_run: ${{ steps.timing.outputs.should_run }}
+      date_key: ${{ steps.timing.outputs.date_key }}
+      scheduled_at: ${{ steps.timing.outputs.scheduled_at }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - id: timing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/independent-runner/scripts/resolve-run-timing.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: automated-run-timing-${{ github.run_id }}
+          path: private-results/run-timing.json
+          retention-days: 30
+          if-no-files-found: error
+  capture-and-accept:
+    needs: timing
+    if: needs.timing.outputs.should_run == 'true' && github.actor == 'harrysandhar01-web' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SITE_PROFILE: vip10
+      RUNNER_PROFILE: vip10
+      RUNNER_OUTPUT: private-results/vip10/${{ github.run_id }}
+      RUNNER_STATE_DIR: private-state/vip10
+      RUNNER_DATE: ${{ needs.timing.outputs.date_key }}
+      SCHEDULED_AT: ${{ needs.timing.outputs.scheduled_at }}
+      SCREENSHOT_RETRIES: '5'
+      SITE_ATTEMPT_LIMIT: '6'
+      CURRENT_RECORD_URL: https://growthguysvip10.ca/api/current-record.json
+      MERCHANT_CART_URL: https://growthguys.com/cart/
+      MERCHANT_CHECKOUT_URL: https://growthguys.com/checkout/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: No-network preflight
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'preflight'
+        env: {RUNNER_LIVE: 'false'}
+        run: node tools/independent-runner/scripts/independent-checkout-runner.mjs
+      - name: Accepted record readback (no merchant contact)
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'existing-record'
+        run: node tools/independent-runner/scripts/check-existing-record.mjs
+      - name: Complete isolated site-owned validator, acceptance, artifact and publication rehearsal
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'rehearsal'
+        env:
+          SITE_SOURCE_ROOT: .
+        run: |
+          node tools/independent-runner/scripts/controlled-pipeline-rehearsal.mjs
+      - name: Restore durable original state before any merchant observation
+        if: github.event_name == 'schedule' || inputs.mode == 'live'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/independent-runner/scripts/restore-runner-state.mjs
+      - name: Install independently hosted anonymous browser
+        if: github.event_name == 'schedule' || inputs.mode == 'live'
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Capture exact-code checkout safely with same-day guard
+        if: github.event_name == 'schedule' || inputs.mode == 'live'
+        env:
+          RUNNER_LIVE: 'true'
+        run: node tools/independent-runner/scripts/execute-checkout-with-recovery.mjs
+      - name: Prepare exact site-specific private handoff
+        id: handoff
+        if: github.event_name == 'schedule' || inputs.mode == 'live'
+        env:
+          CAPTURE_PACKAGE: ${{ env.RUNNER_OUTPUT }}/checkout-package.json
+          SITE_SOURCE_ROOT: .
+          HANDOFF_OUTPUT: private-handoff
+        run: |
+          if test -s "$CAPTURE_PACKAGE"; then
+            node tools/independent-runner/scripts/prepare-checkout-handoff.mjs
+          fi
+          node tools/independent-runner/scripts/stage-automated-acceptance.mjs
+      - name: Accept validated package without publishing
+        if: steps.handoff.outputs.candidate == 'true'
+        env:
+          EVIDENCE_PACKAGE: ${{ steps.handoff.outputs.evidence_package }}
+          VALIDATION_RECEIPT: ${{ steps.handoff.outputs.validation_receipt }}
+          PRIVATE_CAPTURE_ROOT: ${{ steps.handoff.outputs.private_capture_root }}
+          OWNER_REASON: Owner-authorized scheduled independent checkout verification; no order or payment.
+          OWNER_CONFIRMED: 'true'
+          ACCEPTANCE_RECEIPT: operations/accepted-checkout.json
+          ACCEPTANCE_RUN_ID: ${{ github.run_id }}
+          ACCEPTANCE_WORKFLOW_NAME: Automated checkout acceptance (nonpublishing)
+          ACCEPTANCE_ARTIFACT_NAME: automated-checkout-acceptance
+          ACCEPTANCE_SOURCE_REVISION: ${{ github.sha }}
+        run: node scripts/accept-checkout-evidence.mjs
+      - name: Retain the original accepted package and official receipt privately
+        if: steps.handoff.outputs.candidate == 'true' && success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: automated-checkout-acceptance
+          path: |
+            operations/accepted-checkout.json
+            operations/automated-checkout/
+            ${{ steps.handoff.outputs.evidence_directory }}/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Preserve evidence and failed-stage recovery receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: automated-checkout-private-vip10-${{ github.run_id }}
+          path: |
+            private-results/
+            private-handoff/
+          retention-days: 30
+          if-no-files-found: warn
+      - name: Preserve same-lane state even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: checkout-state-vip10-${{ github.run_id }}
+          path: private-state/vip10/
+          retention-days: 90
+          if-no-files-found: warn

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { validateCheckoutPackageV2 } from './validate-checkout-evidence-v2.mjs';
 
 const configs = { vip10: { code: 'VIP10', domain: 'growthguysvip10.ca' }, growth10: { code: 'GROWTH10', domain: 'growthguysgrowth10.ca' } };
 const fail = message => { throw new Error('checkout_evidence_invalid:' + message); };
@@ -21,6 +22,7 @@ export function validateCheckoutPackage(packagePath, profile) {
   const cfg = configs[profile]; expect(cfg, 'unknown_site_profile');
   const absolute = path.resolve(packagePath), dir = path.dirname(absolute);
   const p = JSON.parse(fs.readFileSync(absolute, 'utf8'));
+  if (p.schemaVersion === 2) return validateCheckoutPackageV2(absolute, profile);
   expect(p.schemaVersion === 1 && p.profile === profile && p.site === cfg.code && p.code === cfg.code, 'site_or_code_identity');
   expect(p.run_type === 'automated' && p.browser_route === 'Harry’s connected laptop / My Browser', 'automated_laptop_provenance_required');
   expect(p.status === 'successful_merchant_observation', 'successful_merchant_observation_required');

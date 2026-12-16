@@ -1,0 +1,100 @@
+name: Automated accepted checkout publication
+on:
+  workflow_run:
+    workflows: ['Automated checkout acceptance (nonpublishing)']
+    types: [completed]
+permissions:
+  actions: read
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SITE_PROFILE: vip10
+      SITE_CODE: VIP10
+      SITE_ORIGIN: https://growthguysvip10.ca
+      AUTOMATED_SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Retrieve and independently authenticate exact successful acceptance artifact
+        id: accepted
+        run: node tools/independent-runner/scripts/retrieve-automated-acceptance.mjs
+      - name: Revalidate exact retained evidence and acceptance before projection
+        id: projection
+        if: steps.accepted.outputs.candidate == 'true'
+        env:
+          EVIDENCE_PACKAGE: ${{ steps.accepted.outputs.evidence_package }}
+          PRIVATE_CAPTURE_ROOT: ${{ steps.accepted.outputs.private_capture_root }}
+          AUTOMATED_SOURCE_RECEIPT: operations/automated-source.json
+          OWNER_REASON: Publish the exact successful owner-authorized automated acceptance artifact.
+          AUTOMATED_CHECKOUT_SOURCE: 'true'
+          ACCEPTANCE_RECEIPT: operations/accepted-checkout.json
+        run: |
+          node scripts/verify-checkout-acceptance.mjs
+          node scripts/owner-checkout-publish.mjs
+          node scripts/validate-current-record-projection.mjs public
+          node scripts/validate-canonical-snapshot.mjs public
+      - name: Commit only validated public projections without rewriting history
+        if: steps.accepted.outputs.candidate == 'true' && steps.projection.outputs.reused != 'true'
+        env:
+          RECORD: ${{ steps.projection.outputs.record_reference }}
+        run: |
+          set -euo pipefail
+          test -n "$RECORD"
+          git config user.name 'Owner-Authorized Automated Publication'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/
+          git diff --cached --quiet && exit 1
+          git commit -m "Publish accepted VIP10 checkout $RECORD"
+          git push origin HEAD:main
+      - uses: actions/configure-pages@v5
+        if: steps.accepted.outputs.candidate == 'true'
+      - name: Build and validate privacy-safe deployment
+        if: steps.accepted.outputs.candidate == 'true'
+        run: |
+          node scripts/build-public-record-indexes.mjs
+          node scripts/sanitize-automated-checkout-tree.mjs public .pages-deploy
+          node scripts/validate-canonical-snapshot.mjs .pages-deploy
+          node scripts/validate-seo-snapshot.mjs .pages-deploy
+          node scripts/validate-current-record-projection.mjs .pages-deploy
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.accepted.outputs.candidate == 'true'
+        with: {path: ./.pages-deploy}
+      - uses: actions/deploy-pages@v4
+        if: steps.accepted.outputs.candidate == 'true'
+        id: deploy
+      - name: Independent uncached canonical, API, slash and evidence readback
+        if: steps.accepted.outputs.candidate == 'true'
+        env:
+          RUNNER_PROFILE: vip10
+          RUNNER_OUTPUT: artifacts/automated-publication
+        run: |
+          node scripts/confirm-live-publication.mjs
+          node tools/independent-runner/scripts/check-existing-record.mjs
+      - name: Retain execution and publication receipts (fixture or skipped states never claim publication)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: automated-publication-receipts-vip10-${{ github.run_id }}
+          path: |
+            operations/automated-source.json
+            artifacts/
+            deployment-readback-receipt.json
+            pages-deploy-receipt.json
+            automated-checkout-sanitizer-receipt.json
+          retention-days: 30
+          if-no-files-found: warn
