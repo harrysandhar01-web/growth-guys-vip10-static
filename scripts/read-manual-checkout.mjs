@@ -6,7 +6,7 @@ const requestPath = /^operations\/manual-checkout\/[A-Za-z0-9_-]+\/observation\.
 const imageName = /^[A-Za-z0-9_-]+\.(?:png|jpe?g|webp)$/i;
 const checkoutMinute = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})([+-]\d{2}:\d{2}|Z)$/;
 const money = /^\d{1,9}\.\d{2}$/;
-const vancouver = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', dateStyle: 'short' });
+const toronto = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', dateStyle: 'short' });
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 
 function readRegularFile(filename) {
@@ -44,7 +44,7 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
   const evidenceHash = hash(image);
   const eventKey = 'manual-' + hash(code + ':' + evidenceHash);
   const reused = previous.evidence_event_key === eventKey;
-  if (!reused && (observed <= new Date(previous.observed_at) || vancouver.format(observed) === vancouver.format(new Date(previous.observed_at)))) {
+  if (!reused && (observed <= new Date(previous.observed_at) || toronto.format(observed) === toronto.format(new Date(previous.observed_at)))) {
     throw new Error('manual_checkout_observation_must_advance_the_site_date');
   }
 
