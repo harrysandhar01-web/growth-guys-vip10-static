@@ -1,0 +1,95 @@
+{
+  "scope": "Safe VIP10 public/execution test evidence only; no credential values; original prior timestamps preserved",
+  "files": [
+    {
+      "file": "targeted-public-get.json",
+      "bytes": 4723,
+      "sha256": "63a0248912f095c8a3672f6d2c8616605be4883a5c38a9164bb3184d62b03c28"
+    },
+    {
+      "file": "protected-originals-receipt.json",
+      "bytes": 428,
+      "sha256": "ed5211bde360c4aa22872d5198e892287b46901ffa6684e2f6e6c75c74999d5a"
+    },
+    {
+      "file": "github-repository.json",
+      "bytes": 188,
+      "sha256": "fb110e1e3a048124aa0ed2f5060198879af96335bd3bdde814613fb1c151c41a"
+    },
+    {
+      "file": "github-49918428611.json",
+      "bytes": 3443,
+      "sha256": "cf383392b43ad18bcf001584afd85b0e9cc82cc736a9e43a0d74bb6c94c18504"
+    },
+    {
+      "file": "github-49918428450.json",
+      "bytes": 2562,
+      "sha256": "c34b1ab1136c16463c5d757e0db236748ba0cb582392a5b0c141d13b4ebf4c82"
+    },
+    {
+      "file": "github-49919320019.json",
+      "bytes": 3443,
+      "sha256": "6210881589697b15f52cc44b7989a73dacf78b3331e7d78a2ed7585fb3dc1c72"
+    },
+    {
+      "file": "github-49919320015.json",
+      "bytes": 2562,
+      "sha256": "5bd8921449eb1be4f571ccf0d5e057d6f077a347891b9f0eb250e0b9fddd5fcd"
+    },
+    {
+      "file": "p0-workflow-tests.log",
+      "bytes": 918,
+      "sha256": "66ced82e44f9d05162abcdfabe97722ace9493f22bb736cc54c9cd011bb0d3b8"
+    },
+    {
+      "file": "p0-workflow-tests-final.log",
+      "bytes": 1053,
+      "sha256": "39dbf4539fef653c68e8aec1daae7878f0080a104ba1d030453fa3f659c070f1"
+    },
+    {
+      "file": "p0-recovery-tests.log",
+      "bytes": 108,
+      "sha256": "ec088c96244da9d2ac944e3ca11cd3bde90e5e1d8546f87164e5922a13483542"
+    },
+    {
+      "file": "presentation-regression.log",
+      "bytes": 274,
+      "sha256": "20192feace0bac1fa7711c983601d8aabe18ec182d25b46992d12749b0ab6f61"
+    },
+    {
+      "file": "repaired-projection-validation.log",
+      "bytes": 465,
+      "sha256": "7156971734f62a6330817266ce9468e3c1cb89351000f0c9165bbf3eaa5f4713"
+    },
+    {
+      "file": "repaired-sanitizer.log",
+      "bytes": 3763,
+      "sha256": "6890bff6f27bfb3a1198164be26764fb905b3d2012084e242a8d44ff4395c5f9"
+    },
+    {
+      "file": "manual-preview-regression.log",
+      "bytes": 2215,
+      "sha256": "7c9845c66d779f3eebc9909a220a8e09c795d421f882d8070bda14c5a542573d"
+    },
+    {
+      "file": "vip10-final-exhaustive-live.json",
+      "bytes": 559199,
+      "sha256": "491b92bde1958c03c8fb3960fd800bede9c9a8a1849c9ca7594d0906040e4849"
+    },
+    {
+      "file": "growth-guys-vip10-static-https.json",
+      "bytes": 270,
+      "sha256": "f28320ea594d15f5e203054c7cee5fa600ce4804074b1500735c451549b749a3"
+    },
+    {
+      "file": "vip10-release-rehearsal-run.json",
+      "bytes": 418,
+      "sha256": "9b51c5f5f492ef2d9ccee80c40c9f41d24f69ce81212b60c77405fed7b0400c0"
+    },
+    {
+      "file": "vip10-source-recovery-noop-run.json",
+      "bytes": 412,
+      "sha256": "be00058c6acf3a78ddb5d972ad3f5f2e9cc508234a24401fc634e0d14e9695d9"
+    }
+  ]
+}

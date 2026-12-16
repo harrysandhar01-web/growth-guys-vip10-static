@@ -1,0 +1,11 @@
+test_critical_gates_are_not_suppressed (__main__.PublisherContracts.test_critical_gates_are_not_suppressed) ... ok
+test_exact_original_automatic_source_and_noop_guard_retained (__main__.PublisherContracts.test_exact_original_automatic_source_and_noop_guard_retained) ... ok
+test_execution_failure_and_success_do_not_claim_daily_acceptance (__main__.PublisherContracts.test_execution_failure_and_success_do_not_claim_daily_acceptance) ... ok
+test_owner_manual_and_static_deployment_are_main_gated (__main__.PublisherContracts.test_owner_manual_and_static_deployment_are_main_gated) ... ok
+test_private_diagnostics_survive_failure (__main__.PublisherContracts.test_private_diagnostics_survive_failure) ... ok
+test_write_permissions_are_job_scoped (__main__.PublisherContracts.test_write_permissions_are_job_scoped) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.308s
+
+OK

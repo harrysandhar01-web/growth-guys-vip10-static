@@ -1,0 +1,113 @@
+{
+  "scope": "Already-deployed read-only public audit; no merchant action, publication or cache purge",
+  "checks": [
+    {
+      "url": "https://growthguysvip10.ca/",
+      "status": 200,
+      "final_url": "https://growthguysvip10.ca/",
+      "content_type": "text/html; charset=utf-8",
+      "sha256": "da7616a1297b86475bebf6dd88543e60561ee057907d03c9c0083374a40343e5",
+      "bytes": 36358,
+      "checked_at": "2026-12-16T22:10:16.736465+00:00",
+      "verified_daily_occurrences": 0,
+      "canonical": [
+        "https://growthguysvip10.ca/"
+      ],
+      "content_bearing_html": true
+    },
+    {
+      "url": "https://growthguysvip10.ca/vip10/",
+      "status": 200,
+      "final_url": "https://growthguysvip10.ca/vip10/",
+      "content_type": "text/html; charset=utf-8",
+      "sha256": "f1da07254d0d40c5d1ed5bbafb1aedda4e96cc15589c075b6836156db0eb14ee",
+      "bytes": 22993,
+      "checked_at": "2026-12-16T22:10:19.241960+00:00",
+      "verified_daily_occurrences": 0,
+      "canonical": [
+        "https://growthguysvip10.ca/vip10/"
+      ],
+      "content_bearing_html": true
+    },
+    {
+      "url": "https://growthguysvip10.ca/about-the-desk/",
+      "status": 200,
+      "final_url": "https://growthguysvip10.ca/about-the-desk/",
+      "content_type": "text/html; charset=utf-8",
+      "sha256": "8aabc57bd141c482188447ab6697e1cc5a852dd8a42cce1948926ec1fe522ad5",
+      "bytes": 42155,
+      "checked_at": "2026-12-16T22:10:21.936016+00:00",
+      "verified_daily_occurrences": 2,
+      "canonical": [
+        "https://growthguysvip10.ca/about-the-desk/"
+      ],
+      "content_bearing_html": true
+    },
+    {
+      "url": "https://growthguysvip10.ca/llms.txt",
+      "status": 200,
+      "final_url": "https://growthguysvip10.ca/llms.txt",
+      "content_type": "text/plain; charset=utf-8",
+      "sha256": "9e9380580362dead1188fe458db1ba0de49610f3d301024706df30224cbbc38c",
+      "bytes": 446,
+      "checked_at": "2026-12-16T22:10:24.053389+00:00",
+      "verified_daily_occurrences": 0,
+      "public_text": "# VIP10 AI-readable site summary\n\n## Latest cart observation\nA retained December 10, 2026 cart observation shows VIP10 applying CAD 15.00 off a CAD 150.00 KPV 10 mg cart, with an estimated CAD 121.50 total before payment. Read: https://growthguysvip10.ca/owner-records/vip10-cart-ed5fccf3595639e57035b02b/. This cart observation is newer than the December 9 checkout record; it does not replace that genuine checkout record or change its status.\n"
+    },
+    {
+      "url": "https://growthguysvip10.ca/api/current-record/",
+      "status": 200,
+      "final_url": "https://growthguysvip10.ca/api/current-record/",
+      "content_type": "text/html; charset=utf-8",
+      "sha256": "daec84390309f0d4811d0e629364956d4b5a1dc20077d22ca1a6ca3d3d38746c",
+      "bytes": 1203,
+      "checked_at": "2026-12-16T22:10:25.639552+00:00",
+      "verified_daily_occurrences": 0,
+      "record_reference": "vip10-checkout-20261216052600-49727167244",
+      "observed_at": "2026-12-16T05:26:00.000Z"
+    },
+    {
+      "url": "https://growthguysvip10.ca/api/variants/",
+      "status": 200,
+      "final_url": "https://growthguysvip10.ca/api/variants/",
+      "content_type": "text/html; charset=utf-8",
+      "sha256": "190b9b4921925a28d733656ea099e13790f4dea1089d3c6757c41f3c60dbe3d9",
+      "bytes": 1793,
+      "checked_at": "2026-12-16T22:10:28.171857+00:00",
+      "verified_daily_occurrences": 0,
+      "record_reference": "vip10-checkout-20261216052600-49727167244",
+      "observed_at": "2026-12-16T05:26:00.000Z"
+    },
+    {
+      "url": "https://growthguysvip10.ca/owner-publication-state.json",
+      "status": 200,
+      "final_url": "https://growthguysvip10.ca/owner-publication-state.json",
+      "content_type": "application/json; charset=utf-8",
+      "sha256": "309ccf300203f573f6e640a4aae915311f252bb97745d1e176b54b5b73f7ce86",
+      "bytes": 404,
+      "checked_at": "2026-12-16T22:10:29.755831+00:00",
+      "verified_daily_occurrences": 0,
+      "operational_keys": [
+        "latest",
+        "profile",
+        "code",
+        "observedAt",
+        "submittedAt",
+        "mode",
+        "previousReference",
+        "evidenceEventKey",
+        "publicationPhase"
+      ]
+    },
+    {
+      "url": "https://growthguysvip10.ca/evidence/vip10-checkout-20261216052600-49727167244/checkout.jpg",
+      "status": 200,
+      "final_url": "https://growthguysvip10.ca/evidence/vip10-checkout-20261216052600-49727167244/checkout.jpg",
+      "content_type": "image/jpeg",
+      "sha256": "4f81b9254f2702dc4e0f5f3dedf59855e85a110a289dd147326e53bf0a10ee78",
+      "bytes": 357964,
+      "checked_at": "2026-12-16T22:10:36.334369+00:00",
+      "verified_daily_occurrences": 0
+    }
+  ]
+}

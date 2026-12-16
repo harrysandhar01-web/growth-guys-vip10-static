@@ -1,0 +1,2627 @@
+{
+  "scope": "Exact locally tested sanitized VIP10 Pages output; not deployed",
+  "source_commit": "de5a24ae542adc1c0d23226442b5599383dc5ec9",
+  "accepted_record": "vip10-checkout-20261216052600-49727167244",
+  "files": [
+    {
+      "path": ".nojekyll",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "CNAME",
+      "bytes": 19,
+      "sha256": "e685f4891ffcdb13bedf2be17fb3d2d7553712c216642f771ccdbe8b64f4f97e"
+    },
+    {
+      "path": "_next/static/chunks/1134-d9ea8a1f974ba663.js",
+      "bytes": 9660,
+      "sha256": "836816c8844f2f6c5ca2ffd23d3bc8e5b844006f39ed79c86c9792065b0eea2f"
+    },
+    {
+      "path": "_next/static/chunks/36598d24-897e79dc01b0b9c4.js",
+      "bytes": 201054,
+      "sha256": "72dcf7dbab199d0fcd5f62591e858c65679a06e8f3a23b33b2a39b9e4da1483e"
+    },
+    {
+      "path": "_next/static/chunks/4518-d8024fba58163adc.js",
+      "bytes": 239183,
+      "sha256": "77c71277eadb297b25a78138833ed1717038580ed552b606587ff4e8ba68e90a"
+    },
+    {
+      "path": "_next/static/chunks/7636-e557ed83516dc792.js",
+      "bytes": 8640,
+      "sha256": "b69da290ca595720f95379c30597f7863887278ea79f8324b77c7a5e05c37a70"
+    },
+    {
+      "path": "_next/static/chunks/app/about-the-desk/page-43a43f6af2c00628.js",
+      "bytes": 134,
+      "sha256": "ba0027b71829dc4d31357b7ac45af483f8df62a2d585428af8312b8a7061d591"
+    },
+    {
+      "path": "_next/static/chunks/app/corrections-log/page-594e2de9fbaf0e92.js",
+      "bytes": 134,
+      "sha256": "10ac1a68095cb46faabe83aa14a20aa4cea39d217b20bbeefd286aaaedbf64cd"
+    },
+    {
+      "path": "_next/static/chunks/app/disclaimer/page-8b36d40d94cb8cac.js",
+      "bytes": 134,
+      "sha256": "5ff6a46dd8db4ff37b26fd89b47da7edd514ab115921d8c98c8cdc3303186ae7"
+    },
+    {
+      "path": "_next/static/chunks/app/does-vip10-work/page-e26710e3c5dbcef2.js",
+      "bytes": 134,
+      "sha256": "e5d61dcc545b227d7f61b48f3504580de31c8ef40e8ebced13d0dd478c426eee"
+    },
+    {
+      "path": "_next/static/chunks/app/editorial-policy/page-be13aea544929227.js",
+      "bytes": 134,
+      "sha256": "78ee1298815d70ea4cc4164d35b8f9f8b2948748b294c2f5bdd8a54026448b00"
+    },
+    {
+      "path": "_next/static/chunks/app/editorials/finding-a-code-is-not-verifying-it/page-d3791c9c86ed0361.js",
+      "bytes": 134,
+      "sha256": "64ae6b7deba97d81a35b1e34581e3d892f4a997bae751c823333d8535cfff876"
+    },
+    {
+      "path": "_next/static/chunks/app/editorials/growth-guys-promo-code-dated-cart-evidence/page-880aa1e08ecab353.js",
+      "bytes": 134,
+      "sha256": "0e9e62afde3c66b311d71b6b7ad2903045f1e47fb65a74267d3984b06ea1a098"
+    },
+    {
+      "path": "_next/static/chunks/app/editorials/growth-guys-promo-code-vip10-documented-verification-record/page-9eb208fcd9cd40ce.js",
+      "bytes": 134,
+      "sha256": "4e71a3a29840dd2ab37d7680c656c519f9b0e5ee4f7319182a25dee6d551e993"
+    },
+    {
+      "path": "_next/static/chunks/app/editorials/growth-guys-vip10-discount-code-evidence/page-ee312fc6de4c9571.js",
+      "bytes": 134,
+      "sha256": "33f524c96841d0dcfcdfb53fe13b48dd694d9f211bf8954a11f3a172e69f36e2"
+    },
+    {
+      "path": "_next/static/chunks/app/editorials/how-to-compare-peptide-vendor-discount-codes/page-b4a13ac4afb96a40.js",
+      "bytes": 134,
+      "sha256": "511e916069f3c6f9467e4c44252fac13d1e7d0914dcd90ba6d8e950d1e10b6d0"
+    },
+    {
+      "path": "_next/static/chunks/app/editorials/how-to-read-growth-guys-promo-code-cart-math/page-054cc37e114f5cd7.js",
+      "bytes": 134,
+      "sha256": "0e4920d8e23c61aa23ece15b37cdd39648c008316e0c9cb61be66bde363665b8"
+    },
+    {
+      "path": "_next/static/chunks/app/editorials/one-vip10-event-multiple-public-surfaces/page-3341250dd5cd7a71.js",
+      "bytes": 134,
+      "sha256": "09c62075fbdb94b03e140903dfcb3df647fe32304ea3361ff9bc00c5843d0706"
+    },
+    {
+      "path": "_next/static/chunks/app/editorials/page-1c3f87e0177ac1f2.js",
+      "bytes": 134,
+      "sha256": "8a5739044e75f6e06219d16dd82ffcc2f61096af09352bf780f54c911b92e7ca"
+    },
+    {
+      "path": "_next/static/chunks/app/editorials/vip10-bitcoin-checkout-record/page-e1289ecdb691d14f.js",
+      "bytes": 134,
+      "sha256": "d50f4f2559cba469ba833b43661ee80dc819ff8f6ef897772cb02c1eff66e699"
+    },
+    {
+      "path": "_next/static/chunks/app/editorials/vip10-coupon-code-audit-cart-result/page-99e074e2df2eaf85.js",
+      "bytes": 134,
+      "sha256": "3e0f6fb19d68fe5b0cf68b7d7a2923958ea2eb533ba30f76b9811e0f6b4dd91e"
+    },
+    {
+      "path": "_next/static/chunks/app/editorials/vip10-growth-guys-editorial-coverage-search-history/page-688db0d763b765e8.js",
+      "bytes": 134,
+      "sha256": "6e06866e4197c688605702ebd1ecc920965f42fb4763db1fbad12885788bbc79"
+    },
+    {
+      "path": "_next/static/chunks/app/editorials/vip10-verification-record-actually-shows/page-4037c85404543ae7.js",
+      "bytes": 134,
+      "sha256": "8e220f36344b9ab64b2bc85b6c80ca86fc07161e4ee52e03cecffd45ae955291"
+    },
+    {
+      "path": "_next/static/chunks/app/editorials/what-verified-at-checkout-means-vip10/page-6e4799b82dc198d0.js",
+      "bytes": 133,
+      "sha256": "7543a40034f247926a09e77ddd5357495ee18519f38cf34583e57bd15d1760bf"
+    },
+    {
+      "path": "_next/static/chunks/app/editorials/what-vip10-verification-establishes/page-203081c210c8147e.js",
+      "bytes": 134,
+      "sha256": "9b99582196194b304bf9250e3124314e0edfbb1a7f5411b91a8184e6ea96e813"
+    },
+    {
+      "path": "_next/static/chunks/app/editorials/why-coupon-listings-need-evidence/page-6efd9332f532198e.js",
+      "bytes": 134,
+      "sha256": "7749337fb04baf07c74499db68b23e2e77012790f9641c9df388a85dbc11120a"
+    },
+    {
+      "path": "_next/static/chunks/app/evidence-standards/page-ce2ce5d0d17f250c.js",
+      "bytes": 134,
+      "sha256": "2eb78c4b259bf741851134151a684ebd99139a40875c136d233a827a108b93a3"
+    },
+    {
+      "path": "_next/static/chunks/app/evidence-system-status/page-aecdce8c54d01427.js",
+      "bytes": 216,
+      "sha256": "d3cf4b8baa746f68a528b2d25b748b416942d95e14090d863e93c593614cb8ba"
+    },
+    {
+      "path": "_next/static/chunks/app/faq/page-c4622b991803d142.js",
+      "bytes": 134,
+      "sha256": "a3b24deee3b2602eb9489cdba1605ee852d2ccce78c2734367a5f8594a48cad4"
+    },
+    {
+      "path": "_next/static/chunks/app/global-error-3a6ec386ba41748e.js",
+      "bytes": 1100,
+      "sha256": "898d52c101ce04d065b7c66fed350994e1c67e3f5ff32e9a417c39cc68e4e0f9"
+    },
+    {
+      "path": "_next/static/chunks/app/growth-guys/canada-checkout-limitations/page-49700181e7ed4b49.js",
+      "bytes": 134,
+      "sha256": "c871f0b1ca34bec7a2e570b84ec845a4f1f24596eea88f1cf1bf79eef24d08ca"
+    },
+    {
+      "path": "_next/static/chunks/app/growth-guys/cart-guide/page-7af6e32d4bc1af1e.js",
+      "bytes": 134,
+      "sha256": "3e1085db493dac0a5683b9d40c1b607223da78fc8cdf87b1a9d1cd0cf766f3ad"
+    },
+    {
+      "path": "_next/static/chunks/app/growth-guys/checkout-change-record/page-c20f63e8207278a0.js",
+      "bytes": 134,
+      "sha256": "c49c46710d13f73927b69bedfc9b5c0e192f174556618edb3212b8cae57d59b6"
+    },
+    {
+      "path": "_next/static/chunks/app/growth-guys/code-compatibility-checklist/page-1907cf7e3de9bd5a.js",
+      "bytes": 134,
+      "sha256": "9d3923fcf92148bc443abc916f4788dcf543dc2dfb322d01a9e7875c21e67f99"
+    },
+    {
+      "path": "_next/static/chunks/app/growth-guys/code-status-maintenance/page-eb9420ad718dace0.js",
+      "bytes": 134,
+      "sha256": "7f6ac103931c23ab73dd9e52b92d79ba073053f281db70c415578d3ac3f2135c"
+    },
+    {
+      "path": "_next/static/chunks/app/growth-guys/discount-code-terms-reading/page-81be7b4f4a2a47f8.js",
+      "bytes": 134,
+      "sha256": "72fb3165a36d45fa906a9c604d0d1f3560511367d5100dd84934a91925e50e64"
+    },
+    {
+      "path": "_next/static/chunks/app/growth-guys/order-total-explanation/page-937f69227e781232.js",
+      "bytes": 134,
+      "sha256": "658f3114c80ba8affa287867f007b38f00341b8e6e908a27ae2f596366be8e2e"
+    },
+    {
+      "path": "_next/static/chunks/app/growth-guys/page-e5d7dd07489f4bad.js",
+      "bytes": 134,
+      "sha256": "73353c1bb61d806bfcb2851503ac8ea1c23b5d58667996e32bf6b1aaece0d1a6"
+    },
+    {
+      "path": "_next/static/chunks/app/growth-guys/product-availability-claims/page-70fda4ffefbef1fd.js",
+      "bytes": 134,
+      "sha256": "6824ab057775ce0758b6856ef68228c10e50ce78e29bdad1679403969a8263a5"
+    },
+    {
+      "path": "_next/static/chunks/app/growth-guys/public-cart-logs/page-82c802150ccc4c5f.js",
+      "bytes": 134,
+      "sha256": "e9466ae8419988c017706a76872b789acb49f0cfb550b0cb02388a6be2c85279"
+    },
+    {
+      "path": "_next/static/chunks/app/growth-guys/reddit-codes/page-0b9b2cc1b14a6eef.js",
+      "bytes": 134,
+      "sha256": "ab36618b287a84edc74b3cca498ceee9e32cc273d12c9c2e5984ce5803dd543e"
+    },
+    {
+      "path": "_next/static/chunks/app/growth-guys/vip10-cart-proof/page-88d87d6f647e6d2d.js",
+      "bytes": 134,
+      "sha256": "582eafeb68f2021b9bcdd269923fc222e6301d171f60f9440ceff939b1dd774e"
+    },
+    {
+      "path": "_next/static/chunks/app/growth-guys-10-percent-off-code/page-4563cdac3e738ceb.js",
+      "bytes": 134,
+      "sha256": "314478faaf65dc960e0b53e2976c3bfb2062ec7a8552654bc0978effa358f713"
+    },
+    {
+      "path": "_next/static/chunks/app/growth-guys-discount-code/page-cb420742b524b3f5.js",
+      "bytes": 134,
+      "sha256": "244cec0f8eb4e203ca1f905700064830038386683fb882fa8ba714503eee0627"
+    },
+    {
+      "path": "_next/static/chunks/app/growth-guys-promo-code-guide/page-f0a505b7b5af4c89.js",
+      "bytes": 134,
+      "sha256": "1301b5ec6e7a063dd5080ba75131527111c7d1739d28de6a4668c67778bb8caf"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/%5Bslug%5D/page-fd1c9c49840cf63c.js",
+      "bytes": 134,
+      "sha256": "625a2d74f14e82152a88f2ef30858224db6a56702125d9ca085da31b8405c524"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/abstracts-versus-full-text/page-683ff35deb620053.js",
+      "bytes": 134,
+      "sha256": "1846b68d0619879a557425e03af6ec8288a15fe054e416b4773c96d1a0ddc368"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/cart-code-basics/page-6ba93a7b5ebb09da.js",
+      "bytes": 134,
+      "sha256": "ef7ee5fee5ecdfec88e8f914f24e5610482afa45a3b5ea061cf7f186fc808b78"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/cart-error-interpretation/page-abd47d52b46f23a3.js",
+      "bytes": 134,
+      "sha256": "e32504de2a2798308fa403e18c56235c6bbd3ee971cf5bdd9c0c1f2ea033c5dc"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/checkout-evidence-checklist/page-de5bfc90c39de420.js",
+      "bytes": 134,
+      "sha256": "75bae8d46f41bb4f6685f0913fa7e0e5833f5e80f962f327ad65839ad80f4134"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/clinical-trial-literacy/page-0f52a04495b4b578.js",
+      "bytes": 134,
+      "sha256": "1c9fc517e9c38585a49ecac8182e6ff55dfa49ec70a96fa721c33350accd17d1"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/code-restrictions/page-a4c69d6328638079.js",
+      "bytes": 134,
+      "sha256": "41079152f44e510c0ff4d4a6ae56f0059d4b8e0d6dcf051cabdd5ac5ecd1f2fe"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/coupon-page-quality/page-0e915c3c5fab7b09.js",
+      "bytes": 134,
+      "sha256": "ff92d7a6bdc8a08899fbc6dfaf3f6daa31f8d2ac52a4aec294909751d79b126e"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/discounts-and-tax-context/page-0dc652f1cd8ed75d.js",
+      "bytes": 133,
+      "sha256": "829dca09435238b02bd05218cf681103083350702ea734880c8bd7cf464dd53c"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/evidence-hierarchy/page-47b1c6e792328c9b.js",
+      "bytes": 134,
+      "sha256": "aba7f0bc2cfcef7b41ebd0cc0366343b1741a2b0637f45b600c3008211876768"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/evidence-updates/page-e4c6e954e3f4843c.js",
+      "bytes": 134,
+      "sha256": "07d2d1c8c8b6ecbcf7a78ffaec89cfdc6209768de72dfc0d1e13ca31181a77e3"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/funding-and-conflicts/page-55b532cfa7822343.js",
+      "bytes": 133,
+      "sha256": "f242c473e61b8109a85ee943796f1035e04697bf376561082d50bfeda104ea38"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/outcomes-and-endpoints/page-5f1fbc6fbbb9dfe6.js",
+      "bytes": 134,
+      "sha256": "96c0c667e794ef4f05d9b859d1d281b4203263fb78ef514f489003c663ecec63"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/page-ef102fc9526bfa07.js",
+      "bytes": 134,
+      "sha256": "a3b0d9151d037f366cfe4814c9e1db68dff24faa444860cba4752db94ad86774"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/payment-gateway-context/page-fe7186fd4bc2e254.js",
+      "bytes": 134,
+      "sha256": "9b4e1178f01b8920bd61ef1e70ea517e18723cba7c468a67d8c4498b5a5bb217"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/peer-review-context/page-f7e83815a0975a6c.js",
+      "bytes": 134,
+      "sha256": "ed677d22ebf94eef7356b4a99e83ee4db490b7eb0a660bcd49ed6dd25aaac0be"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/preclinical-studies/page-6ad2ddb4879b6bbf.js",
+      "bytes": 134,
+      "sha256": "341f61951f08bfd5e3f881eadde6c6702538329b6877735d4866f91da08b0fef"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/preprints-and-peer-review/page-ec13649bed8cae61.js",
+      "bytes": 132,
+      "sha256": "69ac2431de4b722372a8b912792af747fe5b6bfd966f30b15d12aa8247cffe1b"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/pubmed-search-strategy/page-05eb5f15cd7cd4a3.js",
+      "bytes": 134,
+      "sha256": "75492dbb7eba4d77e43e32a17cf44e16ac101eca207841f2b63f1920ae02970d"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/reading-cart-totals/page-a1b358456a43484f.js",
+      "bytes": 134,
+      "sha256": "f9de5315329881db11d3e426e971c654792ecf8fa1ff43e7190101a397aa951c"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/reading-lab-reports/page-e009f1437a38fccc.js",
+      "bytes": 134,
+      "sha256": "9cd52ad99b957a011a2551f976cb8db67a40d670536ab8d5912bb9e6e814350d"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/regulatory-terminology/page-e4c9eee7ee4653f2.js",
+      "bytes": 134,
+      "sha256": "c2751ad4346895eab5dda754bf5f9d4651bcf3ab045123d3aae63ba29f8a87bd"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/research-databases/page-988a9123e4fbfe46.js",
+      "bytes": 134,
+      "sha256": "eb6302b917c1bfbca5b5e88247d537655c65348737a744df4298e119a1ad2bc0"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/research-ethics/page-e52651c50345ae18.js",
+      "bytes": 134,
+      "sha256": "c02c0a544c54493923160e9481fe56ee411d5fa0f10466bac762df4be2c13c42"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/research-sourcing/page-c11e9f05ee7e0dcd.js",
+      "bytes": 134,
+      "sha256": "b9acd3c2cf0b4c8c06acee2a7a4bc1bf7ad4595606fb3da088ab543baef49d6b"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/shipping-estimate-context/page-2cb8a7f3edd2b6bf.js",
+      "bytes": 133,
+      "sha256": "456de4684eb294e52d67e6595d805d9986976d2449f0173e3b490e9b8ac069d0"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/statistical-uncertainty/page-de56b2f27747adca.js",
+      "bytes": 134,
+      "sha256": "1b982f42aa6be865b4baef732c4b4cf062e4b1159ee33ff0b0212d36ee6e447a"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/study-design-basics/page-ba30f6bb0ff49248.js",
+      "bytes": 133,
+      "sha256": "9ebe471fb3f6fe6dee2d1d5f640707e7b33aa4ae660c7d20635e792013f120f2"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/systematic-review-reading/page-509c84a644fc65d3.js",
+      "bytes": 134,
+      "sha256": "69ee8677b42805aa1a2df08448ede47ada39f7d30adaa8e6c5ed45af0195af13"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/trial-registry-reading/page-8b60374793c66218.js",
+      "bytes": 134,
+      "sha256": "64dfe27cdb84337b0f89255e34754aa0f2db324a182db86cca0b209dc085e817"
+    },
+    {
+      "path": "_next/static/chunks/app/guides/verification-status-categories/page-743838ccc870f4b4.js",
+      "bytes": 134,
+      "sha256": "a26f76176ab1da1a37580f747c4e274a67e587a05704191e1cd21af663fa252f"
+    },
+    {
+      "path": "_next/static/chunks/app/how-we-verify/page-9c5030feb16ef223.js",
+      "bytes": 133,
+      "sha256": "23391131b2d232e54703c848f940f9e96beaf85813049c62213f0fec60607d09"
+    },
+    {
+      "path": "_next/static/chunks/app/layout-33e8f331ae827da6.js",
+      "bytes": 1183607,
+      "sha256": "5e144e4b8bd11530cb27c4be457225a6c8e01c8b0371510f72a96dcac4137ead"
+    },
+    {
+      "path": "_next/static/chunks/app/library/page-aecdce8c54d01427.js",
+      "bytes": 216,
+      "sha256": "d3cf4b8baa746f68a528b2d25b748b416942d95e14090d863e93c593614cb8ba"
+    },
+    {
+      "path": "_next/static/chunks/app/page-f6c5f8edc35f27a6.js",
+      "bytes": 6400,
+      "sha256": "d3e5f4730f1193cea808219939965af73d4feff899b86e48c2ea66df70e47be6"
+    },
+    {
+      "path": "_next/static/chunks/app/promotions/page-aecdce8c54d01427.js",
+      "bytes": 216,
+      "sha256": "d3cf4b8baa746f68a528b2d25b748b416942d95e14090d863e93c593614cb8ba"
+    },
+    {
+      "path": "_next/static/chunks/app/research/bpc-157-evidence-context/page-b5eac9f1e6d593d4.js",
+      "bytes": 134,
+      "sha256": "8a07988e46b6b3ddb86afeac916c85fc9e7855f201f83ec1d2d833469067ebf9"
+    },
+    {
+      "path": "_next/static/chunks/app/research/cjc-1295-context/page-40cd70d4065b16c2.js",
+      "bytes": 134,
+      "sha256": "be549ce7aa1613389be7d01b3667f1aeac30393eae3d12cc5493cd7b6c59ab37"
+    },
+    {
+      "path": "_next/static/chunks/app/research/ghk-cu-evidence-context/page-bf5dd6ed62c477fc.js",
+      "bytes": 134,
+      "sha256": "0478345af8646080dc936621419938b1d3ace0a77596018cc0f323cb0a4e7927"
+    },
+    {
+      "path": "_next/static/chunks/app/research/human-and-animal-research/page-8b077b8c5d795621.js",
+      "bytes": 134,
+      "sha256": "b8299b5756708ddcdabf023b82777ae795044c211b6be4e17edc5ad2e2e26d7c"
+    },
+    {
+      "path": "_next/static/chunks/app/research/ipamorelin-context/page-731d00ca5dec7abd.js",
+      "bytes": 134,
+      "sha256": "b673abdd115e27bac346e4109fb99519d6de1544115690c1407fb4c227450178"
+    },
+    {
+      "path": "_next/static/chunks/app/research/kpv-evidence-context/page-2e2c998a1925627b.js",
+      "bytes": 133,
+      "sha256": "1e58cc58bad095e1153b05cb430cbbd3d51c15d2c4fda8e2ef80aaffd14508bd"
+    },
+    {
+      "path": "_next/static/chunks/app/research/laboratory-reports-and-study-results/page-527b7dc1a7e74612.js",
+      "bytes": 133,
+      "sha256": "f62c49fac43befb85b78e94adc0f244cddaf917926aca305fa9500011eb20555"
+    },
+    {
+      "path": "_next/static/chunks/app/research/observational-studies-and-trials/page-9cff17dd8062d189.js",
+      "bytes": 133,
+      "sha256": "8f2a806dd5e8db4ae73e71b221ff9d8a3ff34ca3ea1dd52bcfbd4e8d6d730cf8"
+    },
+    {
+      "path": "_next/static/chunks/app/research/page-c1eefd46ec0a9662.js",
+      "bytes": 134,
+      "sha256": "68ceb97169831c14ae3b59fc7590f05caaf8eec28544441d05eb36b2afe8ebb4"
+    },
+    {
+      "path": "_next/static/chunks/app/research/retatrutide-trial-context/page-083f00238ce85358.js",
+      "bytes": 134,
+      "sha256": "a6779b25300ca7bf395dfb5c0b579c71d2b7ae7376d8c56900610997b62d4059"
+    },
+    {
+      "path": "_next/static/chunks/app/research/reviews-and-randomized-trials/page-bb78089fa61f3c98.js",
+      "bytes": 134,
+      "sha256": "941ff313928586e1179a6e6bca98dc5f54007642c9368d1758e2ee3480c03d6c"
+    },
+    {
+      "path": "_next/static/chunks/app/research/selank-semax-evidence-context/page-0a61f75ade5dc470.js",
+      "bytes": 134,
+      "sha256": "a9e0b29dec2aef8733d1c3b34ccbb7f8908a416d5b1c9ac6748d2925f5193cce"
+    },
+    {
+      "path": "_next/static/chunks/app/research/semaglutide-and-tirzepatide-study-designs/page-e41c8adfff43dc35.js",
+      "bytes": 134,
+      "sha256": "79bf3c502309f2030ab638fb52e423b18f51b47e04988348e7f954abd86beccc"
+    },
+    {
+      "path": "_next/static/chunks/app/research/semaglutide-evidence-context/page-9379041fc1ff17a1.js",
+      "bytes": 134,
+      "sha256": "0219d3459ec8c5e058da7388c364caa7bda3e8e370580a02d26564aaa30a46af"
+    },
+    {
+      "path": "_next/static/chunks/app/research/sermorelin-regulatory-context/page-2717a5ecabc1deba.js",
+      "bytes": 134,
+      "sha256": "547ae6cccb3cf71d4f189ccf7d565b9b5b139f0087936d5a2ce035fc95623202"
+    },
+    {
+      "path": "_next/static/chunks/app/research/tesamorelin-context/page-8f3a3eae4a4a703a.js",
+      "bytes": 133,
+      "sha256": "50799dd2a2ea8e5af5f2750943af835172a7ee8fb689bab209f9258705872aa7"
+    },
+    {
+      "path": "_next/static/chunks/app/research/thymosin-beta-4-context/page-fde0777e4050c82f.js",
+      "bytes": 134,
+      "sha256": "f752f69edd6eaf45e2be2f0c1855691dfa23fd1e647a9571cb90a90d0a4c1771"
+    },
+    {
+      "path": "_next/static/chunks/app/research/tirzepatide-evidence-context/page-f1d713cf2a3758da.js",
+      "bytes": 134,
+      "sha256": "ccdbf63918f9c875a8da5b7d288c0a6b6f08b98ebcc2c1f87fa8cebcb10c0f62"
+    },
+    {
+      "path": "_next/static/chunks/app/research-policy/page-96d2d78f4c6313f4.js",
+      "bytes": 134,
+      "sha256": "fbab8768c8a611188cb540322fc72381274124e7a401d5cff4a2cbdbc98b4285"
+    },
+    {
+      "path": "_next/static/chunks/app/resources/%5Bslug%5D/page-83661d7578243135.js",
+      "bytes": 134,
+      "sha256": "8b0002a059ecadede286b50079d4d7644c7b787d2c377ae43bee211e33e4644b"
+    },
+    {
+      "path": "_next/static/chunks/app/resources/change-log-method/page-327b80f7b96afc05.js",
+      "bytes": 134,
+      "sha256": "0afc13a4c8cfce0e32df9bd83269e971621cae0224526983b14ba6bc4eb62fe9"
+    },
+    {
+      "path": "_next/static/chunks/app/resources/checking-citations/page-d1a2110431e92c93.js",
+      "bytes": 133,
+      "sha256": "d82c296d744441ea267cf08ec4f8acbaecc2e7a91ad0b92799a0b5f840b673de"
+    },
+    {
+      "path": "_next/static/chunks/app/resources/clinicaltrials-guide/page-8a70d7bf0474a322.js",
+      "bytes": 134,
+      "sha256": "2f312f342aa69cd88a920d9f45161ea86b4a2441596c72d082a5ed83b17cd1dd"
+    },
+    {
+      "path": "_next/static/chunks/app/resources/current-record-archive-transcript/page-324c0531018423e8.js",
+      "bytes": 134,
+      "sha256": "7b9ba6f9d3924114570d052462f37746ecd6a752264c514eb4716c0c528cf4da"
+    },
+    {
+      "path": "_next/static/chunks/app/resources/editorial-questions/page-7c58453075363512.js",
+      "bytes": 134,
+      "sha256": "0075577949365b10f64baa917f9ff2c32bbfbc7cb7e82b26e0da80216a8bf729"
+    },
+    {
+      "path": "_next/static/chunks/app/resources/evidence-glossary/page-d1179c7300d94f91.js",
+      "bytes": 134,
+      "sha256": "b0275e5265c5ddfe99f69189a6a963cd2603e9af77393231c2dc6018c831a46d"
+    },
+    {
+      "path": "_next/static/chunks/app/resources/fda-databases/page-d564de994f2c34b0.js",
+      "bytes": 134,
+      "sha256": "958ddb51a83f44659ec7558006192472d9be876753e557b85aa84da477c007ae"
+    },
+    {
+      "path": "_next/static/chunks/app/resources/health-canada-databases/page-9d74cc7458c8c5da.js",
+      "bytes": 134,
+      "sha256": "a790eaa491afc7987e81be01d7706f897d548f5e5a8db75ac2b3b6db65acd11d"
+    },
+    {
+      "path": "_next/static/chunks/app/resources/label-quantity-calculator/page-b330e8e17cb11143.js",
+      "bytes": 134,
+      "sha256": "7bc8de763c0fcd538677afc3f6c40f8afe4ae47bdfefebd966bf7a1781b30360"
+    },
+    {
+      "path": "_next/static/chunks/app/resources/page-f545b933bdcefb6d.js",
+      "bytes": 134,
+      "sha256": "3a0f56a2de44436a828e8e27a2ef29630a5d1b21418afb1affe6c9fb07b69b04"
+    },
+    {
+      "path": "_next/static/chunks/app/resources/promo-discount-coupon-code-transcript/page-37e00b9d47cf010a.js",
+      "bytes": 134,
+      "sha256": "6cd03090f9cbd04ce0150e72d8b444ea88d95591cc6804ef8d908553fbbbec44"
+    },
+    {
+      "path": "_next/static/chunks/app/resources/pubmed-guide/page-dea0aa3e65a381a1.js",
+      "bytes": 134,
+      "sha256": "5bcbec539d5bd12886046d29c1c7f56c1bd566dc389c4ca64daf9f6f41ed4581"
+    },
+    {
+      "path": "_next/static/chunks/app/resources/reading-recalls/page-46accc05ffc85d17.js",
+      "bytes": 134,
+      "sha256": "fc75fb402c7fefa0c806c739e5c3f2acbcab214ee4689df7d332956879e1cc1a"
+    },
+    {
+      "path": "_next/static/chunks/app/resources/storage-and-handling/page-86ebbe8cf7d46443.js",
+      "bytes": 134,
+      "sha256": "f9d2495a9f2df9aa365bddd63ed165e77964d5d50e0a01f44b539e898e14098e"
+    },
+    {
+      "path": "_next/static/chunks/app/resources/verification-glossary/page-ef8e28b4a31850e2.js",
+      "bytes": 134,
+      "sha256": "0b4921ef14ff5dc2d3af60fe5c9c5268d6ec518636fd8c0ef04091477fe23de5"
+    },
+    {
+      "path": "_next/static/chunks/app/resources/vip10-cart-record-verification-transcript/page-5a190993753edd25.js",
+      "bytes": 134,
+      "sha256": "71bc4705bf90bdf747551a094c79266751784fa69e9c8d36ca8bab915783e92e"
+    },
+    {
+      "path": "_next/static/chunks/app/resources/what-is-vip10-promo-code-transcript/page-90612fccd9abcd6c.js",
+      "bytes": 134,
+      "sha256": "58a5e4ac430d62b32508f8ed64654a1011418eb80ff69747e5d8cb1ec259855d"
+    },
+    {
+      "path": "_next/static/chunks/app/verification-archive/page-91540a8a81318d5f.js",
+      "bytes": 134,
+      "sha256": "bf16647400424ac0e54884280d524a45e045b0fab1d19fc3b8efabf63ff31208"
+    },
+    {
+      "path": "_next/static/chunks/app/verification-ledger/page-aecdce8c54d01427.js",
+      "bytes": 216,
+      "sha256": "d3cf4b8baa746f68a528b2d25b748b416942d95e14090d863e93c593614cb8ba"
+    },
+    {
+      "path": "_next/static/chunks/app/verification-protocol/page-aecdce8c54d01427.js",
+      "bytes": 216,
+      "sha256": "d3cf4b8baa746f68a528b2d25b748b416942d95e14090d863e93c593614cb8ba"
+    },
+    {
+      "path": "_next/static/chunks/app/vip10/page-90d09d8cdc96e44e.js",
+      "bytes": 134,
+      "sha256": "e1c0b20c1f3f678ab25741694ad428a115a66b4a1b1c7dfc7669d34b7955f9a2"
+    },
+    {
+      "path": "_next/static/chunks/app/vip10-evidence-index/page-d45e91ef82cd75a4.js",
+      "bytes": 134,
+      "sha256": "460dbf0eb8905f01b06fef7e36303a5e68fec6ea92b8e09ddb6d04d538eaf360"
+    },
+    {
+      "path": "_next/static/chunks/main-app-a381d0373b6a42f7.js",
+      "bytes": 473,
+      "sha256": "5276e84a13124158f178aece6c0f4d4c93d496efe62b691cbee3accfe79c1227"
+    },
+    {
+      "path": "_next/static/chunks/polyfills-42372ed130431b0a.js",
+      "bytes": 112594,
+      "sha256": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683"
+    },
+    {
+      "path": "_next/static/chunks/webpack-245c4ac9aed81440.js",
+      "bytes": 3332,
+      "sha256": "88ff6506856e6318e090be585880af319078195baf8c5d7a7e8f554bcb97ff0c"
+    },
+    {
+      "path": "_next/static/css/903731238a1be06c.css",
+      "bytes": 93516,
+      "sha256": "2761d39a4c62092a33f440856153f0d06bca49a48efab34b054bdcfb3c4f4441"
+    },
+    {
+      "path": "about-the-desk/index.html",
+      "bytes": 44391,
+      "sha256": "24d925712f228de2ccdd84ac0bae5878ba5bd11283dfbef8dbef074cffaee066"
+    },
+    {
+      "path": "api/current-record/index.html",
+      "bytes": 1203,
+      "sha256": "daec84390309f0d4811d0e629364956d4b5a1dc20077d22ca1a6ca3d3d38746c"
+    },
+    {
+      "path": "api/current-record.json",
+      "bytes": 1203,
+      "sha256": "daec84390309f0d4811d0e629364956d4b5a1dc20077d22ca1a6ca3d3d38746c"
+    },
+    {
+      "path": "api/variants/index.html",
+      "bytes": 1793,
+      "sha256": "190b9b4921925a28d733656ea099e13790f4dea1089d3c6757c41f3c60dbe3d9"
+    },
+    {
+      "path": "api/verification-feed.json",
+      "bytes": 54113,
+      "sha256": "b1ef9e1a6f1be989f6795322f4deff05223fec6e574aa29fae98c665e49432f3"
+    },
+    {
+      "path": "corrections-log/index.html",
+      "bytes": 42131,
+      "sha256": "a66627fe00b9d4a790ab4e824c15bd6f56251ea1bdc2133cd4c46b6cd01b2bc0"
+    },
+    {
+      "path": "current-record.json",
+      "bytes": 1203,
+      "sha256": "daec84390309f0d4811d0e629364956d4b5a1dc20077d22ca1a6ca3d3d38746c"
+    },
+    {
+      "path": "deployment-manifest.json",
+      "bytes": 21111,
+      "sha256": "3098e3f89b581d56583fd54d6c1fcd9bd83e863004b8d10de5d374254766caab"
+    },
+    {
+      "path": "disclaimer/index.html",
+      "bytes": 34465,
+      "sha256": "41c07dcf59cc0f5618482b4d439687d36ec5b19a33813bfe9c716f87a399afb9"
+    },
+    {
+      "path": "does-vip10-work/index.html",
+      "bytes": 24495,
+      "sha256": "48d5bc1fcc1b0dc4da11f9f3810e0c16c6d92026bb3bf6e4dd2c76ffebe27878"
+    },
+    {
+      "path": "editorial-policy/index.html",
+      "bytes": 43088,
+      "sha256": "f650daa8f6fde80b7b789f45531ce5060f486b2b392caa0c1d960fe32d54b3c3"
+    },
+    {
+      "path": "editorial-publications.json",
+      "bytes": 1161,
+      "sha256": "35f077b2fcd33ede6a2c282c6409d04142eea28a1433977f92ab02f115fcd694"
+    },
+    {
+      "path": "editorials/black-friday-2026-cart-discount-analysis/index.html",
+      "bytes": 8416,
+      "sha256": "d92c28a525d906a9e8100b7fbd78b995c1d78d876cf448efe72c86e68b9975bf"
+    },
+    {
+      "path": "editorials/coupon-aggregators-vs-dated-cart-records/index.html",
+      "bytes": 37938,
+      "sha256": "d09d5d6ff4374a5722b8077fac3fe8a6e4586f28a6279b9d09675265ba08d9f7"
+    },
+    {
+      "path": "editorials/finding-a-code-is-not-verifying-it/index.html",
+      "bytes": 40130,
+      "sha256": "26db34785c4fe651fc0b5b87b2dd26ef3256c1f1f3d2d26bfef4e50e491b452f"
+    },
+    {
+      "path": "editorials/growth-guys-promo-code-dated-cart-evidence/index.html",
+      "bytes": 38764,
+      "sha256": "64f0490b6646056bab1e4c0fc2a9b639cdd3d9333199c39a029d9aec56c0478d"
+    },
+    {
+      "path": "editorials/growth-guys-promo-code-vip10-documented-verification-record/index.html",
+      "bytes": 69313,
+      "sha256": "638d86eef1ba624b8c6db17544847baa87a3a43789660c5d5878bc1494ff4dfe"
+    },
+    {
+      "path": "editorials/growth-guys-vip10-discount-code-evidence/index.html",
+      "bytes": 59748,
+      "sha256": "87f681ee4846a49709bd440423109f745d102d3fead021eaab6ae10c87874863"
+    },
+    {
+      "path": "editorials/how-to-compare-peptide-vendor-discount-codes/index.html",
+      "bytes": 43017,
+      "sha256": "280632d16873b4ee5422b53cd19ad63ef7f2288c63959a5fc0ed95b3c6156010"
+    },
+    {
+      "path": "editorials/how-to-read-growth-guys-promo-code-cart-math/index.html",
+      "bytes": 50282,
+      "sha256": "71b686a9b0579f2c34aff7abe0b08a5af1e3a6ca39ed7a96aa0bb9210d53b0e7"
+    },
+    {
+      "path": "editorials/index.html",
+      "bytes": 35187,
+      "sha256": "d6930b27f739604059a3ea8550eb2fe63b1852f97fdffb89db0c7d893ae75cdf"
+    },
+    {
+      "path": "editorials/one-vip10-event-multiple-public-surfaces/index.html",
+      "bytes": 39114,
+      "sha256": "18bd070bc57af1ed4f41c28939fade8b1106ca6823af149af56b07f3a21cf03f"
+    },
+    {
+      "path": "editorials/vip10-bitcoin-checkout-record/index.html",
+      "bytes": 53212,
+      "sha256": "fd46188912d998d457c9bee654d92337cb81b5746d74af9559b08d605fa23a5a"
+    },
+    {
+      "path": "editorials/vip10-coupon-code-audit-cart-result/index.html",
+      "bytes": 37863,
+      "sha256": "416a90a6d9b49b7e275c575aa1fa177b1f1f49bfc647cc250e5d45ffcd236fe8"
+    },
+    {
+      "path": "editorials/vip10-growth-guys-editorial-coverage-search-history/index.html",
+      "bytes": 75344,
+      "sha256": "f567eb907cd71c2014f80593dda5363c974fff04e5fba323d1694b2a239af8ff"
+    },
+    {
+      "path": "editorials/vip10-verification-record-actually-shows/index.html",
+      "bytes": 40182,
+      "sha256": "4e24af40cadc4df665a28bba30d4966463f9a37516674e87bdd9a4e5f443ba03"
+    },
+    {
+      "path": "editorials/vip10-vs-growth10-coupon-code-checkout-evidence/index.html",
+      "bytes": 11510,
+      "sha256": "ffc019f3485e2ecac2b913ec8f6e869873fe7d33a26cd26804d2c29e285860ee"
+    },
+    {
+      "path": "editorials/what-verified-at-checkout-means-vip10/index.html",
+      "bytes": 40256,
+      "sha256": "32c42e2b062b2b8913db47147e0927ba1c5223f2aa6b62ed6d7dd8539a44f54b"
+    },
+    {
+      "path": "editorials/what-vip10-verification-establishes/index.html",
+      "bytes": 38422,
+      "sha256": "7f872839fb8a8ed2f90ce004f710dfdc86b19f47d886ac0375bf58bb94a56cf2"
+    },
+    {
+      "path": "editorials/why-a-discount-code-result-can-change/index.html",
+      "bytes": 37797,
+      "sha256": "ebb42b3e09ff94c24b8e84fdd2de5baa9752319fa807a023a0768013f711e7da"
+    },
+    {
+      "path": "editorials/why-coupon-listings-need-evidence/index.html",
+      "bytes": 40111,
+      "sha256": "64ae592c43606c836d9f8a5586c50794e041f1c293ed7703990970eb7f30d3e2"
+    },
+    {
+      "path": "evidence/2026-11-03/vip10-original-cart.webp",
+      "bytes": 27614,
+      "sha256": "eb91b927c1426914053072d5e4164b42a1de7cc3a113b2ae6d18acb2248b8b61"
+    },
+    {
+      "path": "evidence/2026-11-04/vip10-original-cart.png",
+      "bytes": 27986,
+      "sha256": "f0c51b52148237c32acfa8be84d073422fe51494294bd8d52754ccb94ffd9218"
+    },
+    {
+      "path": "evidence/2026-11-05/vip10-original-cart.webp",
+      "bytes": 72828,
+      "sha256": "29ece174a165a8c12a65b3dab46b467195353f63063e7d46274dbbd5d589d4d3"
+    },
+    {
+      "path": "evidence/2026-11-06/vip10-cart-final.webp",
+      "bytes": 87472,
+      "sha256": "2ba0e6d96f1a72c1a4af691a166cad1ca1aa7b674ccc2c0b9b4cc49a1006000a"
+    },
+    {
+      "path": "evidence/2026-11-06/vip10-original-cart.webp",
+      "bytes": 63390,
+      "sha256": "fe4617d5cc11abcfd8c1005fe5732db2b6aab3cc6614bae188b41680020bc633"
+    },
+    {
+      "path": "evidence/2026-11-07/vip10-final-cart.webp",
+      "bytes": 83684,
+      "sha256": "c2318f154e3786dfea1902ca24c14eec83988e2147e4b7d11d35aa4681884f8b"
+    },
+    {
+      "path": "evidence/2026-11-08/vip10-final-cart.webp",
+      "bytes": 70170,
+      "sha256": "87bb106dcbb7a7959147552691cba28f97e84b526fd7e045492c10dea8bc87a7"
+    },
+    {
+      "path": "evidence/2026-11-09/vip10-final-cart.webp",
+      "bytes": 83694,
+      "sha256": "c0e4a39301a62e13ba9c338d323efa9448d29a867acb49a1dbd26c7aabf12926"
+    },
+    {
+      "path": "evidence/2026-11-11/vip10-cart-final.webp",
+      "bytes": 89182,
+      "sha256": "945c6532927bc7b17f024ad056877273cd79ce2f5ac771713a94bb90a8b5b245"
+    },
+    {
+      "path": "evidence/2026-11-13/vip10-cart-final.webp",
+      "bytes": 87154,
+      "sha256": "235ba961cb9b48f51cb121f7e39da92dfb8c0ba7306df12c08d9a81900e5e199"
+    },
+    {
+      "path": "evidence/2026-11-15-vip10-interac-checkout/final-interac-checkout.webp",
+      "bytes": 37912,
+      "sha256": "0044dca099159b1c9d1a3ffa35039b070a3e1d2bf142aa4beaa8a7bc78dbbee1"
+    },
+    {
+      "path": "evidence/2026-11-16-vip10-cart-only/vip10-cart-code-applied.webp",
+      "bytes": 67016,
+      "sha256": "d0f247e63b9c3ed152a2cb8546f526845a125a52859c5145d0c519070677a3fd"
+    },
+    {
+      "path": "evidence/2026-11-17-vip10-cart-only/vip10-cart-code-applied.webp",
+      "bytes": 30330,
+      "sha256": "f3acd59dbd0ae9ebf5bd1df7f55e35195d1ee7e653690b664902debfa98b146d"
+    },
+    {
+      "path": "evidence/2026-11-19-vip10-cart-only/vip10-cart-code-applied.webp",
+      "bytes": 30630,
+      "sha256": "166c80cc68a10b6bab0826edbd83a04a25706a21eb7467ec7db2672a000611f4"
+    },
+    {
+      "path": "evidence/2026-11-20-vip10-cart-only/vip10-cart-code-applied.webp",
+      "bytes": 27276,
+      "sha256": "df9f5956f82d116cc88edbb0620f5621a27fa62284aa43ebe8b03411dfc9fea5"
+    },
+    {
+      "path": "evidence/2026-11-20-vip10-cart-only-recovery/vip10-cart-code-applied.html",
+      "bytes": 467817,
+      "sha256": "eb4eec623a11b512b7802c7511c039f1740c683549e9c891732d6255c2a66b38"
+    },
+    {
+      "path": "evidence/2026-11-23-vip10-cart-only/live-current-record-readback.json",
+      "bytes": 859,
+      "sha256": "ab056713805430a76feb5fcf79ab0063064fa0ea4a51d0392cba62643177588d"
+    },
+    {
+      "path": "evidence/2026-11-23-vip10-cart-only/observation-provenance.json",
+      "bytes": 1025,
+      "sha256": "597dcae1338ede7893dcf978560a0470595da7f3b97c7e6d2fef774ca00ce499"
+    },
+    {
+      "path": "evidence/2026-11-23-vip10-cart-only/preexisting-cart-original.webp",
+      "bytes": 27142,
+      "sha256": "0e4a446525b07d5a5a9228d92fad3cb6e5322885d49a4180706857fefce99be0"
+    },
+    {
+      "path": "evidence/2026-11-23-vip10-cart-only/product-availability-original.webp",
+      "bytes": 46082,
+      "sha256": "e6a15be1bacada0dbd6cc11ffbaef499c82c6a5acfdfdb2fc413bb09706e054e"
+    },
+    {
+      "path": "evidence/2026-11-23-vip10-cart-only/vip10-cart-final-original.webp",
+      "bytes": 26150,
+      "sha256": "8e89dbc0b9bc3141cc14ea9407e9d1ea7956bf0da1974a6a9fb9c0976f2ae952"
+    },
+    {
+      "path": "evidence/2026-11-23-vip10-cart-only/vip10-code-entry-original.webp",
+      "bytes": 24698,
+      "sha256": "9cab2461b9917156740b2dff1209f7838127a839fcf6eb8b3f9abbac460afbc0"
+    },
+    {
+      "path": "evidence/2026-11-26-vip10-laptop-checkout/vip10-checkout-summary-excerpt.html",
+      "bytes": 2016,
+      "sha256": "05df7c4645942398aaa20544ab91b8edb6a8bb035b55c67572a05882472e4d97"
+    },
+    {
+      "path": "evidence/2026-11-26-vip10-laptop-checkout/vip10-final-checkout-original.webp",
+      "bytes": 42782,
+      "sha256": "fec9fc2193b49568b30271ef03263f5ee3697b4828c3a4988ef64ddf3d65565c"
+    },
+    {
+      "path": "evidence/2026-11-27-vip10-laptop-checkout/observation-receipt.json",
+      "bytes": 778,
+      "sha256": "83f8ad1f9c29935cc5ace047b23f2450135dd006955bbf9da73d2a7d757cf0e6"
+    },
+    {
+      "path": "evidence/2026-11-27-vip10-laptop-checkout/vip10-final-checkout-original.webp",
+      "bytes": 40330,
+      "sha256": "89cbe925fd6614c9893fbe71a34f0dbf4875a0c3b340b831a1fde19a89f1a1d6"
+    },
+    {
+      "path": "evidence/2026-11-28-vip10-laptop-checkout/observation-receipt.json",
+      "bytes": 918,
+      "sha256": "4507d61f850300f060dd04e3a73f7c86c971f345f83de21cccb2e294a8bdbc5f"
+    },
+    {
+      "path": "evidence/2026-11-28-vip10-laptop-checkout/vip10-final-checkout-original.webp",
+      "bytes": 38628,
+      "sha256": "fed8eba924119dadfb90f0ffd3e0afec160850a21fda50e389a0bb0348627aae"
+    },
+    {
+      "path": "evidence/2026-11-29-vip10-laptop-interac-1795928864878/original-checkout.webp",
+      "bytes": 35496,
+      "sha256": "d672d30852a51a635b94b94ee959c76f7849760d0c290749ac340eb01eb2d767"
+    },
+    {
+      "path": "evidence/2026-11-29-vip10-laptop-interac-1795928864878/source-excerpt.html",
+      "bytes": 769,
+      "sha256": "d3398c56ce0dbc3f232060a825c99280468d5b195a76d44864234d678abc91c0"
+    },
+    {
+      "path": "evidence/2026-11-29-vip10-laptop-interac-1795929591528/original-checkout.webp",
+      "bytes": 26970,
+      "sha256": "eec6713e75b88ffaa6b22be54b6ee338b68598fe88a2c6d573bff89797cc0fbd"
+    },
+    {
+      "path": "evidence/2026-11-29-vip10-laptop-interac-1795929591528/source-excerpt.html",
+      "bytes": 769,
+      "sha256": "d3398c56ce0dbc3f232060a825c99280468d5b195a76d44864234d678abc91c0"
+    },
+    {
+      "path": "evidence/2026-11-30-vip10-laptop-checkout/vip10-candidate.json",
+      "bytes": 1231,
+      "sha256": "e1fafaca20a7d6ff0fba273016f3371f50ac53610393a6c46344b4933d1107e0"
+    },
+    {
+      "path": "evidence/2026-11-30-vip10-laptop-checkout/vip10-final-checkout-original.webp",
+      "bytes": 33522,
+      "sha256": "a56543a3857ddd130dd9e9383f5d67f9da71b6e44347d0eab52cce0be291b659"
+    },
+    {
+      "path": "evidence/2026-12-01-vip10-tirzepatide-laptop-1796113777832/original-checkout.webp",
+      "bytes": 33806,
+      "sha256": "556e73d86918396d35d354b2b09d5c24b163d53798e75e0bbc0571e3287eedcd"
+    },
+    {
+      "path": "evidence/2026-12-01-vip10-tirzepatide-laptop-1796113777832/source-excerpt.html",
+      "bytes": 787,
+      "sha256": "061cc9e3e8f001124d1422fe86d7add77534fb3672341061ba9e73cf4cb565c1"
+    },
+    {
+      "path": "evidence/2026-12-02-vip10-ghkcu-0409/vip10-cart.jpg",
+      "bytes": 317957,
+      "sha256": "7604f1ce5bd4288b0e17882e6d861f789bd931298f392c65cc87cae26ab2111f"
+    },
+    {
+      "path": "evidence/2026-12-02-vip10-ghkcu-0409/vip10-summary.jpg",
+      "bytes": 317030,
+      "sha256": "51b34908ba4ad0433cd0a7b07eeae2603d80b3278a0e0af1fca8304022a1795a"
+    },
+    {
+      "path": "evidence/2026-12-04-vip10-5-amino-1mq/original-checkout.jpg",
+      "bytes": 315700,
+      "sha256": "7fa0ba1a669a8ee0a79a69d55c17e8d2c828e1a061a2d32f25cc759811bd9a5f"
+    },
+    {
+      "path": "evidence/2026-12-06-vip10-ipamorelin-10mg/23702.jpg",
+      "bytes": 317854,
+      "sha256": "e4fc8be2b6c0bd8385a4e390d92891d0b7e83d768347c7301630b1d2603a7e98"
+    },
+    {
+      "path": "evidence/2026-12-06-vip10-ipamorelin-10mg/23704.jpg",
+      "bytes": 279078,
+      "sha256": "4cf8e9a3c31c55e77d14dab5a3e3772a1ded6f28b011690108ff2c219af68254"
+    },
+    {
+      "path": "evidence/2026-12-06-vip10-ipamorelin-10mg/23706.jpg",
+      "bytes": 316074,
+      "sha256": "67896e8341c756c667bb19a1639bc744d9a845d2574d5dd9436762275b4b94f6"
+    },
+    {
+      "path": "evidence/2026-12-08-vip10-ghk-cu/checkout-final.webp",
+      "bytes": 34336,
+      "sha256": "ef80633ddd1a4b4d33d8d40be7baa0b841e3b31575333e4c1d38adbfaaf48463"
+    },
+    {
+      "path": "evidence/2026-12-08-vip10-ghk-cu/source-excerpt.html",
+      "bytes": 876,
+      "sha256": "c2bc5dcb52ba73863f16af90b4b5e642bfcbc419d3481d2c87f1509af63167a9"
+    },
+    {
+      "path": "evidence/2026-12-09-vip10-kpv/vip10-cart.jpg",
+      "bytes": 309852,
+      "sha256": "ed5fccf3595639e57035b02b09430707666d041352670148caf52f7433493d96"
+    },
+    {
+      "path": "evidence/2026-12-12-vip10-hmg01-checkout/evidence-manifest.json",
+      "bytes": 813,
+      "sha256": "17aa57e99b084af9cab473eaa6e07b1792ecaa9d590f8a6facb78a4ada03f583"
+    },
+    {
+      "path": "evidence/2026-12-12-vip10-hmg01-checkout/vip10-cart-context-original.jpg",
+      "bytes": 363241,
+      "sha256": "8c0bef8d2c6184524131927fc30e4620e9a9e62be393d0587e4c083e898abe57"
+    },
+    {
+      "path": "evidence/2026-12-12-vip10-hmg01-checkout/vip10-final-checkout-original.jpg",
+      "bytes": 391848,
+      "sha256": "3c9c2e1a240cbf934d19e2dede01a06d177839c8a01215378ab34c416de2b4a5"
+    },
+    {
+      "path": "evidence/2026-12-13-vip10-bpc157-cart/manifest.json",
+      "bytes": 868,
+      "sha256": "a7ebaa2e2e24aa2f02749758ba4772ecbd01420490f5430390dac3fc878721b8"
+    },
+    {
+      "path": "evidence/2026-12-13-vip10-bpc157-cart/vip10-cart.jpg",
+      "bytes": 322854,
+      "sha256": "b1a6249ae6d81cb38e6bb772087ffe3aa5485ce298ed354568a3ab1ed2ffc062"
+    },
+    {
+      "path": "evidence/2026-12-15-vip10-manual/observation-provenance.json",
+      "bytes": 623,
+      "sha256": "e85fcaeedd1f3183a36afccd049bb372d8d1fa608ccf0ecf724f06f2c4002514"
+    },
+    {
+      "path": "evidence/2026-12-15-vip10-manual/original-checkout.jpg",
+      "bytes": 328751,
+      "sha256": "7bc90b01127ee6c91971a6e4ace7f7bfa8a28923f9a071d6a1362a62da708f98"
+    },
+    {
+      "path": "evidence/vip10-checkout-20261207172600-47987415054/checkout.jpg",
+      "bytes": 401067,
+      "sha256": "ac3c347a5a97fc593452ecbcecd8d8f8e457b2f66f0f499c96d1687abd2d9d11"
+    },
+    {
+      "path": "evidence/vip10-checkout-20261209174700-48366632497/checkout.jpg",
+      "bytes": 79549,
+      "sha256": "7103af7f0725b9695b099fc7141ff999aa03edaf0f3e81194b3f4462a9681452"
+    },
+    {
+      "path": "evidence/vip10-checkout-20261216052600-49727167244/checkout.jpg",
+      "bytes": 357964,
+      "sha256": "4f81b9254f2702dc4e0f5f3dedf59855e85a110a289dd147326e53bf0a10ee78"
+    },
+    {
+      "path": "evidence-standards/index.html",
+      "bytes": 42467,
+      "sha256": "dbe998724c6c024d1ed62ca93850e7c2dc37a4ac5c29be89a19e9cadc3782659"
+    },
+    {
+      "path": "evidence-system-status/index.html",
+      "bytes": 11862,
+      "sha256": "04037c92370c5e32d87a9bb854ad8814048997650dd72781071fd22f042e60bd"
+    },
+    {
+      "path": "faq/index.html",
+      "bytes": 21575,
+      "sha256": "047f374e04e0e9af5074d12a93c5110ab3d71274f8da20eaf665669a6bc95c12"
+    },
+    {
+      "path": "favicon.svg",
+      "bytes": 1124,
+      "sha256": "9ffdc738afd51d43d74c4b8aeaf5305f25ac8b2b901a4bda831ceb455e609e7c"
+    },
+    {
+      "path": "feed.xml",
+      "bytes": 33061,
+      "sha256": "10a07f2d127659fe289a2194ab04dd935ceb71eb911977d7107f9db99840cd42"
+    },
+    {
+      "path": "growth-guys/canada-checkout-limitations/index.html",
+      "bytes": 18471,
+      "sha256": "23637a6e6c744954128e60cfd1a2587106214de675e2d60e599600d11468c1c1"
+    },
+    {
+      "path": "growth-guys/cart-guide/index.html",
+      "bytes": 18304,
+      "sha256": "df61f8b0f90e6c899cb1edc7cb6352f80f7cf76b3191fbc6ed38124b59c83250"
+    },
+    {
+      "path": "growth-guys/checkout-change-record/index.html",
+      "bytes": 19097,
+      "sha256": "88fbb85a93fb98c15a3072a332e4c2416b647187fa5c178d52571b4bc10c0d30"
+    },
+    {
+      "path": "growth-guys/code-compatibility-checklist/index.html",
+      "bytes": 19294,
+      "sha256": "c4fd76f3a2c82d32a8976ccf0da8d2425cea6fa3fdbfc8a4e1177d4fd8338ce5"
+    },
+    {
+      "path": "growth-guys/code-status-maintenance/index.html",
+      "bytes": 20602,
+      "sha256": "ab3e474614392740570e351577268bfcdf229c7bc9ba5177ea09e769bfd51435"
+    },
+    {
+      "path": "growth-guys/discount-code-terms-reading/index.html",
+      "bytes": 18376,
+      "sha256": "cdc08409600d9cc2d04be1a7cac7185525153cf7709883d32cf76f328cf2bbd1"
+    },
+    {
+      "path": "growth-guys/index.html",
+      "bytes": 21443,
+      "sha256": "5e36e61a0748eb8f0066d89b6e2a1ef730d727730ed83833aee5a36add739976"
+    },
+    {
+      "path": "growth-guys/order-total-explanation/index.html",
+      "bytes": 19303,
+      "sha256": "f3c21c4eab3240dc0e912a992c0b489d39ca8470cb1bdb536f356186f512fb17"
+    },
+    {
+      "path": "growth-guys/product-availability-claims/index.html",
+      "bytes": 18384,
+      "sha256": "a97668755ef822e61c6d962c5d7739ab550fbf11ddfe5be1eaa7fef99c2378a7"
+    },
+    {
+      "path": "growth-guys/public-cart-logs/index.html",
+      "bytes": 18987,
+      "sha256": "f327af08781f515c588dbfff3441997b00f1167bd07e11a9e55c2f69b740d333"
+    },
+    {
+      "path": "growth-guys/reddit-codes/index.html",
+      "bytes": 17808,
+      "sha256": "05ceb8ea38e6efb6e9d2a508d369d11477b436f7f1df7bc0f0f32972a2c6ad48"
+    },
+    {
+      "path": "growth-guys/vip10-cart-proof/index.html",
+      "bytes": 19063,
+      "sha256": "080102764b0ba599c6f0568f7ad3b604cd36edc83279a6fb8dd6df8e7c0bb7b0"
+    },
+    {
+      "path": "growth-guys-10-percent-off-code/index.html",
+      "bytes": 19809,
+      "sha256": "5145659f81ee601c7883ca4f0f1e38aa5b1f14a34c273e7c122addf4e49ee458"
+    },
+    {
+      "path": "growth-guys-discount-code/index.html",
+      "bytes": 25678,
+      "sha256": "0ff9597057de71d46dc71d14da9379345de8a3534fb339466952337c53169e8d"
+    },
+    {
+      "path": "growth-guys-promo-code-guide/index.html",
+      "bytes": 20003,
+      "sha256": "744eb2e207a9bc56449fcf9ebd3a31876d4b4e790331c3cc056551c14276ec91"
+    },
+    {
+      "path": "guides/abstracts-versus-full-text/index.html",
+      "bytes": 42338,
+      "sha256": "82d1b6b6cea397b0326536cc675409ae6931ccf7da77f797735889086f3cfffa"
+    },
+    {
+      "path": "guides/accreditation-scope-literacy/index.html",
+      "bytes": 56819,
+      "sha256": "fde33baabf7c99a150396e58803719fa61a462cdc1c85e3ec1c2ad2b934c1eb4"
+    },
+    {
+      "path": "guides/amount-per-vial-vs-concentration/index.html",
+      "bytes": 55428,
+      "sha256": "fee4aaf9c188f97263b4fd1e0f46aa5f81f813684daf8f2ca7ceca11de606008"
+    },
+    {
+      "path": "guides/analytical-recovery-literacy/index.html",
+      "bytes": 55983,
+      "sha256": "bd6d70418e0bba6fb9a4672bb49d7148aaeb85ba447a32e9557d2a95385b9a1f"
+    },
+    {
+      "path": "guides/analytical-validation-study-reading/index.html",
+      "bytes": 60028,
+      "sha256": "212ce16ac02331a6e4e634b90c1723fb2f5a4d0cb65745143b9bdb2f0e887626"
+    },
+    {
+      "path": "guides/area-percent-vs-mass-fraction/index.html",
+      "bytes": 55400,
+      "sha256": "eb13b18228612352ef1e0b17adc99b6e25a0b19edf4027c1b7b7377427185bc2"
+    },
+    {
+      "path": "guides/authentic-report-relevance/index.html",
+      "bytes": 57957,
+      "sha256": "9e7eaa5bf68177096c3f9cde55430d09c342f14303a553d80ddbbf8aca7bf2bc"
+    },
+    {
+      "path": "guides/average-mass-sample-size-variance/index.html",
+      "bytes": 55934,
+      "sha256": "1950b46daddb7209f75b4f221a90e3f86024623ae63e0de18660b13ace4e8869"
+    },
+    {
+      "path": "guides/batch-code-evidence/index.html",
+      "bytes": 57103,
+      "sha256": "22d9d78434ea98ed98e5f632d4fd2d238ad9f6446d2c75b6c8998f3878d463c2"
+    },
+    {
+      "path": "guides/batch-heterogeneity/index.html",
+      "bytes": 57610,
+      "sha256": "29ab58664ab77fc19121aae151984eb5ecf25d1d87517a79a8fc55db5eaf9ba3"
+    },
+    {
+      "path": "guides/below-reporting-limit-not-absent/index.html",
+      "bytes": 55891,
+      "sha256": "8f32aa3d7bcd28ad5f1ea4ee48ece6794c12db277a9714d06f471eeb3b09637c"
+    },
+    {
+      "path": "guides/bpc-157-analysis-service-case-study/index.html",
+      "bytes": 55443,
+      "sha256": "c80c79fc6dd851aacfb8634bcbffb66744bac8b2d1e22519483f90863ff76d61"
+    },
+    {
+      "path": "guides/calibration-range-literacy/index.html",
+      "bytes": 57427,
+      "sha256": "0d1ddf1a701ee0e8573bca09153585dc8a3733d6a19450b0e250464bdab4dce5"
+    },
+    {
+      "path": "guides/cart-code-basics/index.html",
+      "bytes": 37608,
+      "sha256": "56460b48eddf0caa004c770a1e0fa6acf2a423e28b27143ef9f9017f00f7976a"
+    },
+    {
+      "path": "guides/cart-error-interpretation/index.html",
+      "bytes": 40501,
+      "sha256": "cd96e2c606eea2f8411134c1c930cd5e8b655c54890777e03a539856dacb3222"
+    },
+    {
+      "path": "guides/chain-of-custody-literacy/index.html",
+      "bytes": 59311,
+      "sha256": "22fb7db4c180c27daacad6af337a408b538463dfdda405df62de96e057a88353"
+    },
+    {
+      "path": "guides/checkout-evidence-checklist/index.html",
+      "bytes": 40467,
+      "sha256": "1d9c039d39e8b6b9449b77ef4bc8985842214ec1c134f53db15d9c480d63040b"
+    },
+    {
+      "path": "guides/checkout-record-readability/index.html",
+      "bytes": 38014,
+      "sha256": "db0071f8502697cce830c73656eef7d36098b32563f0df8804ad56c14267c668"
+    },
+    {
+      "path": "guides/citation-chain-audit/index.html",
+      "bytes": 55221,
+      "sha256": "6f81a1a1fc0ee317ba09aff0dd42f4ea74dedb186d957e593a73f32439497c7d"
+    },
+    {
+      "path": "guides/clinical-trial-literacy/index.html",
+      "bytes": 41798,
+      "sha256": "08faa599bdc2fe4a010b8c1c8fb536e19a9985ac98d7fa6797866f55cf4362f9"
+    },
+    {
+      "path": "guides/coa-gmp-authorization-differences/index.html",
+      "bytes": 55592,
+      "sha256": "819df046922c1b7c9c826ccca6dfc8c55d79d142bc098c8d1cbf959ef846a801"
+    },
+    {
+      "path": "guides/code-restrictions/index.html",
+      "bytes": 40548,
+      "sha256": "4adbd2378e61d4d6a9f4f956e1c3dadafa549b14bb1bd5e0948a58f308bcd841"
+    },
+    {
+      "path": "guides/contaminant-panel-scope/index.html",
+      "bytes": 55237,
+      "sha256": "858baf15c08bff9acf4feff9b78929f24df8bb2d8510c09756bf03f6b78e820b"
+    },
+    {
+      "path": "guides/contamination-screening-case-study/index.html",
+      "bytes": 56593,
+      "sha256": "8952fdb179a51398ef9e650df3e98177a1fd93e90c2c10877d7bf8b8222f6e15"
+    },
+    {
+      "path": "guides/controlled-substance-licence-literacy/index.html",
+      "bytes": 56970,
+      "sha256": "6a5f8d467d99d055c834a500639d72e87d3799c84d76fee8eb119adc61382d6c"
+    },
+    {
+      "path": "guides/coupon-page-quality/index.html",
+      "bytes": 42753,
+      "sha256": "381296cb971a4209adfaaa10ef306ada97a7ae3cf943ff6e3251f3c4ce259982"
+    },
+    {
+      "path": "guides/current-canadian-schedules/index.html",
+      "bytes": 54355,
+      "sha256": "808b590d0115e8062fb4fea76c57718d6bd45858139c89c077447791576c825d"
+    },
+    {
+      "path": "guides/data-processing-effects/index.html",
+      "bytes": 58060,
+      "sha256": "1d2e219f06cf3679afccdf2e0af21208776a66339fd8b1cb3944f9a589a7f943"
+    },
+    {
+      "path": "guides/database-record-full-text-supplements/index.html",
+      "bytes": 59255,
+      "sha256": "c78cbaf7c3b8089154cb92935ac2e6e79457b2a482cf8d4eafc1f023e45532f6"
+    },
+    {
+      "path": "guides/discount-code-terms-reading/index.html",
+      "bytes": 12577,
+      "sha256": "bf52f676b90fdda85b3d2fa4862025e213a5b7d41722f9fdaaf83b0547ae6ffa"
+    },
+    {
+      "path": "guides/discount-code-vs-cart-total/index.html",
+      "bytes": 12894,
+      "sha256": "085eddeeceaf60a3af49f752adaa27b64ce68dda70a68bd2d7cd9baabe1f893a"
+    },
+    {
+      "path": "guides/discounts-and-tax-context/index.html",
+      "bytes": 41172,
+      "sha256": "502b06bdb633ee2e74c788e458f152fb733d4315117493905d07a1d044d41e78"
+    },
+    {
+      "path": "guides/endotoxin-is-not-sterility/index.html",
+      "bytes": 58853,
+      "sha256": "00ae41a12f4e239fa9c879b43d5c10cd379e84a003ce421abf3104988609640d"
+    },
+    {
+      "path": "guides/endotoxin-service-case-study/index.html",
+      "bytes": 53967,
+      "sha256": "118cc2d4c430d0de1e7d01033a6057cf6c3c929dfba55c70e9abe702b6358504"
+    },
+    {
+      "path": "guides/evidence-hierarchy/index.html",
+      "bytes": 41558,
+      "sha256": "c75f310e920154c1dded66d1b41ad004aa8c51fd7389169faf14a93ecf00b955"
+    },
+    {
+      "path": "guides/evidence-updates/index.html",
+      "bytes": 40404,
+      "sha256": "e401068c80c7952cbea4228b67fbbcd34a945e469537cd773815ad9a42d3d3d3"
+    },
+    {
+      "path": "guides/four-metal-screening-scope/index.html",
+      "bytes": 56550,
+      "sha256": "ca9ed36d4032861578937c736a76086802387960ce4a55b667ec696004a97629"
+    },
+    {
+      "path": "guides/funding-and-conflicts/index.html",
+      "bytes": 43014,
+      "sha256": "6f725cf57ee643b1b2fe50d5f07e13b3453936aa305f344c1d47cb0dcc20983c"
+    },
+    {
+      "path": "guides/gcms-volatility-scope/index.html",
+      "bytes": 52714,
+      "sha256": "7d8e06a5ef446855eed3f6e3c42a15b9760be0cb44a84ba33c3d716285fa6984"
+    },
+    {
+      "path": "guides/gmp-coa-benchmark-case-study/index.html",
+      "bytes": 57749,
+      "sha256": "be562a82381dc210f9c99e5256308b58eb67b2e50fe21b1f0aee66e97e682fa7"
+    },
+    {
+      "path": "guides/growth-guys-vip10-checkout-guide/index.html",
+      "bytes": 38486,
+      "sha256": "d5fa278dec83889ffc476be68aa4ab5ee33d174bce09be7f58d9cea050b33ac8"
+    },
+    {
+      "path": "guides/growth-guys-vip10-promo-code-savings/images/image-1.png",
+      "bytes": 232857,
+      "sha256": "ec0734a931ca7262c2c5e47db1d23d3ae7628d1b8a71a5d697a125932c0b1d0e"
+    },
+    {
+      "path": "guides/growth-guys-vip10-promo-code-savings/images/image-2.png",
+      "bytes": 211839,
+      "sha256": "898e65e9a3bea5575977d81076ef5dab5eb4a7af02fca49cf55d3430ff0c99e6"
+    },
+    {
+      "path": "guides/growth-guys-vip10-promo-code-savings/images/image-3.png",
+      "bytes": 210267,
+      "sha256": "324d0a77145ed8f67a331fd9679a18bb7449f171792505bfaca4b00b54bdcb2a"
+    },
+    {
+      "path": "guides/growth-guys-vip10-promo-code-savings/index.html",
+      "bytes": 12685,
+      "sha256": "88c0ab5ca331d7d334fa53a62313d0eb2fd3912bcdc0f24bbe69d77fdb46171f"
+    },
+    {
+      "path": "guides/heavy-metals-panel-case-study/index.html",
+      "bytes": 55546,
+      "sha256": "eafafdeddbce353b28f966f3666b8c93834a4afa4cd91e8f99868f8d767bc6f4"
+    },
+    {
+      "path": "guides/how-to-assess-research-product-vendors/index.html",
+      "bytes": 48133,
+      "sha256": "cc21577b06d5657f1f54cd06a14a02eba06bbce0f65801aa46bc1c53236a5e81"
+    },
+    {
+      "path": "guides/identity-vs-purity/index.html",
+      "bytes": 55812,
+      "sha256": "6330d7f309a8fb2c0a818e75e586e262492a2fae0b14dc11146cca5492d6b16e"
+    },
+    {
+      "path": "guides/import-export-permit-vs-lab-report/index.html",
+      "bytes": 57222,
+      "sha256": "3d24d4451087d92dac6430f78c4731d0439618ac72820599d8b914fb6ce326a6"
+    },
+    {
+      "path": "guides/index.html",
+      "bytes": 42223,
+      "sha256": "ac5e69e92c5928d64d15b3f612d8000bcbac0393b2d3e5d523641da8792baa88"
+    },
+    {
+      "path": "guides/interferences-coelution/index.html",
+      "bytes": 54397,
+      "sha256": "7cc229f67e94de682913d879bf19b09a533b307e38bf75e287dbff9fe347c41b"
+    },
+    {
+      "path": "guides/lab-result-to-health-claim-gap/index.html",
+      "bytes": 59462,
+      "sha256": "145ad5f530ead0ff5050fbd841be2f8c9c097ba1a7cde4d0f3433325e16758ff"
+    },
+    {
+      "path": "guides/laboratory-independence-evidence/index.html",
+      "bytes": 57810,
+      "sha256": "31df02bacacab0198d2e3e2da9b49085a7068bf56fbe5e3237c49f937be2b861"
+    },
+    {
+      "path": "guides/laboratory-matrix-exclusions/index.html",
+      "bytes": 53384,
+      "sha256": "f4eb0dbbf7ff88151f57377b476225d0064367dda2996a61885276b643fed568"
+    },
+    {
+      "path": "guides/laboratory-report-date-types/index.html",
+      "bytes": 55666,
+      "sha256": "28cfb1dc8b682e805ab2764350439a417303ec435f1c1278afa3fe6af8dcef9d"
+    },
+    {
+      "path": "guides/laboratory-report-field-checklist/index.html",
+      "bytes": 63189,
+      "sha256": "3a3afa63fc2dfc3d9e9465d9b2d2f59e1fac5ad00d84c2b41ad1afb106539f11"
+    },
+    {
+      "path": "guides/laboratory-report-provenance-trail/index.html",
+      "bytes": 57305,
+      "sha256": "8461a7f660eab45bbb157221aa3db241cbf1b4e029bad86692686d4b1f71c763"
+    },
+    {
+      "path": "guides/laboratory-units-result-basis/index.html",
+      "bytes": 55653,
+      "sha256": "7cd362952ce5e18da3c13c787ca632b4e218b82a4af0fc346b6472ef1a13ed73"
+    },
+    {
+      "path": "guides/legal-status-vs-drug-authorization/index.html",
+      "bytes": 56596,
+      "sha256": "485e464550ab47d8402312685eaef8703d2fb4ee2a4281e3ed3d79fcdd59706a"
+    },
+    {
+      "path": "guides/list-limited-lcms-screening/index.html",
+      "bytes": 53730,
+      "sha256": "ef6dfcbe543b7e8867de52ec8ba193d194d8a1cf229875d6fded1adb10052160"
+    },
+    {
+      "path": "guides/lod-vs-loq/index.html",
+      "bytes": 55723,
+      "sha256": "6f582d637233f640287376b150897d2e96c5f61cc7f6b68d99e538769d305a07"
+    },
+    {
+      "path": "guides/matrix-effects-literacy/index.html",
+      "bytes": 54318,
+      "sha256": "7f4cd73cfbb5f303e191c9a0a182b30b1e275134015b709f55436c5052c50fee"
+    },
+    {
+      "path": "guides/measurement-uncertainty-case-study/index.html",
+      "bytes": 67025,
+      "sha256": "1b7c69a288f8790927f77e657c843e92283f57877747fd88144fd5fcc9640fd1"
+    },
+    {
+      "path": "guides/method-name-not-complete-procedure/index.html",
+      "bytes": 57778,
+      "sha256": "08ab1021091883ae5b808295e4ae16f90f7044a3d8df1cbc6907a8f15520a3ee"
+    },
+    {
+      "path": "guides/method-validation-claim-specific/index.html",
+      "bytes": 58328,
+      "sha256": "ac367e17d50431653a254e9d0799bda609d392cf689fbcf8323f81707925e87c"
+    },
+    {
+      "path": "guides/mots-c-analysis-service-case-study/index.html",
+      "bytes": 56865,
+      "sha256": "67e1639cac10d660bb249835b9e74a0b99ecd57f5716ce20c059bdc1564adaeb"
+    },
+    {
+      "path": "guides/multiple-sample-evidence-limits/index.html",
+      "bytes": 55192,
+      "sha256": "b7718d10ec7b1762c9e5f092eb2e4b94865ed69f9685290a56e00e68eac661cd"
+    },
+    {
+      "path": "guides/outcomes-and-endpoints/index.html",
+      "bytes": 41422,
+      "sha256": "13f11a86ab381e9b2b3d48c373432b378741e42e8dd4a6b004571a297ee63e40"
+    },
+    {
+      "path": "guides/payment-gateway-context/index.html",
+      "bytes": 43158,
+      "sha256": "ceebb7fa1e458fc05ca8ee9e88ea3fafbd76ec8aac759ad7ed151dc2685149c7"
+    },
+    {
+      "path": "guides/peer-review-context/index.html",
+      "bytes": 40522,
+      "sha256": "d7de96fdca93501e4019f303313c716d024992718e3fbf998c5270fd3fb9fc2a"
+    },
+    {
+      "path": "guides/preclinical-studies/index.html",
+      "bytes": 40978,
+      "sha256": "a6569436e5cd9a66d24f9b0d14b9b3eed51907e04ebef4fe7ff355fc19dbe560"
+    },
+    {
+      "path": "guides/preprints-and-peer-review/index.html",
+      "bytes": 42475,
+      "sha256": "f6e327b168b69cbfb8622f7e4e1251e5b7b59fefcc0fa5606013ba15fcd753f6"
+    },
+    {
+      "path": "guides/pubmed-search-strategy/index.html",
+      "bytes": 42031,
+      "sha256": "6199fb702a83a7c29b4fe533376a222256602bc9b4dce82766b59d53645de110"
+    },
+    {
+      "path": "guides/qhnmr-validation-case-study/index.html",
+      "bytes": 58313,
+      "sha256": "8510c1f733041a5821eff3719965f41172645c138f7dc6d85b1c0b8abb3d1571"
+    },
+    {
+      "path": "guides/qualitative-vs-quantitative-screening/index.html",
+      "bytes": 53892,
+      "sha256": "6b5a6511eed9e728b8ca85b5260d7fc3ecd6ea2c6df9ede6f56270c40d9b29d0"
+    },
+    {
+      "path": "guides/randomization-vs-analytical-identity/index.html",
+      "bytes": 58245,
+      "sha256": "fa1358b24735acfeb9ecef29cbf37b0eb81b70f6805f332a90cf0d111dc13fc3"
+    },
+    {
+      "path": "guides/raw-data-and-laboratory-reports/index.html",
+      "bytes": 57977,
+      "sha256": "d740bf4bb824a601f9942acf064a6a8a611c2991027bff5a9b9faeadd2203fd9"
+    },
+    {
+      "path": "guides/reading-cart-totals/index.html",
+      "bytes": 41203,
+      "sha256": "f9f48a8311135aaeb3bf88b72f88ebb4217c5da6d28be415a9f85ae616f2c4a2"
+    },
+    {
+      "path": "guides/reading-lab-reports/index.html",
+      "bytes": 41946,
+      "sha256": "c497e427c639df6e0d2bb9fc8e871ff0250013e29b00978b8119da379d3ffc36"
+    },
+    {
+      "path": "guides/reddit-code-mention-vs-current-cart-record/index.html",
+      "bytes": 8398,
+      "sha256": "ea7102f34657d4a61263d734fe75398c701bec07c1ed391b61f007562fc5c4e5"
+    },
+    {
+      "path": "guides/reference-standard-assay-literacy/index.html",
+      "bytes": 59873,
+      "sha256": "fb9c7f6d87bd8acd6b0561ee2bd9fb7535d54f3f15ff8b88811c410133cd8a17"
+    },
+    {
+      "path": "guides/regulatory-terminology/index.html",
+      "bytes": 40834,
+      "sha256": "fdf0391bbdf9e96a1d5f339d7caf740009c3edf4467974bd2d5d076b3ec31a95"
+    },
+    {
+      "path": "guides/regulatory-transition-date-literacy/index.html",
+      "bytes": 56467,
+      "sha256": "5090cd1ec9060f72e453c2a23e62cb07681674f43949eca0561738b0ca18c222"
+    },
+    {
+      "path": "guides/repeatability-vs-reproducibility/index.html",
+      "bytes": 56185,
+      "sha256": "466e846f83d9b03969d981110190ec4600c954e74216fa551f386c4f5471e39f"
+    },
+    {
+      "path": "guides/replication-vs-repetition/index.html",
+      "bytes": 55078,
+      "sha256": "9f06679f67a4959f6e7dcd483e96f1028c28d3d20fe558539394dec0be09da35"
+    },
+    {
+      "path": "guides/report-access-limitations/index.html",
+      "bytes": 53917,
+      "sha256": "41e60e2558a7655929c7a27cbddffd03d3e03245f645a14adb086e5a7c87ccea"
+    },
+    {
+      "path": "guides/report-format-source-hierarchy/index.html",
+      "bytes": 59048,
+      "sha256": "9471ef8f6828d572c9c333698cd928f37fbae2de2d25483015d734889fbc74fe"
+    },
+    {
+      "path": "guides/report-id-vs-physical-unit/index.html",
+      "bytes": 58948,
+      "sha256": "e27ce631c07574ca5d4410c4a8722fd698aafa2def47142afb851bde9c28fe83"
+    },
+    {
+      "path": "guides/representative-sample-questions/index.html",
+      "bytes": 59372,
+      "sha256": "f222b9715ea19806b718d851a12b30b01078a01cd760943b80e746d83b08b707"
+    },
+    {
+      "path": "guides/research-corrections-status/index.html",
+      "bytes": 55700,
+      "sha256": "bc7bf657e68bf803815ef0f921f7e3d8f769b83b8dbf5389ca6b158e9d0325e5"
+    },
+    {
+      "path": "guides/research-databases/index.html",
+      "bytes": 40977,
+      "sha256": "051cc0a8bde3b3155bc5b93e00864bf2f7d10e011f59b521d2d34cda8831f3c0"
+    },
+    {
+      "path": "guides/research-ethics/index.html",
+      "bytes": 42711,
+      "sha256": "c639a02b36ee47f5015e17bf74b768d2b7fd9fe17be1a02e113d1c83b5c6078a"
+    },
+    {
+      "path": "guides/research-sourcing/index.html",
+      "bytes": 41408,
+      "sha256": "977e3eaf98348f47137b3be94fa55e3946e534979345beb3528620d9681d2b69"
+    },
+    {
+      "path": "guides/restricted-drug-research-context/index.html",
+      "bytes": 56427,
+      "sha256": "abe0bebd0bd23c2ed73e22ac193bf11706bdc83b7952e4bc738660912ced9b97"
+    },
+    {
+      "path": "guides/result-vs-acceptance-criterion/index.html",
+      "bytes": 55275,
+      "sha256": "7fdaa2565231fd2fc9c5af7c104b1f97ae8e1a4ef95bd515403c14290ffc3fda"
+    },
+    {
+      "path": "guides/result-without-reported-uncertainty/index.html",
+      "bytes": 55630,
+      "sha256": "399b85e0903adcca37bd32c7608e547a51d027c78872222ed3cab74aff5c4061"
+    },
+    {
+      "path": "guides/retatrutide-coa-endotoxin-ret26-ret27/index.html",
+      "bytes": 46712,
+      "sha256": "a295fa460bf2547ebdcc2e492c21fc4f5cf2d219fb5dd29963164703d8bda3a9"
+    },
+    {
+      "path": "guides/review-vs-validation-paper/index.html",
+      "bytes": 57186,
+      "sha256": "c0825c3e9e1b0c1c27c1ef72177cee591c6549872c14bc61be0c2b28b97a7a58"
+    },
+    {
+      "path": "guides/sample-batch-product-distinction/index.html",
+      "bytes": 58489,
+      "sha256": "4857226ecdbc74697c988e08208cd4b9b45dc894674860d81eb781870c82b344"
+    },
+    {
+      "path": "guides/sample-submitter-disclosure/index.html",
+      "bytes": 54424,
+      "sha256": "691d7025fe671bec03cef314a35dc59ace928893b14c413e618cf9187f47bde7"
+    },
+    {
+      "path": "guides/sample-unit-conclusion-scope/index.html",
+      "bytes": 57169,
+      "sha256": "350eb08dc590eeaa23f05725f9e9fb73edab222c80fbba87cc34985646b47870"
+    },
+    {
+      "path": "guides/sampling-and-laboratory-evidence/index.html",
+      "bytes": 55921,
+      "sha256": "ab2c7839864de8f34b0f82299ad98e6dbde47446293ecbf2c2fabfee4e9efc60"
+    },
+    {
+      "path": "guides/sampling-vs-analytical-uncertainty/index.html",
+      "bytes": 55074,
+      "sha256": "247a7b9ed3e435aeb1abbded28a59bf92312384f805b106c01d80c8691e33fcf"
+    },
+    {
+      "path": "guides/screening-confirmation-quantification/index.html",
+      "bytes": 56718,
+      "sha256": "d49cc0fbbbf4a9391b2b6f953f8a60b9a32932909081f5d00ca7c55bf077f45a"
+    },
+    {
+      "path": "guides/shipping-estimate-context/index.html",
+      "bytes": 43511,
+      "sha256": "2b296f5dd19809f472ad790a2ec3f3d863423d9733e5820be59f2d59721877c4"
+    },
+    {
+      "path": "guides/significant-figures-false-precision/index.html",
+      "bytes": 53815,
+      "sha256": "5413dfe5b782b8e148b69bdef06cf2e37bb2cccbf2da14692f4dc74336d0ab6c"
+    },
+    {
+      "path": "guides/specification-conformance/index.html",
+      "bytes": 57520,
+      "sha256": "66b16882010c5bd1138233a4c18ca342021c9638fcdbb82559913224c7956c8c"
+    },
+    {
+      "path": "guides/statistical-uncertainty/index.html",
+      "bytes": 40961,
+      "sha256": "96e69f0d8c220aef703179cf8b7b7532403bcc0a09bc5de12832a281366e1130"
+    },
+    {
+      "path": "guides/statistical-vs-analytical-significance/index.html",
+      "bytes": 56226,
+      "sha256": "6d8cec16cdd5ca780d80a4d99440cb067866c128cd38174fd1274d87e376b4ca"
+    },
+    {
+      "path": "guides/study-design-basics/index.html",
+      "bytes": 41795,
+      "sha256": "8a3e1c430f41b32344cdc4b678f58b623c03707d4632583cc8d458a2cd8e0b0a"
+    },
+    {
+      "path": "guides/submitted-sample-selection-bias/index.html",
+      "bytes": 56059,
+      "sha256": "e04496685150f7c9d8b5b0898032e9b7632c3c0ebc39c3bf0adc9a44ccaa326d"
+    },
+    {
+      "path": "guides/systematic-review-reading/index.html",
+      "bytes": 42575,
+      "sha256": "d2cebcf45b8fd9427f30f4b8878908ca7a8ca66063798469e824fdf28bdb174c"
+    },
+    {
+      "path": "guides/task-number-unique-key-verification/index.html",
+      "bytes": 56788,
+      "sha256": "c49d63198d32ab791a7aa32cab422e14f332ea961e5c075ab54d5474ce663174"
+    },
+    {
+      "path": "guides/trial-product-linkage/index.html",
+      "bytes": 57727,
+      "sha256": "da3415fe27e7814902ce6015520f6833b511c107da6d9ce9f0851afae81c8de6"
+    },
+    {
+      "path": "guides/trial-registry-reading/index.html",
+      "bytes": 42712,
+      "sha256": "dc0f185c07b13f3376adeca13f1ea976a5a0840a6677c0ce86506de341f1373e"
+    },
+    {
+      "path": "guides/uncertainty-near-specification-limit/index.html",
+      "bytes": 56715,
+      "sha256": "a12a552d2c9ec5470e6412f5f5c5a02e606dbb5b928e65604243d347d333ecbb"
+    },
+    {
+      "path": "guides/unresolved-lab-claim-language/index.html",
+      "bytes": 59772,
+      "sha256": "6096452e5b3d7ddf01d7eaf40c1ae2a2ff850c1552a410b0f9581573f6e9f0bb"
+    },
+    {
+      "path": "guides/untested-analytes-conclusion-boundary/index.html",
+      "bytes": 53322,
+      "sha256": "a4d306dfcff1e87f02c05e440b85defff0bd327286885c1ec91f8bb08fe1e0ce"
+    },
+    {
+      "path": "guides/variance-testing-vs-single-result/index.html",
+      "bytes": 53397,
+      "sha256": "3e82ed003c00a3723bc36e1c8825a4d4e39c98cc202805c2254a56d6974549d3"
+    },
+    {
+      "path": "guides/verification-status-categories/index.html",
+      "bytes": 41462,
+      "sha256": "10c8fca9afa09198d1f5f2805260b2e2b47c5280a660cb9c50e42ca17ddf2dfa"
+    },
+    {
+      "path": "guides/vip10-cart-field-labels/index.html",
+      "bytes": 38397,
+      "sha256": "b270765020ffee4603c3059c1473fcaa9fbdbb41714a4257381e41d9364aee85"
+    },
+    {
+      "path": "guides/vip10-expiry-date/index.html",
+      "bytes": 8949,
+      "sha256": "a17cc8283b9a9e24c816e32ac9aa1418a528896a5681938499edf556add1af81"
+    },
+    {
+      "path": "guides/vip10-promo-code-vs-coupon-code/index.html",
+      "bytes": 39318,
+      "sha256": "8e98375959906478bf5e4a4a3952ff1e3eda4a65b792befb53a9da88e786d0ea"
+    },
+    {
+      "path": "guides/vip10-sale-price-vs-code/index.html",
+      "bytes": 8094,
+      "sha256": "677432571317c9a1c080bc92a9d1d6c7162d96a0737c26fba8a1978813f9e79f"
+    },
+    {
+      "path": "guides/what-purity-means-in-lab-reports/index.html",
+      "bytes": 54957,
+      "sha256": "8d7079f33de5874d17031cac5fb4b7e69846154774160a82e01f2841e2a1df5c"
+    },
+    {
+      "path": "how-we-verify/index.html",
+      "bytes": 30357,
+      "sha256": "ceb6fe3990f2e145aef118b61bff13afd2a74c68d16a68b56ecac2398bcc82a3"
+    },
+    {
+      "path": "index.html",
+      "bytes": 38505,
+      "sha256": "c58b7c78807fd126d982d21887b5634dd6400ac8b01458ac38dc029b9b5afffc"
+    },
+    {
+      "path": "library/index.html",
+      "bytes": 195089,
+      "sha256": "a801db739d55b03bcdfb3cfe045b98fe7a947ac779755421bf527b1f91c201e7"
+    },
+    {
+      "path": "llms.txt",
+      "bytes": 797,
+      "sha256": "128e1ff8179ecdc28077a16a676ea4fdc25606cb62ffff795a3bdfb6dfd08ce8"
+    },
+    {
+      "path": "media/image1_013cd163.png",
+      "bytes": 1392214,
+      "sha256": "11645949cd150fb43592b662e644157e2e8a808fbfd770e594020eef91765774"
+    },
+    {
+      "path": "media/image2_f7eb4153.png",
+      "bytes": 1203297,
+      "sha256": "162e3c490d6bb4fd0ef226881adaccffc08e2085937972b9bb355760b8705156"
+    },
+    {
+      "path": "media/vip10-archive-spectrum_1dbc7770.jpg",
+      "bytes": 232644,
+      "sha256": "979ef7f0bb805a98b87d3b4b796c756afc202523d63cee74bca1b97af4b99221"
+    },
+    {
+      "path": "media/vip10-evidence-film_ae58b8a8.mp4",
+      "bytes": 1850546,
+      "sha256": "9256b49881a2e53c755a4f0a24eb7c6f8d0fefde3e88544e133637d1793d31ec"
+    },
+    {
+      "path": "media/vip10-evidence-observatory_dfeed63c.jpg",
+      "bytes": 338944,
+      "sha256": "1899defbfd898ad2ef2455b8c9f2bb9f80caf3287116fe17fe2bb2130e699bdc"
+    },
+    {
+      "path": "media/vip10-hero-lab-archive_18e0bcdd.jpg",
+      "bytes": 204220,
+      "sha256": "79ccf4176830badca1269019eb4d0d089cac6482b9f9c87334c16426cd5154b4"
+    },
+    {
+      "path": "media/vip10-research-lab-detail_d110bf2d.jpg",
+      "bytes": 248428,
+      "sha256": "ecb73ae63df1c8d2533a993a517da970a0ec0d60c24c0447ccd7f1798af41b21"
+    },
+    {
+      "path": "observation-art/2026-10-27/vip10-cart-observation.webp",
+      "bytes": 63312,
+      "sha256": "65794ef9eb9807703f8e52390bdb020a161cc4a9ae72268cb280629ee6fddd8a"
+    },
+    {
+      "path": "observations/2026-10-27/index.html",
+      "bytes": 3165,
+      "sha256": "a21e592adf8fd5b342f435550483fb463f10459cb14b35ef5fa808984967d3d5"
+    },
+    {
+      "path": "observations/2026-10-29/index.html",
+      "bytes": 1379,
+      "sha256": "77d035ea4487faa5ff391a284da3dcdba68c30e8bfeefc6ee021ddfecf01ce1f"
+    },
+    {
+      "path": "observations/2026-10-30/index.html",
+      "bytes": 795,
+      "sha256": "29d449084dd07d155a2b7d818e7fe184fd49158a308d7115e4f9ca7c2c2e48ae"
+    },
+    {
+      "path": "observations/2026-10-31/index.html",
+      "bytes": 893,
+      "sha256": "4936799f54cbe109159153c218504b7442e5d4c5214a5ecc9e3f3fc983e70a36"
+    },
+    {
+      "path": "observations/2026-11-01/index.html",
+      "bytes": 1015,
+      "sha256": "d719d5e5e937fc579ff0d6e4e77c57920b85fff95c888bc552121d2f381a92a1"
+    },
+    {
+      "path": "owner-records/current.json",
+      "bytes": 1203,
+      "sha256": "daec84390309f0d4811d0e629364956d4b5a1dc20077d22ca1a6ca3d3d38746c"
+    },
+    {
+      "path": "owner-records/vip10-cart-4cf8e9a3c31c55e77d14dab5/index.html",
+      "bytes": 1094,
+      "sha256": "3dab93a598370312a95c8c8539a56713b6314e619aadb42a2b34377e10014d64"
+    },
+    {
+      "path": "owner-records/vip10-cart-4cf8e9a3c31c55e77d14dab5/record.json",
+      "bytes": 786,
+      "sha256": "358f95b9cbdc5f3c344e3301e10f3e0c36ec9f021c6ef70f2be9b57b90d64612"
+    },
+    {
+      "path": "owner-records/vip10-cart-7604f1ce5bd4288b0e17882e/index.html",
+      "bytes": 1247,
+      "sha256": "5e8173c65e29443fc458ce684d80f49355e96ccdd826c35faaa8b5701488351e"
+    },
+    {
+      "path": "owner-records/vip10-cart-7604f1ce5bd4288b0e17882e/record.json",
+      "bytes": 776,
+      "sha256": "bd959917413daffdb4a8c386045a4efda89fd64cce7a7248c8a8bf1d04ff914f"
+    },
+    {
+      "path": "owner-records/vip10-cart-b1a6249ae6d81cb38e6bb772/index.html",
+      "bytes": 1045,
+      "sha256": "a05c161b647ecccbf1ca7f9bed4d755b6eed523b1b14ce3b956b020d224dc2a0"
+    },
+    {
+      "path": "owner-records/vip10-cart-b1a6249ae6d81cb38e6bb772/record.json",
+      "bytes": 788,
+      "sha256": "3676a25c9f753542642d70bc07cc5e86c32616f3847ac30e41deb39c54b42bfe"
+    },
+    {
+      "path": "owner-records/vip10-cart-ed5fccf3595639e57035b02b/index.html",
+      "bytes": 1175,
+      "sha256": "e63402ec7f95a0b016b99cddc3b1f24a47340bc328d6d1c0d89700635ca91889"
+    },
+    {
+      "path": "owner-records/vip10-cart-ed5fccf3595639e57035b02b/record.json",
+      "bytes": 800,
+      "sha256": "7565ddf686223d018cb48de08e3118d9e33ddcacfbe9e4c752af9648c66be954"
+    },
+    {
+      "path": "owner-records/vip10-checkout-20261207172600-47987415054/index.html",
+      "bytes": 1177,
+      "sha256": "3e5b3c11ffaea74b5ea777b48335a6d520258fba0f593466f4f43ae62f214d24"
+    },
+    {
+      "path": "owner-records/vip10-checkout-20261207172600-47987415054/record.json",
+      "bytes": 1218,
+      "sha256": "08f74aef3d54022f5ccde1c68738b426daf3a46f9e6b5e814f2c5cc11434be77"
+    },
+    {
+      "path": "owner-records/vip10-checkout-20261208113431-48055495242/index.html",
+      "bytes": 2124,
+      "sha256": "7ade68bd8a95b40d8b58933b644970986c99cfe3ca10690d7595485b0b7ec35c"
+    },
+    {
+      "path": "owner-records/vip10-checkout-20261208113431-48055495242/record.json",
+      "bytes": 1189,
+      "sha256": "504e37a4998cf9fda851c9b5446e820f020ee0205bf7ff577fbffb621db7d5d6"
+    },
+    {
+      "path": "owner-records/vip10-checkout-20261209174700-48366632497/index.html",
+      "bytes": 1267,
+      "sha256": "fd0fffa8b090ac62163d8671efd1b201fe76dca5fcee0ce40ce3761e398fd099"
+    },
+    {
+      "path": "owner-records/vip10-checkout-20261209174700-48366632497/record.json",
+      "bytes": 1218,
+      "sha256": "601487ae46927199cbb2a5cd45f587b97fbde3af655f118ad533d17832b4ac00"
+    },
+    {
+      "path": "owner-records/vip10-checkout-20261216052600-49727167244/index.html",
+      "bytes": 1175,
+      "sha256": "027afa042b50190cb3c1bd3b9f9c54743802ccc034353a761f4f4166bd876d8d"
+    },
+    {
+      "path": "owner-records/vip10-checkout-20261216052600-49727167244/record.json",
+      "bytes": 1203,
+      "sha256": "daec84390309f0d4811d0e629364956d4b5a1dc20077d22ca1a6ca3d3d38746c"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261027134500-40619725371/index.html",
+      "bytes": 1730,
+      "sha256": "004d13385969c7c8713faae89a7ec02c68f10aba5c88f3e0e73bd67fd6b62ea3"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261027134500-40619725371/record.json",
+      "bytes": 659,
+      "sha256": "512460eb58c514e543384f1a4101c440dc0ed60aa71e2f930bdaf42d84fd3805"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261029040500-40816743097/index.html",
+      "bytes": 1754,
+      "sha256": "edcc72a146339a2ef15acee90b4629d25cb7e5eb3cf4114d3bd0be45eb8f334a"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261029040500-40816743097/record.json",
+      "bytes": 669,
+      "sha256": "147133ed8091578207810ad0c209c125a1bfb5afdbf270769b23b87fa258155b"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261030040600-41001336998/index.html",
+      "bytes": 1751,
+      "sha256": "578334236f86db9b0951e154b8bc509569d60bd8628c83b4e8adc735fe97d729"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261030040600-41001336998/record.json",
+      "bytes": 670,
+      "sha256": "f2793873d7fd95603dcbc751835e2d86c2bdf43446ae77b600713e8e44ddeac2"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261031083600-41185794376/index.html",
+      "bytes": 1826,
+      "sha256": "c1ddb4a786e3652ecb867a8217c8f87c9bacce665183c3faa08d097789ce027b"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261031083600-41185794376/record.json",
+      "bytes": 597,
+      "sha256": "2b6610e351bf7c13ce0dde549f08768ad315ba4d634f4327f82ba6707b8e69c6"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261101040500-41271917129/index.html",
+      "bytes": 1830,
+      "sha256": "a1427b70951f4af8302b15abe0cde18198e4f4421b4a4fbf40bc2aa736e0d4dd"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261101040500-41271917129/record.json",
+      "bytes": 830,
+      "sha256": "c550fe72f0390fae4ba69ea7caa28bc20cd8075ad29c67d806e8062955f62c97"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261103173300-41692539499/index.html",
+      "bytes": 1889,
+      "sha256": "256f4b3858f1c65c6c36b47a79a2d4977969fd841bedd8b5a0bde706d2148da9"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261103173300-41692539499/record.json",
+      "bytes": 813,
+      "sha256": "86a99e87d1eebc1a310613b563ef0e5ca2383aaa09252ce5608e34360d4521b0"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261104040300-41771128707/index.html",
+      "bytes": 1944,
+      "sha256": "21621c7d11ecbf90a2feb1038e4c1f5b8fb90c7429eb7c99d3aa3b03ce3b862a"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261104040300-41771128707/record.json",
+      "bytes": 866,
+      "sha256": "ecfc1b52b6a4bbbadad1461660fa27a8443b21d8e061516c6ade2212fc19a638"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261105041400-41967235836/index.html",
+      "bytes": 1876,
+      "sha256": "fbb08791a6621d869097fb00ec7c9d1f608c23b211f764d8b35c8a92ca40ff56"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261105041400-41967235836/record.json",
+      "bytes": 868,
+      "sha256": "2d3ca307c7e3c188ea7cdc1b0cc4935fd1d899ab37bf1d08347477fdd775b8de"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261106040200-42160577141/index.html",
+      "bytes": 1900,
+      "sha256": "c188f8d9bf35cc72c01f2ff0b096a7a3490e5b3c44ff18bd225981fa5179506f"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261106040200-42160577141/record.json",
+      "bytes": 891,
+      "sha256": "2982aa79bb9f0291b143335262699b4251b38b9592e4f3f31128b1b7b6f89710"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261106051000-42167230809/index.html",
+      "bytes": 1942,
+      "sha256": "fc932d2301498e9ce083511b9e20c540054f5abcca318497693a79f1f10c6c8e"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261106051000-42167230809/record.json",
+      "bytes": 894,
+      "sha256": "fbfaab5ff87c82fbcc8223b6d61fe47d9dd1eec9fcdf92ca8bd1faf280c4b0bf"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261107040500-42337235898/index.html",
+      "bytes": 1942,
+      "sha256": "fcc90a13cd3575a2508535eeb2c9151c7d698463e65dca1a234e51f146cc9da1"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261107040500-42337235898/record.json",
+      "bytes": 894,
+      "sha256": "352f9bef94c11aa75f7f956c6f6a29a145de1ae6c8db7fe3c3d0c3cf279cfade"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261109040300-42587417616/index.html",
+      "bytes": 1855,
+      "sha256": "ca2424aba9bef7c82946679e629021084d292e8f87f23a4780a7b82b0965e31a"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261109040300-42587417616/record.json",
+      "bytes": 845,
+      "sha256": "d66347a799534bacacbadb35ffd0b24b5d2c76b377a18ae9b04951c6730b1e17"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261110040900-42754352063/index.html",
+      "bytes": 1879,
+      "sha256": "ac3ff329827f01497deea3061ca7c6e73ac393bde66101fdff1e7a57fa47bb0d"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261110040900-42754352063/record.json",
+      "bytes": 868,
+      "sha256": "4057cd68eada72c994ee170250ed44e7141699384bac5497a055a64c3f8659f6"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261111071500-42978513339/index.html",
+      "bytes": 1856,
+      "sha256": "8e97703f3f440e81bad16d794c1cf4f92e57610fa6cbfca221aa5730c74a028b"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261111071500-42978513339/record.json",
+      "bytes": 869,
+      "sha256": "893a00e32a74031f7ac02fcf71e34442b07be74b02fc2ec7f9cb539e27dc6706"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261113052400-43372162727/index.html",
+      "bytes": 1884,
+      "sha256": "1ce920654ba728255da839d8cad308eae077bffe14dcd2c922960dbee937e07f"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261113052400-43372162727/record.json",
+      "bytes": 892,
+      "sha256": "a15834bd7835658c7c2c06763479bf6ff4217d9e8c155fe5607631c6e4bc3788"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261115060000-43684974330/index.html",
+      "bytes": 2024,
+      "sha256": "59301f79f12bdc1e6a97d78626f8cb844b126892ca884fe56c4b701f207c81ef"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261115060000-43684974330/record.json",
+      "bytes": 651,
+      "sha256": "23d7e9092032a4b938926ddedbdf3bca8650da47110bb5b68f38a555ddbf83c5"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261116050600-43808382351/index.html",
+      "bytes": 1944,
+      "sha256": "b310e541e4ecfc8ff0de66636fe2c803a4a8c9a9e516f1fd60aa72e28def9b27"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261116050600-43808382351/record.json",
+      "bytes": 657,
+      "sha256": "f872e3a62ea5313248e15bb9f4aedc44ab803ab1644aa9f9ee4b71b6137e2aeb"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261117044500-44020202939/index.html",
+      "bytes": 1914,
+      "sha256": "23b640c35533c5f0a9c0926097c04c17354a45a2be4b6ac325d698e0c466c79f"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261117044500-44020202939/record.json",
+      "bytes": 645,
+      "sha256": "a379f4114534b3dcd33a61525676b8fa9ec29d6a2a2b93c7321382ddaef6cafc"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261118045900-44241637412/index.html",
+      "bytes": 1903,
+      "sha256": "5a16d667a1810a003b7d745b1a62ac0c4b195d8ea01a681d8c46138f58a6e7ab"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261118045900-44241637412/record.json",
+      "bytes": 655,
+      "sha256": "b72251f7b1058b1f9950d4614ae40fdb23e6f36ac5a5ffed8b25f1037f1d435c"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261119050500-44463348015/index.html",
+      "bytes": 1843,
+      "sha256": "72432576dda51bcfe7947a2fc404a1d9f494fbe678f1a5e4352a18546a436a12"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261119050500-44463348015/record.json",
+      "bytes": 625,
+      "sha256": "bb88d4baed01b07ec3604c1bd27ce0403f5f09f332358688ffe8957a1833d411"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261120060700-44686313723/index.html",
+      "bytes": 1900,
+      "sha256": "efa96fe40c3c3e9f6dd8fab0b6143d3b0773a589243ee647de4994c1030e9d1e"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261120060700-44686313723/record.json",
+      "bytes": 641,
+      "sha256": "fa266f7e7d4099595302931df895bb66a2657d38dbe5cbde0892fbc3105250e0"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261121044300-44867928564/index.html",
+      "bytes": 1943,
+      "sha256": "14c62c22cb58c574ca4586eb8ef40423e5da1240e517f199e18a59e797e71ccb"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261121044300-44867928564/record.json",
+      "bytes": 859,
+      "sha256": "ab056713805430a76feb5fcf79ab0063064fa0ea4a51d0392cba62643177588d"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261123052000-45119593055/index.html",
+      "bytes": 2109,
+      "sha256": "1b0418ddcfaadc30987a3c23ca88d89ba3ef4a438e2973a9082f542e08ab85ce"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261123052000-45119593055/record.json",
+      "bytes": 895,
+      "sha256": "1576766b7d525a31186a918cae5062fb49cd2447f2ed2c1195c8dbbf2bd77ab1"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261123052000-45119874256/index.html",
+      "bytes": 2128,
+      "sha256": "8469ee3d9537ab3fbc7babf9edf1321e7798762032dcb40d2a29b9d3a5bf04bf"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261123052000-45119874256/record.json",
+      "bytes": 951,
+      "sha256": "7efb6b19c6272d66f1a597ee105efb24b6a0da886ccd9dfe09de0a69b011d6b8"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261126064107-45774662911/index.html",
+      "bytes": 2279,
+      "sha256": "42b2bf1d85b5c26a0ad39e0935f0ab909db1cd56623eaba2cf67e5a0b5accde8"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261126064107-45774662911/record.json",
+      "bytes": 1272,
+      "sha256": "a57480b7a8818003b791521b179b72adec30f207b5c993f424726b31c0805109"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261127204409-46104179238/index.html",
+      "bytes": 2116,
+      "sha256": "c8b18fd72380a25ca8a4d584b46438a9173b4c5ba8e8775ee1248cc27f7b800a"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261127204409-46104179238/record.json",
+      "bytes": 1125,
+      "sha256": "0bf5b6f4c1927c5ea084ee309c53badfd9d22b2ca5b996e7cb9db5de958bc661"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261128041317-46106857653/index.html",
+      "bytes": 2116,
+      "sha256": "339c5060f4e738f08fe7dc2df0c58a68aa386286042e04eb455aa1f414fe6cb1"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261128041317-46106857653/record.json",
+      "bytes": 1131,
+      "sha256": "434163f466668d70a3a61e0bcc8ce9ba7dbb9f2ce4293f736824447402f23f1e"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261129050810-46228174616/index.html",
+      "bytes": 2845,
+      "sha256": "da7c4d7d2eaf175c5264eae0140296d7a55df4641660a9f8dd5e1ad22910cbdf"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261129050810-46228174616/record.json",
+      "bytes": 1242,
+      "sha256": "29cd69042de8930724ec8c902ad21d4af75c08cedd95c670096898e296062987"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261129051951-46229262286/index.html",
+      "bytes": 2845,
+      "sha256": "48dd9d66873456155db436f36f687069ec9d3cdd3e298336139c2768a31bdb94"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261129051951-46229262286/record.json",
+      "bytes": 1242,
+      "sha256": "c3e240b8cd53044bdb3f1f562d49e30087b8761e20620cc45c1690c8878bf117"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261130151019-46462286418/index.html",
+      "bytes": 2100,
+      "sha256": "dca8e5dced7dd526fbc5ed5fd81964ed771ff56260524ade9efce3d395cb5a3d"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261130151019-46462286418/record.json",
+      "bytes": 1127,
+      "sha256": "0d4b8f9e8781d17532f6d7958eff5c609eb7b1d40e4acd4efa6d9f8908519ecb"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261201082937-46613026838/index.html",
+      "bytes": 2222,
+      "sha256": "36c88b7a48aa5fdfa68b4089bd8abb33e20420cbc2614f4a7e340d2e079a0d4d"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261201082937-46613026838/record.json",
+      "bytes": 1272,
+      "sha256": "76cb8339238273f6a968e9bc51819a3cbe5b1580b878866ae1b443bd794211ad"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261204173300-47328343506/index.html",
+      "bytes": 1553,
+      "sha256": "8016b799d229f3741de3a7c55c2d2292fe1d272378ea077349fed0be79867e60"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261204173300-47328343506/record.json",
+      "bytes": 878,
+      "sha256": "b09f3a5aeaa89f21b4394a93776055e16d87cbf8bc4ea765fb610bfffdd25344"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261212050100-49007829177/index.html",
+      "bytes": 1585,
+      "sha256": "3ee58f19292acbca093e94a072e1524fcde014ff1ea9dc9a1edc9d84f7d25917"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261212050100-49007829177/record.json",
+      "bytes": 929,
+      "sha256": "e34a570d40880224b46ab94177a77d929e65ef2c51e5e6c648e201a0871ab8a9"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261215091000-49497444531/index.html",
+      "bytes": 1592,
+      "sha256": "2481909ee25da5fbf74b76e88d4da57f5eb848a434cc2c137f453e2d23073777"
+    },
+    {
+      "path": "owner-records/vip10-owner-20261215091000-49497444531/record.json",
+      "bytes": 1114,
+      "sha256": "29b8a8415eb307e5651a169e4bde248e9613f8e48429eb5a400b4e71077a0a0e"
+    },
+    {
+      "path": "promotions/index.html",
+      "bytes": 17977,
+      "sha256": "51ad7196757971bff0cad5fa743a0b2090341043b3bcedb014e295fe9a5d20d9"
+    },
+    {
+      "path": "research/bpc-157-evidence-context/index.html",
+      "bytes": 45527,
+      "sha256": "768f22ec188a46d8712bbb3212898f753adbfbb5f24654531e0e6bdcfd824e21"
+    },
+    {
+      "path": "research/cjc-1295-context/index.html",
+      "bytes": 42827,
+      "sha256": "2bed93c694a3fa8585937034e3442e22550bc1e8d268cb92a819ea1687185c61"
+    },
+    {
+      "path": "research/ghk-cu-evidence-context/index.html",
+      "bytes": 42104,
+      "sha256": "ce97709e378390b64aac058961812a65b427888d9855fc0f704f0bf7b1f419e5"
+    },
+    {
+      "path": "research/human-and-animal-research/index.html",
+      "bytes": 40685,
+      "sha256": "d8710914f608579ad7b08d7bf095cbe0f93663a0e0a924022831af4f5d0651f5"
+    },
+    {
+      "path": "research/index.html",
+      "bytes": 50528,
+      "sha256": "72b15642d23ec45c64cd3177107f9b679cb235ca50b4691887516ad88c08c427"
+    },
+    {
+      "path": "research/ipamorelin-context/index.html",
+      "bytes": 42292,
+      "sha256": "e7b9181165cd6be6dd333aa83222e9f947649ee92f10e8567f2a38235413655c"
+    },
+    {
+      "path": "research/kpv-evidence-context/index.html",
+      "bytes": 42305,
+      "sha256": "58268df465f9e99c86a74efad84d3ec8ccf7f4471e87b7e0a2af163952158632"
+    },
+    {
+      "path": "research/laboratory-reports-and-study-results/index.html",
+      "bytes": 40846,
+      "sha256": "37c63d72355305d1e2b4d41572ec2515589af1974eab80019a9068c47a1e09ab"
+    },
+    {
+      "path": "research/observational-studies-and-trials/index.html",
+      "bytes": 43377,
+      "sha256": "62db6901a54907b3fbe1c1db5af27f6ac5b50b1d664791088bde7147f5324556"
+    },
+    {
+      "path": "research/recordal-studies-and-trials/index.html",
+      "bytes": 668,
+      "sha256": "1c245b3aee4ddb5960ca95e4782a162c1e3c10a1b8cadec2dc43494d764d7ae5"
+    },
+    {
+      "path": "research/retatrutide-trial-context/index.html",
+      "bytes": 43853,
+      "sha256": "5a4428de8e9bff909ec9cce3a4a06c4806f6e396d3c298a186ddd3f84623cc33"
+    },
+    {
+      "path": "research/reviews-and-randomized-trials/index.html",
+      "bytes": 40648,
+      "sha256": "79fe747d1f342899eaea589188386255e56ac5fa04ebca7dabb888537b38fd3d"
+    },
+    {
+      "path": "research/selank-semax-evidence-context/index.html",
+      "bytes": 42017,
+      "sha256": "91d223a8288133e13aabcfd1ad2843e31e57285101a40246f5983dbe42e761c2"
+    },
+    {
+      "path": "research/semaglutide-and-tirzepatide-study-designs/index.html",
+      "bytes": 41693,
+      "sha256": "35e9ea17f71cd1a5357bbd953802a5baa8587c691e0def43295f1626cde8757d"
+    },
+    {
+      "path": "research/semaglutide-evidence-context/index.html",
+      "bytes": 44277,
+      "sha256": "a71d373c9704b0ed4fe19db4ad4d96e6d265c89cd86a6c2ec94e907237fb3bb0"
+    },
+    {
+      "path": "research/sermorelin-regulatory-context/index.html",
+      "bytes": 41940,
+      "sha256": "938516867c9d0668218aa57c9fceef9e76a1354be0554c7a5a3c02325577833e"
+    },
+    {
+      "path": "research/tesamorelin-context/index.html",
+      "bytes": 42045,
+      "sha256": "049eaa1457f8bad1e1acf290437d750a3fd0a8ac9e4d9289e0a736f6243f5413"
+    },
+    {
+      "path": "research/thymosin-beta-4-context/index.html",
+      "bytes": 40662,
+      "sha256": "1e6b7e902e5d3b51aa7ace9913489ca4f4ffb37c0bdffa32b7dc1f7c12077ec0"
+    },
+    {
+      "path": "research/tirzepatide-evidence-context/index.html",
+      "bytes": 43441,
+      "sha256": "b3205bb7fe9104a8504abbb311daaf9b517ffb7342c754bce6ecc75405e10759"
+    },
+    {
+      "path": "research-policy/index.html",
+      "bytes": 39931,
+      "sha256": "3bd1c89288a78b3636780b78bfd5a812e7229024e724d8b0e09efe738d64ba85"
+    },
+    {
+      "path": "resources/analytical-evidence-decision-tree/index.html",
+      "bytes": 65353,
+      "sha256": "a4f8a46ea95a58d95015766a34026786b8ffd96f85ffeb1ab650ff8a6bcd17a4"
+    },
+    {
+      "path": "resources/canadian-regulatory-source-checklist/index.html",
+      "bytes": 59884,
+      "sha256": "7403b2d1eb9fd39df4caab1d31c0aaec4aa8b7ce6fe755899a5585706c10e26a"
+    },
+    {
+      "path": "resources/change-log-method/index.html",
+      "bytes": 41407,
+      "sha256": "9131e4f49b34105529b8c6ad5fc657635938d5f99e403b15ef121df7dd872e65"
+    },
+    {
+      "path": "resources/checking-citations/index.html",
+      "bytes": 41893,
+      "sha256": "8cfe311dbddda0c482149480b4c8c936ebb0992a947975be2cbef7b6048dfcef"
+    },
+    {
+      "path": "resources/clinicaltrials-guide/index.html",
+      "bytes": 42916,
+      "sha256": "47d0a9f77fd043befe484acc51494ed327715fe7c54a2f1ad07313e91c3aa756"
+    },
+    {
+      "path": "resources/commercial-coa-vs-certificate-of-analyst/index.html",
+      "bytes": 55943,
+      "sha256": "ccdace97c68c2b53ccc12e3edf9a504a67a895d403e25db079096f36adea09c1"
+    },
+    {
+      "path": "resources/current-record-archive-transcript/index.html",
+      "bytes": 36832,
+      "sha256": "ca02daf5bc7c4b382483c669b288bbc0261b0b2b094fcbf04c054a454f2fc572"
+    },
+    {
+      "path": "resources/drug-analysis-service-literacy/index.html",
+      "bytes": 56970,
+      "sha256": "76ed40fb9c2ff5293f00331c6e7505746215650ab746e8052b9e41ecb204ab4b"
+    },
+    {
+      "path": "resources/editorial-questions/index.html",
+      "bytes": 42522,
+      "sha256": "3750e87c395e68b213b07a17c1076fb92ed0ab5177bd56e8e9744f214045f9f6"
+    },
+    {
+      "path": "resources/evidence-glossary/index.html",
+      "bytes": 43156,
+      "sha256": "17f27f70939d50c501f6a26e2d71b5e2c334d584f5612174773fd6fd0fec407e"
+    },
+    {
+      "path": "resources/fda-databases/index.html",
+      "bytes": 42268,
+      "sha256": "babc4e3c414d096675e9c4ab21e0512992a77a1721c169481b88e00547b287b2"
+    },
+    {
+      "path": "resources/health-canada-databases/index.html",
+      "bytes": 42337,
+      "sha256": "b831d5f0f873a243898f0787ea70e01f954b10ed0b906a1d83b529b212868b6e"
+    },
+    {
+      "path": "resources/index.html",
+      "bytes": 50063,
+      "sha256": "f71010101eb897188cf4b2565470ccda8558ec6fcae2b48447a148f6d3440aa1"
+    },
+    {
+      "path": "resources/label-quantity-calculator/index.html",
+      "bytes": 50384,
+      "sha256": "0983be25752777199ae7515c79af9f996be5c56a5734b5804b32d71fcd7d304d"
+    },
+    {
+      "path": "resources/promo-discount-coupon-code-transcript/index.html",
+      "bytes": 36312,
+      "sha256": "c203be56589e47db3f70e611d7150ef2065c8385584b66674809c2942959f6cc"
+    },
+    {
+      "path": "resources/pubmed-guide/index.html",
+      "bytes": 42154,
+      "sha256": "4aa77ba868788e1825ddf6b34727bfe5249369cd9d56d48fc970c1a5b29dd5a6"
+    },
+    {
+      "path": "resources/reading-recalls/index.html",
+      "bytes": 42345,
+      "sha256": "a9d8a149d238be2e4927a976d9c4ede36938ee82009d7e349b027aa1f5adccba"
+    },
+    {
+      "path": "resources/storage-and-handling/index.html",
+      "bytes": 50271,
+      "sha256": "1d5116edd026d2eb5403acb5ae559d512597d8e8574fa59f8a1031f3637a3976"
+    },
+    {
+      "path": "resources/verification-glossary/index.html",
+      "bytes": 43166,
+      "sha256": "5af6edd23b7669a596770bd7ac13a3b28014a5a3ec8a0a482aface4acec4a64a"
+    },
+    {
+      "path": "resources/vip10-cart-record-verification-transcript/index.html",
+      "bytes": 37914,
+      "sha256": "52406046a11fb58aeedf60d0df3326754d096bc1f6856a106911b0b8894768a8"
+    },
+    {
+      "path": "resources/what-is-vip10-promo-code-transcript/index.html",
+      "bytes": 35884,
+      "sha256": "816caf1715694e2718a6ea696ff138746139c57bd412a6dc737ecdfcac5966e5"
+    },
+    {
+      "path": "robots.txt",
+      "bytes": 88,
+      "sha256": "8500fe4f2fc63a15b143d3fdf4d2589fa6cc652f4beea7b0519a4f1aa8726169"
+    },
+    {
+      "path": "sitemap.xml",
+      "bytes": 42516,
+      "sha256": "d5733d272de7b5c765ac24a7714e3bb7af6315f04d63b8f7424bf7ac199a0776"
+    },
+    {
+      "path": "static-route-map.json",
+      "bytes": 25652,
+      "sha256": "393fcab2a1e7af84158d80651288a3cfcc8037a1d8607464d237d346e9bbdd3d"
+    },
+    {
+      "path": "verification-archive/index.html",
+      "bytes": 42081,
+      "sha256": "d0fc65ccb4583c1369ae8e1a45371d3ce4b870724c3fefe138dd06edf4bf01ef"
+    },
+    {
+      "path": "verification-archive/vip10-observed-20261018-230318/record.json",
+      "bytes": 433,
+      "sha256": "4f959747d3e6cd65b9687e3e33222433712d131402ee939e6ff3c75b5ddc78cd"
+    },
+    {
+      "path": "verification-archive/vip10-observed-20261019-161519/record.json",
+      "bytes": 500,
+      "sha256": "0d31610d7e4c8058eb37c2292ac252ffaf7ec6930761e70d5e4f5cd1bcef55de"
+    },
+    {
+      "path": "verification-archive/vip10-observed-20261020-112311/record.json",
+      "bytes": 500,
+      "sha256": "0fdfa5ee2360f7f237d33b81dddf6b5ffab9099dfe12545195e160781ac7b18b"
+    },
+    {
+      "path": "verification-archive/vip10-observed-20261020-114144/record.json",
+      "bytes": 512,
+      "sha256": "706c1a50f7b91a04e291ea1405d31c04866a39880cb0bf30e6bfaf7c345e3771"
+    },
+    {
+      "path": "verification-archive/vip10-observed-20261021-040806/index.html",
+      "bytes": 1694,
+      "sha256": "4f8ceb6dbab364e1db391bffbc10468fa231112c36408baef877997783bc438f"
+    },
+    {
+      "path": "verification-archive/vip10-observed-20261021-040806/record.json",
+      "bytes": 562,
+      "sha256": "ab0408a5be3ea7e5b12ee0128686c2a07ebb85b3c0b4104e6dd8ead244f3716f"
+    },
+    {
+      "path": "verification-archive/vip10-observed-20261022-040824/index.html",
+      "bytes": 1817,
+      "sha256": "dcd60498872b4ebab39911ab1a1a76b83190ff3ed721abd72fd191bd4f13636d"
+    },
+    {
+      "path": "verification-archive/vip10-observed-20261022-040824/record.json",
+      "bytes": 546,
+      "sha256": "64d66eb88ee062ccddbbd5826eebb8c51bd93b4deb9b3d1ec8db8de801ff059b"
+    },
+    {
+      "path": "verification-archive/vip10-observed-20261023-040550/index.html",
+      "bytes": 1817,
+      "sha256": "b744e22337afcf57824f375c725ad6abbdea5f8e0c63f31dc9d0e5ede1e26854"
+    },
+    {
+      "path": "verification-archive/vip10-observed-20261023-040550/record.json",
+      "bytes": 546,
+      "sha256": "4c038c4c82e59dd343ca24394725d8d5b4113a10653fb62fe64e75cf403e612a"
+    },
+    {
+      "path": "verification-archive/vip10-observed-20261025-134530/index.html",
+      "bytes": 1648,
+      "sha256": "9d69997204f91d401c7d5e5fd63e06e15de8d400fd0148a1a1a23d9e812d896b"
+    },
+    {
+      "path": "verification-archive/vip10-observed-20261025-134530/record.json",
+      "bytes": 518,
+      "sha256": "32e0349cc1c92978a52200d5ae44357a04735f595c0e06c0016d791b39bbe012"
+    },
+    {
+      "path": "verification-feed.json",
+      "bytes": 54113,
+      "sha256": "b1ef9e1a6f1be989f6795322f4deff05223fec6e574aa29fae98c665e49432f3"
+    },
+    {
+      "path": "verification-history/index.html",
+      "bytes": 6923,
+      "sha256": "162019823936da9d1973261bc2fcf98ae05d1c7cca99461c9c3d499362655363"
+    },
+    {
+      "path": "verification-ledger/index.html",
+      "bytes": 58922,
+      "sha256": "c7919e42753bad11680c5dea4302590c5e168d4cefd5272058309274977922aa"
+    },
+    {
+      "path": "verification-protocol/index.html",
+      "bytes": 22563,
+      "sha256": "46483ea01ccba37e85a642ba8d791c3080518cc3c7c156c7038ac0ad2dbc1dbc"
+    },
+    {
+      "path": "vip10/index.html",
+      "bytes": 25228,
+      "sha256": "48e70f11470f6b28374ac3395e5b1a3968528b5cb08ddbd49c88437962467b9a"
+    },
+    {
+      "path": "vip10-evidence-index/index.html",
+      "bytes": 17545,
+      "sha256": "b8f07a9edc5032568494488783568a5227565d9e3205029a81b1ff397f29aa84"
+    }
+  ]
+}

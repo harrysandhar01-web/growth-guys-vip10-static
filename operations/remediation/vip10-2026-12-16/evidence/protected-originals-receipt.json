@@ -1,0 +1,15 @@
+{
+  "accepted_source_unchanged": true,
+  "checks": [
+    {
+      "file": "public/api/current-record.json",
+      "sha256": "acc70cb690e75939f377c88d7606df0b8be4157273ef136492bf597e524ea600",
+      "match": true
+    },
+    {
+      "file": "public/evidence/vip10-checkout-20261216052600-49727167244/checkout.jpg",
+      "sha256": "4f81b9254f2702dc4e0f5f3dedf59855e85a110a289dd147326e53bf0a10ee78",
+      "match": true
+    }
+  ]
+}

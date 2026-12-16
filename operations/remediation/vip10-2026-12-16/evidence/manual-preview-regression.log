@@ -1,0 +1,34 @@
+Current GUID and sitemap URL stay unique after repeat publication; historical entries unchanged.
+{"status":"api_aliases_synchronized","site":"VIP10","record_reference":"vip10-checkout-20261215121500-0","routes":["/api/current-record","/current-record.json","/api/variants","/api/variants/"],"unsupported_static_variants":["/api/current-record.json/","/current-record.json/"]}
+does-vip10-work/index.html
+evidence-system-status/index.html
+faq/index.html
+growth-guys-10-percent-off-code/index.html
+growth-guys-discount-code/index.html
+growth-guys-promo-code-guide/index.html
+growth-guys/canada-checkout-limitations/index.html
+growth-guys/cart-guide/index.html
+growth-guys/checkout-change-record/index.html
+growth-guys/code-compatibility-checklist/index.html
+growth-guys/code-status-maintenance/index.html
+growth-guys/discount-code-terms-reading/index.html
+growth-guys/index.html
+growth-guys/order-total-explanation/index.html
+growth-guys/product-availability-claims/index.html
+growth-guys/public-cart-logs/index.html
+growth-guys/reddit-codes/index.html
+growth-guys/vip10-cart-proof/index.html
+guides/index.html
+how-we-verify/index.html
+index.html
+verification-archive/index.html
+verification-history/index.html
+vip10-evidence-index/index.html
+vip10/index.html
+25 existing routes updated; accepted JSON/evidence, owner blocks and history untouched
+18 current sitemap modification dates synchronized; historical URLs untouched
+0 current-equivalent VIP10 pages repaired; static history/owner blocks retained
+{"ownerPublishedRecord":"vip10-checkout-20261215121500-0","profile":"vip10","status":"source_consistent"}
+{"currentFacingPages":6,"record":"vip10-checkout-20261215121500-0","observedAt":"2026-12-15T12:15:00.000Z","displayDate":"December 15, 2026","product":"Manual checkout preview item","subtotal":"440.00","discount":"44.00","total":"356.40","historyPreserved":false}
+{"publicRouteCount":260,"mappedRouteCount":266,"nextAssetCount":125,"deploymentState":"built_not_deployed"}
+{"status":"local_preview_validated_not_accepted","profile":"vip10","record_reference":"vip10-checkout-20261215121500-0","observed_at":"2026-12-15T12:15:00.000Z","total_cad":"356.40","output":"/tmp/manual-checkout-test-4GxQrw/preview"}
