@@ -10,7 +10,8 @@ const pages = ['index.html', 'vip10/index.html', 'growth-guys-discount-code/inde
 const selectors = /current-record-refresh|verification-record-summary|current-verification-banner|search-evidence-module|verification-artifact|ledger-section/;
 function assert(ok, message) { if (!ok) throw new Error(message); }
 const hasStaleDatedCopy = text => [...text.matchAll(/(?:October|November) \d{1,2}, 2026/g)].some(match => match[0] !== date);
-const staleLegacyAmountPattern = new RegExp(['32.40', '36.00', '45.00', '52.40'].filter(value => ![record.subtotal_cad, record.discount_cad, record.total_cad].includes(value)).map(value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'));
+const currentAmounts = new Set([record.subtotal_cad, record.discount_cad, record.total_cad, record.shipping_cad, record.currency_fee_discount_cad, record.bitcoin_adjustment_cad].filter(value => value != null));
+const staleLegacyAmountPattern = new RegExp(['32.40', '36.00', '45.00', '52.40'].filter(value => !currentAmounts.has(value)).map(value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'));
 for (const file of pages) {
   const html = read(file);
   const head = html.split('</head>')[0];
