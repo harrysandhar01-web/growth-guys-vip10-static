@@ -222,18 +222,19 @@
     "/owner-records/vip10-checkout-20261208113431-48055495242/": "/owner-records/vip10-checkout-20261208113431-48055495242/index.html",
     "/owner-records/vip10-checkout-20261209174700-48366632497/": "/owner-records/vip10-checkout-20261209174700-48366632497/index.html",
     "/guides/vip10-sale-price-vs-code/": "/guides/vip10-sale-price-vs-code/index.html",
-    "/owner-records/vip10-checkout-20261216052600-49727167244/": "/owner-records/vip10-checkout-20261216052600-49727167244/index.html"
+    "/owner-records/vip10-checkout-20261216052600-49727167244/": "/owner-records/vip10-checkout-20261216052600-49727167244/index.html",
+    "/guides/vip10-expiry-date/": "/guides/vip10-expiry-date/index.html"
   },
   "deploymentState": "built_not_deployed",
   "canonicalSnapshot": {
     "generatedAt": "2026-10-19T16:29:50.000Z",
-    "publicRouteCount": 258,
+    "publicRouteCount": 259,
     "nextAssetCount": 125,
     "publicHostedAssetCount": 3,
     "currentRecordEventKey": "vip10-observed-20261019-161519",
     "currentRecordObservedAt": "2026-10-19T16:15:19.000Z",
     "sourceOrigin": "https://growthguysvip10.ca",
-    "sitemapUrlCount": 257
+    "sitemapUrlCount": 259
   },
   "dynamicControlPlaneExcluded": [
     "owner authentication",
@@ -243,5 +244,6 @@
     "scheduled verification",
     "database-backed current record"
   ],
-  "ownerControlled": true
+  "ownerControlled": true,
+  "lastEditorialPublishedAt": "2026-12-16T18:14:19.819Z"
 }

@@ -10,6 +10,18 @@
       "publishedAt": "2026-11-28T22:54:00.000Z",
       "actor": "owner",
       "reason": "Publish original evidence-led competitor comparison editorial."
+    },
+    {
+      "publicationKey": "vip10-editorial-20261216181419-d21f0ebee78e",
+      "site": "VIP10",
+      "domain": "growthguysvip10.ca",
+      "route": "/guides/vip10-expiry-date/",
+      "title": "VIP10 Expiry Date: Sale Deadlines vs Code Check Dates",
+      "contentSha256": "d21f0ebee78ede2c222326ed8542aca341a12b4b1d41fa5346fb24b1ac52d4bc",
+      "publishedAt": "2026-12-16T18:14:19.819Z",
+      "actor": "owner",
+      "reason": "Publish an original expiry-date reader guide in the authorized content lane.",
+      "verificationArtifactsPreserved": true
     }
   ]
 }
