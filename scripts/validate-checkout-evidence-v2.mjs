@@ -4,6 +4,20 @@ import crypto from 'node:crypto';
 
 const CONFIG = { vip10: { code: 'VIP10', repository: 'harrysandhar01-web/growth-guys-vip10-static' }, growth10: { code: 'GROWTH10', repository: 'harrysandhar01-web/growth-guys-growth10-static' } };
 const ROUTE = 'GitHub Actions isolated anonymous Playwright context';
+const LOCAL_ROUTE = 'LOCALHOST CONTROLLED MERCHANT FIXTURE — NOT PRODUCTION';
+const localFixture = raw => raw.fixture === true && raw.provenance?.observationContext === LOCAL_ROUTE;
+function rehearsalOrigin(raw) {
+  requireThat(process.env.CHECKOUT_REHEARSAL === 'isolated-fixture-only', 'fixture_not_allowed_in_production');
+  const markerPath=path.join(process.cwd(),'ISOLATED_CHECKOUT_REHEARSAL.json');
+  requireThat(fs.existsSync(markerPath), 'fixture_not_allowed_in_production');
+  const marker=JSON.parse(fs.readFileSync(markerPath));
+  requireThat(marker.fixtureOnly===true && marker.merchantVerification===false && marker.ownerAcceptance===false && marker.publicDeployment===false, 'explicit_isolated_fixture_marker_required');
+  const origin=new URL(marker.merchantOrigin);
+  requireThat(origin.origin===marker.merchantOrigin && origin.protocol==='http:' && ['127.0.0.1','localhost','[::1]'].includes(origin.hostname), 'fixture_must_be_localhost');
+  return origin.origin;
+}
+const routeFor = raw => localFixture(raw) ? LOCAL_ROUTE : ROUTE;
+const eventFor = (raw, profile, date, observed) => localFixture(raw) ? `${profile}-${date}-isolated-localhost-${observed.getTime()}` : `${profile}-${date}-github-${raw.provenance?.runId}-${raw.provenance?.runAttempt}-${observed.getTime()}`;
 const forbiddenActions = ['personal_details_entered', 'contact_details_entered', 'identity_entered', 'address_entered', 'payment_details_entered', 'order_submitted', 'payment_submitted'];
 const requireThat = (ok, why) => { if (!ok) throw new Error('checkout_evidence_invalid:' + why); };
 const digest = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
@@ -72,11 +86,32 @@ function validateApplication(raw, observed, code) {
 }
 function validateProvenance(raw) {
   const p = raw.provenance;
+  if(localFixture(raw)) {
+    rehearsalOrigin(raw);
+    requireThat(p.source==='browser-runner' && p.fixture===true && p.anonymous===true && p.isolatedContext===true && p.githubActions===false && ['repository','workflow','runId','runAttempt','sourceRevision'].every(k=>p[k]===null), 'honest_local_fixture_provenance_required');
+    return;
+  }
   requireThat(p?.source === 'browser-runner' && p.observationContext === ROUTE && p.anonymous === true && p.isolatedContext === true && p.githubActions === true, 'explicit_GitHub_anonymous_runner_provenance_required');
   requireThat(/^harrysandhar01-web\/[a-zA-Z0-9_.-]+$/.test(p.repository || '') && /^\.github\/workflows\/[a-zA-Z0-9_.-]+\.ya?ml$/.test(p.workflow || '') && /^\d+$/.test(String(p.runId || '')) && /^\d+$/.test(String(p.runAttempt || '')) && /^[a-f0-9]{40}$/.test(p.sourceRevision || ''), 'GitHub_run_provenance_required');
   requireThat(!raw.fixture || (process.env.CHECKOUT_REHEARSAL === 'isolated-fixture-only' && fs.existsSync(path.join(process.cwd(), 'ISOLATED_CHECKOUT_REHEARSAL.json'))), 'fixture_not_allowed_in_production');
 }
-function factsFromCapture(raw, originalHtml) {
+function validateProductSource(raw, originalHtml, root, observed, product) {
+  const origin=localFixture(raw) ? rehearsalOrigin(raw) : 'https://growthguys.com';
+  const u=new URL(raw.productUrl || 'about:blank');
+  requireThat(u.origin===origin && /^\/shop\/[a-z0-9-]+\/$/.test(u.pathname) && !u.search && !u.hash && !u.username && !u.password, 'source_merchant_product_URL_required');
+  if(!raw.productSourceHtml) {
+    requireThat(originalHtml.includes(raw.productUrl), 'source_merchant_product_URL_required');
+    return;
+  }
+  const p=raw.productSourceHtml, html=readSource(root,p,'original_product_HTML').toString('utf8');
+  const at=exactDate(p.capturedAt), add=exactDate(p.addStartedAt);
+  requireThat(p.url===raw.productUrl && at<=add && add.getTime()<raw.code_application.input_capture_timestamp_ms && at.getTime()>=raw.code_application.clean_cart_capture_timestamp_ms && observed-at<15*60*1000, 'product_source_URL_time_binding');
+  const canonicals=(html.match(/<link\b[^>]*>/gi) || []).filter(x=>/\brel=["']canonical["']/i.test(x));
+  requireThat(canonicals.length===1 && decode(canonicals[0].match(/\bhref=["']([^"']+)["']/i)?.[1] || '')===p.url, 'product_source_exact_canonical_required');
+  const titles=(html.match(/<h1\b[^>]*>[\s\S]*?<\/h1>/gi) || []).filter(x=>/\bclass=["'][^"']*\bproduct_title\b/i.test(x));
+  requireThat(titles.length===1 && plain(titles[0])===product && p.productName===product, 'product_source_checkout_name_binding');
+}
+function factsFromCapture(raw, originalHtml, root, observed) {
   const visible = raw.visibleFacts;
   requireThat(visible?.scope === 'checkout' && visible.visibleText, 'visible_checkout_source_required');
   const v = visible.visibleText;
@@ -87,7 +122,7 @@ function factsFromCapture(raw, originalHtml) {
   }
   const item = plain(v.product).match(/^(.+?)\s*(?:×|x|quantity\s*:)\s*(\d+)\s*$/i);
   requireThat(item && item[1].length <= 250 && Number.isSafeInteger(Number(item[2])) && Number(item[2]) >= 1, 'visible_product_and_quantity_required');
-  requireThat(/^https:\/\/growthguys\.com\/shop\/[a-z0-9-]+\/$/.test(raw.productUrl || '') && originalHtml.includes(raw.productUrl), 'source_merchant_product_URL_required');
+  validateProductSource(raw, originalHtml, root, observed, item[1].trim());
   const code = CONFIG[raw.profileId].code;
   requireThat(new RegExp('\\bCoupon:\\s*' + code + '\\b', 'i').test(v.codeDiscount), 'exact_visible_coupon_required');
   const couponRows = (originalHtml.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi) || []).filter(x => /\bcart-discount\b/.test(x));
@@ -111,8 +146,9 @@ function captureIntegrity(capturePath, profile) {
   const absolute = path.resolve(capturePath), root = path.dirname(absolute);
   const raw = JSON.parse(fs.readFileSync(absolute));
   requireThat(raw.schemaVersion === 2 && raw.profileId === profile && raw.code === cfg.code, 'site_or_code_identity');
-  requireThat(raw.observationType === 'checkout' && raw.checkoutVerified === true && raw.checkoutUrl === 'https://growthguys.com/checkout/', 'successful_exact_checkout_required');
+  requireThat(raw.observationType === 'checkout' && raw.checkoutVerified === true && raw.checkoutUrl === (localFixture(raw) ? rehearsalOrigin(raw) : 'https://growthguys.com')+'/checkout/' && (localFixture(raw) || raw.finalUrl === undefined || raw.finalUrl===raw.checkoutUrl), 'successful_exact_checkout_required');
   const observed = exactDate(raw.observedAt);
+  if(localFixture(raw)) requireThat(raw.finalUrl===raw.checkoutUrl, 'exact_fixture_checkout_required');
   validateProvenance(raw);
   requireThat(raw.evidence?.kind === 'original-screenshot' && raw.evidence.transformed === false && raw.evidence.capturedAt === raw.observedAt, 'original_screenshot_exact_capture');
   originalImage(readSource(root, raw.evidence, 'original_screenshot'));
@@ -123,7 +159,7 @@ function captureIntegrity(capturePath, profile) {
   requireThat(structured.profileId === profile && structured.code === cfg.code && structured.checkoutVerified === true && structured.observedAt === raw.observedAt && canonical(structured.visibleFacts) === canonical(raw.visibleFacts), 'structured_observation_binding_mismatch');
   const html = htmlBytes.toString('utf8');
   validateSafety(raw, html); validateApplication(raw, observed, cfg.code);
-  return { raw, facts: factsFromCapture(raw, html), root, observed };
+  return { raw, facts: factsFromCapture(raw, html, root, observed), root, observed };
 }
 function excerptFor(raw, facts) {
   const code = raw.code.toLowerCase();
@@ -136,14 +172,14 @@ export function prepareRunnerCapture(capturePath, output, profile) {
   const out = path.resolve(output), privateRoot = path.join(out, 'private-capture');
   requireThat(!out.split(path.sep).some(x => ['public', '.pages-deploy', 'owner-records'].includes(x)), 'private_output_required');
   fs.mkdirSync(privateRoot, { recursive: true });
-  for (const source of [raw.evidence, raw.sourceHtml, raw.structuredObservation]) fs.copyFileSync(path.join(root, source.path), path.join(privateRoot, source.path));
+  for (const source of [raw.evidence, raw.sourceHtml, raw.structuredObservation, ...(raw.productSourceHtml ? [raw.productSourceHtml] : [])]) fs.copyFileSync(path.join(root, source.path), path.join(privateRoot, source.path));
   fs.copyFileSync(capturePath, path.join(privateRoot, 'runner-receipt.json'));
   const publicRoot = path.join(out, 'candidate'); fs.mkdirSync(publicRoot, { recursive: true });
   fs.copyFileSync(path.join(root, raw.evidence.path), path.join(publicRoot, raw.evidence.path));
   const excerpt = excerptFor(raw, facts), excerptPath = profile + '-checkout-summary-excerpt.html';
   fs.writeFileSync(path.join(publicRoot, excerptPath), excerpt);
-  const p = { schemaVersion: 2, profile, site: raw.code, code: raw.code, status: 'successful_merchant_observation', run_type: 'automated', browser_route: ROUTE,
-    merchant_url: raw.checkoutUrl, event_key: `${profile}-${captureDateKey(raw.observedAt)}-github-${raw.provenance.runId}-${raw.provenance.runAttempt}-${observed.getTime()}`, evidence_date: captureDateKey(raw.observedAt), evidence_timezone: 'America/Vancouver', observed_at: raw.observedAt,
+  const p = { schemaVersion: 2, profile, site: raw.code, code: raw.code, status: localFixture(raw)?'isolated_fixture_observation':'successful_merchant_observation', run_type: 'automated', browser_route: routeFor(raw),
+    merchant_url: raw.checkoutUrl, event_key: eventFor(raw,profile,captureDateKey(raw.observedAt),observed), evidence_date: captureDateKey(raw.observedAt), evidence_timezone: 'America/Vancouver', observed_at: raw.observedAt,
     previous_record_reference: raw.previous_record_reference ?? null, ...facts, product_url: raw.productUrl, currency: 'CAD', bitcoin_adjustment: '0.00', tax: null, tax_scope: 'no separate tax line displayed; no address entered',
     scope: raw.scope, payment_method: raw.payment_method, gateway: raw.gateway, payment_method_selected: raw.payment_method_selected, payment_method_changed: raw.payment_method_changed, code_application: raw.code_application, form_value_audit: raw.form_value_audit,
     original_screenshot: { path: raw.evidence.path, sha256: raw.evidence.sha256, capture_timestamp_ms: observed.getTime(), transformed: false },
@@ -158,11 +194,11 @@ export function validateCheckoutPackageV2(packagePath, profile) {
   const cfg = CONFIG[profile]; requireThat(cfg, 'unknown_site_profile');
   const absolute = path.resolve(packagePath), dir = path.dirname(absolute), bytes = fs.readFileSync(absolute), p = JSON.parse(bytes);
   requireThat(p.schemaVersion === 2 && p.profile === profile && p.site === cfg.code && p.code === cfg.code, 'site_or_code_identity');
-  requireThat(p.status === 'successful_merchant_observation' && p.run_type === 'automated' && p.browser_route === ROUTE, 'GitHub_checkout_provenance_required');
-  requireThat(p.merchant_url === 'https://growthguys.com/checkout/' && p.currency === 'CAD' && Number.isSafeInteger(p.quantity) && p.quantity >= 1, 'merchant_currency_or_quantity');
+  requireThat(p.status === (localFixture(p)?'isolated_fixture_observation':'successful_merchant_observation') && p.run_type === 'automated' && p.browser_route === routeFor(p), 'GitHub_checkout_provenance_required');
+  requireThat(p.merchant_url === (localFixture(p)?rehearsalOrigin(p):'https://growthguys.com')+'/checkout/' && p.currency === 'CAD' && Number.isSafeInteger(p.quantity) && p.quantity >= 1, 'merchant_currency_or_quantity');
   const observed = exactDate(p.observed_at);
   requireThat(p.evidence_timezone === 'America/Vancouver' && captureDateKey(p.observed_at) === p.evidence_date, 'Vancouver_evidence_date');
-  requireThat(p.event_key === `${profile}-${p.evidence_date}-github-${p.provenance?.runId}-${p.provenance?.runAttempt}-${observed.getTime()}`, 'event_identity');
+  requireThat(p.event_key === eventFor(p,profile,p.evidence_date,observed), 'event_identity');
   const privateRoot = process.env.PRIVATE_CAPTURE_ROOT;
   requireThat(privateRoot && path.isAbsolute(privateRoot) && !privateRoot.split(path.sep).includes('public'), 'private_capture_root_required');
   const receiptBytes = readSource(path.resolve(privateRoot), p.private_capture_receipt, 'private_capture_receipt');
@@ -183,5 +219,5 @@ export function validateCheckoutPackageV2(packagePath, profile) {
   if (alreadyCurrent) {
     requireThat(previous.source_record_reference === p.previous_record_reference && previous.observed_at === p.observed_at && previous.evidence_sha256 === p.original_screenshot.sha256 && previous.product_name === p.product && previous.product_url === p.product_url && previous.quantity === p.quantity && previous.subtotal_cad === p.subtotal && previous.discount_cad === p.discount && previous.shipping_cad === p.shipping && previous.currency_fee_discount_cad === p.currency_fee_discount && previous.total_cad === p.total && previous.charge_usd === p.charge_usd && previous.publication_phase === 'owner_accepted', 'already_current_evidence_mismatch');
   } else requireThat(typeof previous.record_reference === 'string' && previous.record_reference.length > 0 && observed > new Date(previous.observed_at), 'new_observation_must_follow_authoritative_current_record');
-  return { status: alreadyCurrent ? 'validated_existing_checkout_record' : 'validated_checkout_candidate', profile, code: cfg.code, event_key: p.event_key, observed_at: p.observed_at, authoritative_previous_record_reference: previous.record_reference, supplied_previous_record_reference: p.previous_record_reference ?? null, lineage_reconciled: !alreadyCurrent && p.previous_record_reference !== previous.record_reference, package_sha256: digest(bytes), screenshot_sha256: p.original_screenshot.sha256, subtotal: p.subtotal, discount: p.discount, shipping: p.shipping, currency_fee_discount: p.currency_fee_discount, total: p.total, schemaVersion: 2, original_html_sha256: raw.sourceHtml.sha256, private_capture_receipt_sha256: p.private_capture_receipt.sha256, owner_accepted: false, publication_authorized: false, validated_at: new Date().toISOString() };
+  return { status: localFixture(raw)?'validated_isolated_fixture_candidate':alreadyCurrent ? 'validated_existing_checkout_record' : 'validated_checkout_candidate', profile, code: cfg.code, event_key: p.event_key, observed_at: p.observed_at, authoritative_previous_record_reference: previous.record_reference, supplied_previous_record_reference: p.previous_record_reference ?? null, lineage_reconciled: !alreadyCurrent && p.previous_record_reference !== previous.record_reference, package_sha256: digest(bytes), screenshot_sha256: p.original_screenshot.sha256, subtotal: p.subtotal, discount: p.discount, shipping: p.shipping, currency_fee_discount: p.currency_fee_discount, total: p.total, schemaVersion: 2, original_html_sha256: raw.sourceHtml.sha256, private_capture_receipt_sha256: p.private_capture_receipt.sha256, owner_accepted: false, publication_authorized: false, validated_at: new Date().toISOString() };
 }
