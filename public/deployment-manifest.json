@@ -3,10 +3,10 @@
   "profileId": "vip10",
   "code": "VIP10",
   "canonicalOrigin": "https://growthguysvip10.ca",
-  "generatedAt": "2026-12-15T08:29:03.845Z",
+  "generatedAt": "2026-12-16T05:32:01.184Z",
   "source": "canonical_public_html_snapshot",
-  "eventKey": "vip10-owner-20261215091000-49497444531",
-  "recordPublishedAt": "2026-12-15T08:29:03.845Z",
+  "eventKey": "vip10-checkout-20261216052600-49727167244",
+  "recordPublishedAt": "2026-12-16T05:32:01.184Z",
   "staticRoutes": {
     "/": "/index.html",
     "/about-the-desk/": "/about-the-desk/index.html",
@@ -221,12 +221,13 @@
     "/owner-records/vip10-checkout-20261207172600-47987415054/": "/owner-records/vip10-checkout-20261207172600-47987415054/index.html",
     "/owner-records/vip10-checkout-20261208113431-48055495242/": "/owner-records/vip10-checkout-20261208113431-48055495242/index.html",
     "/owner-records/vip10-checkout-20261209174700-48366632497/": "/owner-records/vip10-checkout-20261209174700-48366632497/index.html",
-    "/guides/vip10-sale-price-vs-code/": "/guides/vip10-sale-price-vs-code/index.html"
+    "/guides/vip10-sale-price-vs-code/": "/guides/vip10-sale-price-vs-code/index.html",
+    "/owner-records/vip10-checkout-20261216052600-49727167244/": "/owner-records/vip10-checkout-20261216052600-49727167244/index.html"
   },
   "deploymentState": "built_not_deployed",
   "canonicalSnapshot": {
     "generatedAt": "2026-10-19T16:29:50.000Z",
-    "publicRouteCount": 257,
+    "publicRouteCount": 258,
     "nextAssetCount": 125,
     "publicHostedAssetCount": 3,
     "currentRecordEventKey": "vip10-observed-20261019-161519",

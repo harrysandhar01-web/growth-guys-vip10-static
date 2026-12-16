@@ -1123,6 +1123,22 @@
       "cartSubtotal": "525.00",
       "displayedTotal": "425.25",
       "evidenceUrl": "https://growthguysvip10.ca/evidence/2026-12-15-vip10-manual/original-checkout.jpg"
+    },
+    {
+      "recordReference": "vip10-checkout-20261216052600-49727167244",
+      "recordUrl": "/owner-records/vip10-checkout-20261216052600-49727167244/",
+      "checkedAt": "2026-12-16T05:26:00.000Z",
+      "status": "accepted",
+      "recordType": "Verified at checkout",
+      "productName": "MOTS-c",
+      "currency": "CAD",
+      "code": "VIP10",
+      "cartSubtotal": "360.00",
+      "discountAmount": "36.00",
+      "displayedTotal": "311.60",
+      "shipping": "20.00",
+      "currencyFeeDiscount": "32.40",
+      "evidenceUrl": "/evidence/vip10-checkout-20261216052600-49727167244/checkout.jpg"
     }
   ],
   "health": {
