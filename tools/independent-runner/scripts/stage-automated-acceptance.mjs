@@ -16,6 +16,10 @@ const r=JSON.parse(fs.readFileSync(receiptPath));
 if(r.captureValidated!==true||r.profile!==profile||r.code!==profile.toUpperCase())throw Error('exact_capture_validation_required');
 if(r.validationStatus==='validated_existing_checkout_record'){outputs({candidate:false,reason:'existing_accepted_record_preserved'});process.exit();}
 if(r.validationStatus!=='validated_checkout_candidate'||!/^[a-zA-Z0-9_-]+$/.test(r.eventKey))throw Error('new_validated_site_candidate_required');
+const originalCandidate=JSON.parse(fs.readFileSync(r.packagePath));
+const source=originalCandidate.provenance;
+if(source?.repository!==process.env.GITHUB_REPOSITORY||source.workflow!=='.github/workflows/automated-checkout-accept.yml'||source.sourceRevision!==process.env.GITHUB_SHA)throw Error('exact_original_capture_source_required');
+if(String(source.runId)!==process.env.GITHUB_RUN_ID){outputs({candidate:false,reason:'original_capture_preserved_requires_authenticated_original_run_recovery',original_source_run_id:source.runId});process.exit();}
 const evidence=`public/evidence/${r.eventKey}`;
 const privateRoot=`operations/automated-checkout/${r.eventKey}/private-capture`;
 if(fs.existsSync(evidence))throw Error('original_event_directory_already_exists');
