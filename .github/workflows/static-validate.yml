@@ -98,6 +98,8 @@ jobs:
         env:
           RESPONSIVE_RECEIPT_DIR: private-results/public-browser/localhost-regression
         run: node scripts/test-vip10-responsive-browser.mjs .pages-deploy
+      - name: Test isolated control measurement and safe contrast classification
+        run: node scripts/test-production-browser-isolated.mjs --self-test
       - name: Check real public mobile and desktop behavior
         env:
           SITE_CODE: VIP10

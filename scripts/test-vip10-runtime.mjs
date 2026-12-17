@@ -6,7 +6,8 @@ const runtime = fs.readFileSync(new URL('./static-root-runtime.js', import.meta.
 function fixture(clipboardWorks = true) {
   const events = {};
   const menu = { attributes: { 'aria-expanded': 'false' }, getAttribute(k) { return this.attributes[k]; }, setAttribute(k, v) { this.attributes[k] = v; }, addEventListener(k, fn) { events['menu:' + k] = fn; } };
-  const nav = { style: {}, addEventListener(k, fn) { events['nav:' + k] = fn; } };
+  const classes = new Set();
+  const nav = { style: {}, classList: { toggle(k, on) { if (on) classes.add(k); else classes.delete(k); }, remove(k) { classes.delete(k); }, contains(k) { return classes.has(k); } }, addEventListener(k, fn) { events['nav:' + k] = fn; } };
   const button = { textContent: 'Copy code', style: {}, addEventListener(k, fn) { events['copy:' + k] = fn; } };
   const subtotal = { value: '150', addEventListener(k, fn) { events['subtotal:' + k] = fn; } };
   const results = [{}, {}];
@@ -20,8 +21,11 @@ function fixture(clipboardWorks = true) {
   return { events, menu, nav, button, subtotal, results, clipboard, timers, fallback: () => fallbackCopied };
 }
 test('menu toggle closes after internal navigation', () => {
-  const f = fixture(); f.events['menu:click'](); assert.equal(f.menu.attributes['aria-expanded'], 'true'); assert.equal(f.nav.style.display, 'flex');
-  f.events['nav:click']({ target: { closest: () => ({}) } }); assert.equal(f.menu.attributes['aria-expanded'], 'false'); assert.equal(f.nav.style.display, '');
+  const f = fixture(); f.events['menu:click'](); assert.equal(f.menu.attributes['aria-expanded'], 'true'); assert.equal(f.nav.classList.contains('is-open'), true);
+  assert.equal(f.nav.style.display, undefined);
+  f.events['menu:click'](); assert.equal(f.menu.attributes['aria-expanded'], 'false'); assert.equal(f.nav.classList.contains('is-open'), false);
+  f.events['menu:click']();
+  f.events['nav:click']({ target: { closest: () => ({}) } }); assert.equal(f.menu.attributes['aria-expanded'], 'false'); assert.equal(f.nav.classList.contains('is-open'), false);
 });
 test('copy writes exact VIP10 code and resets feedback', async () => {
   const f = fixture(); await f.events['copy:click'](); assert.deepEqual(f.clipboard, ['VIP10']); assert.equal(f.button.textContent, 'Copied VIP10');

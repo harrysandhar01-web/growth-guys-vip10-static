@@ -24,6 +24,7 @@ assert '</script' not in runtime.lower()
 controls = ('<style data-vip10-static-controls="1">'
             '.copy-code-control button{min-height:44px;min-width:44px;display:inline-flex;'
             'align-items:center;justify-content:center;cursor:pointer}'
+            '.visual-notes-heading>.eyebrow{color:#f4e6b1}'
             '</style>')
 scripts = re.compile(r'<script\b(?P<attrs>[^>]*)>(?P<body>[\s\S]*?)(?:</script>|$)', re.I)
 changed = []

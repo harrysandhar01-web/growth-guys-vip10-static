@@ -1,0 +1,701 @@
+{
+  "schema_version": "1.0",
+  "site": "VIP10",
+  "canonical_origin": "https://growthguysvip10.ca",
+  "current_record_reference": "vip10-checkout-20261216052600-49727167244",
+  "current_observed_at": "2026-12-16T05:26:00.000Z",
+  "current_record_url": "https://growthguysvip10.ca/api/current-record.json",
+  "scope": "Derived index of existing public records only; not a new verification or an independent validation. Historical corrections may have multiple references for one observation.",
+  "evidence_count": 61,
+  "evidence": [
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-checkout-20261216052600-49727167244/checkout.jpg",
+      "availability": "file_present_in_snapshot",
+      "sha256": "4f81b9254f2702dc4e0f5f3dedf59855e85a110a289dd147326e53bf0a10ee78",
+      "bytes": 357964,
+      "record_references": [
+        "vip10-checkout-20261216052600-49727167244"
+      ],
+      "declared_hashes": [
+        "4f81b9254f2702dc4e0f5f3dedf59855e85a110a289dd147326e53bf0a10ee78"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-12-15-vip10-manual/original-checkout.jpg",
+      "availability": "file_present_in_snapshot",
+      "sha256": "7bc90b01127ee6c91971a6e4ace7f7bfa8a28923f9a071d6a1362a62da708f98",
+      "bytes": 328751,
+      "record_references": [
+        "vip10-owner-20261215091000-49497444531"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-12-12-vip10-hmg01-checkout/vip10-final-checkout-original.jpg",
+      "availability": "file_present_in_snapshot",
+      "sha256": "3c9c2e1a240cbf934d19e2dede01a06d177839c8a01215378ab34c416de2b4a5",
+      "bytes": 391848,
+      "record_references": [
+        "vip10-owner-20261212050100-49007829177"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-checkout-20261209174700-48366632497/checkout.jpg",
+      "availability": "file_present_in_snapshot",
+      "sha256": "7103af7f0725b9695b099fc7141ff999aa03edaf0f3e81194b3f4462a9681452",
+      "bytes": 79549,
+      "record_references": [
+        "vip10-checkout-20261209174700-48366632497"
+      ],
+      "declared_hashes": [
+        "7103af7f0725b9695b099fc7141ff999aa03edaf0f3e81194b3f4462a9681452"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-12-08-vip10-ghk-cu/checkout-final.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "ef80633ddd1a4b4d33d8d40be7baa0b841e3b31575333e4c1d38adbfaaf48463",
+      "bytes": 34336,
+      "record_references": [
+        "vip10-checkout-20261208113431-48055495242"
+      ],
+      "declared_hashes": [
+        "ef80633ddd1a4b4d33d8d40be7baa0b841e3b31575333e4c1d38adbfaaf48463"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-12-08-vip10-ghk-cu/source-excerpt.html",
+      "availability": "file_present_in_snapshot",
+      "sha256": "c2bc5dcb52ba73863f16af90b4b5e642bfcbc419d3481d2c87f1509af63167a9",
+      "bytes": 876,
+      "record_references": [
+        "vip10-checkout-20261208113431-48055495242"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-checkout-20261207172600-47987415054/checkout.jpg",
+      "availability": "file_present_in_snapshot",
+      "sha256": "ac3c347a5a97fc593452ecbcecd8d8f8e457b2f66f0f499c96d1687abd2d9d11",
+      "bytes": 401067,
+      "record_references": [
+        "vip10-checkout-20261207172600-47987415054"
+      ],
+      "declared_hashes": [
+        "ac3c347a5a97fc593452ecbcecd8d8f8e457b2f66f0f499c96d1687abd2d9d11"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-12-04-vip10-5-amino-1mq/original-checkout.jpg",
+      "availability": "file_present_in_snapshot",
+      "sha256": "7fa0ba1a669a8ee0a79a69d55c17e8d2c828e1a061a2d32f25cc759811bd9a5f",
+      "bytes": 315700,
+      "record_references": [
+        "vip10-owner-20261204173300-47328343506"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-12-01-vip10-tirzepatide-laptop-1796113777832/original-checkout.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "556e73d86918396d35d354b2b09d5c24b163d53798e75e0bbc0571e3287eedcd",
+      "bytes": 33806,
+      "record_references": [
+        "vip10-owner-20261201082937-46613026838"
+      ],
+      "declared_hashes": [
+        "556e73d86918396d35d354b2b09d5c24b163d53798e75e0bbc0571e3287eedcd"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-12-01-vip10-tirzepatide-laptop-1796113777832/source-excerpt.html",
+      "availability": "file_present_in_snapshot",
+      "sha256": "061cc9e3e8f001124d1422fe86d7add77534fb3672341061ba9e73cf4cb565c1",
+      "bytes": 787,
+      "record_references": [
+        "vip10-owner-20261201082937-46613026838"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-30-vip10-laptop-checkout/vip10-final-checkout-original.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "a56543a3857ddd130dd9e9383f5d67f9da71b6e44347d0eab52cce0be291b659",
+      "bytes": 33522,
+      "record_references": [
+        "vip10-owner-20261130151019-46462286418"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-29-vip10-laptop-interac-1795929591528/original-checkout.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "eec6713e75b88ffaa6b22be54b6ee338b68598fe88a2c6d573bff89797cc0fbd",
+      "bytes": 26970,
+      "record_references": [
+        "vip10-owner-20261129051951-46229262286"
+      ],
+      "declared_hashes": [
+        "eec6713e75b88ffaa6b22be54b6ee338b68598fe88a2c6d573bff89797cc0fbd"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-29-vip10-laptop-interac-1795929591528/source-excerpt.html",
+      "availability": "file_present_in_snapshot",
+      "sha256": "d3398c56ce0dbc3f232060a825c99280468d5b195a76d44864234d678abc91c0",
+      "bytes": 769,
+      "record_references": [
+        "vip10-owner-20261129051951-46229262286"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-29-vip10-laptop-interac-1795928864878/original-checkout.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "d672d30852a51a635b94b94ee959c76f7849760d0c290749ac340eb01eb2d767",
+      "bytes": 35496,
+      "record_references": [
+        "vip10-owner-20261129050810-46228174616"
+      ],
+      "declared_hashes": [
+        "d672d30852a51a635b94b94ee959c76f7849760d0c290749ac340eb01eb2d767"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-29-vip10-laptop-interac-1795928864878/source-excerpt.html",
+      "availability": "file_present_in_snapshot",
+      "sha256": "d3398c56ce0dbc3f232060a825c99280468d5b195a76d44864234d678abc91c0",
+      "bytes": 769,
+      "record_references": [
+        "vip10-owner-20261129050810-46228174616"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-28-vip10-laptop-checkout/vip10-final-checkout-original.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "fed8eba924119dadfb90f0ffd3e0afec160850a21fda50e389a0bb0348627aae",
+      "bytes": 38628,
+      "record_references": [
+        "vip10-owner-20261128041317-46106857653"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-27-vip10-laptop-checkout/vip10-final-checkout-original.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "89cbe925fd6614c9893fbe71a34f0dbf4875a0c3b340b831a1fde19a89f1a1d6",
+      "bytes": 40330,
+      "record_references": [
+        "vip10-owner-20261127204409-46104179238"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-26-vip10-laptop-checkout/vip10-final-checkout-original.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "fec9fc2193b49568b30271ef03263f5ee3697b4828c3a4988ef64ddf3d65565c",
+      "bytes": 42782,
+      "record_references": [
+        "vip10-owner-20261126064107-45774662911"
+      ],
+      "declared_hashes": [
+        "fec9fc2193b49568b30271ef03263f5ee3697b4828c3a4988ef64ddf3d65565c"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-26-vip10-laptop-checkout/vip10-checkout-summary-excerpt.html",
+      "availability": "file_present_in_snapshot",
+      "sha256": "05df7c4645942398aaa20544ab91b8edb6a8bb035b55c67572a05882472e4d97",
+      "bytes": 2016,
+      "record_references": [
+        "vip10-owner-20261126064107-45774662911"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-23-vip10-cart-only/vip10-cart-final-original.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "8e89dbc0b9bc3141cc14ea9407e9d1ea7956bf0da1974a6a9fb9c0976f2ae952",
+      "bytes": 26150,
+      "record_references": [
+        "vip10-owner-20261123052000-45119593055",
+        "vip10-owner-20261123052000-45119874256"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-20-vip10-cart-only-recovery/vip10-cart-code-applied.html",
+      "availability": "file_present_in_snapshot",
+      "sha256": "8dc589166f01a628e59db8727e730f567997bae4a1e6573fbd1502e36a33f195",
+      "bytes": 467794,
+      "record_references": [
+        "vip10-owner-20261121044300-44867928564"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-20-vip10-cart-only/vip10-cart-code-applied.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "df9f5956f82d116cc88edbb0620f5621a27fa62284aa43ebe8b03411dfc9fea5",
+      "bytes": 27276,
+      "record_references": [
+        "vip10-owner-20261120060700-44686313723"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-19-vip10-cart-only/vip10-cart-code-applied.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "166c80cc68a10b6bab0826edbd83a04a25706a21eb7467ec7db2672a000611f4",
+      "bytes": 30630,
+      "record_references": [
+        "vip10-owner-20261119050500-44463348015"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-17-vip10-cart-only/vip10-cart-code-applied.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "f3acd59dbd0ae9ebf5bd1df7f55e35195d1ee7e653690b664902debfa98b146d",
+      "bytes": 30330,
+      "record_references": [
+        "vip10-owner-20261118045900-44241637412",
+        "vip10-owner-20261117044500-44020202939"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-16-vip10-cart-only/vip10-cart-code-applied.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "d0f247e63b9c3ed152a2cb8546f526845a125a52859c5145d0c519070677a3fd",
+      "bytes": 67016,
+      "record_references": [
+        "vip10-owner-20261116050600-43808382351"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-15-vip10-interac-checkout/final-interac-checkout.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "0044dca099159b1c9d1a3ffa35039b070a3e1d2bf142aa4beaa8a7bc78dbbee1",
+      "bytes": 37912,
+      "record_references": [
+        "vip10-owner-20261115060000-43684974330"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-13/vip10-cart-final.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "235ba961cb9b48f51cb121f7e39da92dfb8c0ba7306df12c08d9a81900e5e199",
+      "bytes": 87154,
+      "record_references": [
+        "vip10-owner-20261113052400-43372162727"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-11/vip10-cart-final.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "945c6532927bc7b17f024ad056877273cd79ce2f5ac771713a94bb90a8b5b245",
+      "bytes": 89182,
+      "record_references": [
+        "vip10-owner-20261111071500-42978513339"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-09/vip10-final-cart.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "c0e4a39301a62e13ba9c338d323efa9448d29a867acb49a1dbd26c7aabf12926",
+      "bytes": 83694,
+      "record_references": [
+        "vip10-owner-20261110040900-42754352063"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-08/vip10-final-cart.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "87bb106dcbb7a7959147552691cba28f97e84b526fd7e045492c10dea8bc87a7",
+      "bytes": 70170,
+      "record_references": [
+        "vip10-owner-20261109040300-42587417616"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-07/vip10-final-cart.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "c2318f154e3786dfea1902ca24c14eec83988e2147e4b7d11d35aa4681884f8b",
+      "bytes": 83684,
+      "record_references": [
+        "vip10-owner-20261107040500-42337235898"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-06/vip10-cart-final.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "2ba0e6d96f1a72c1a4af691a166cad1ca1aa7b674ccc2c0b9b4cc49a1006000a",
+      "bytes": 87472,
+      "record_references": [
+        "vip10-owner-20261106051000-42167230809"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-06/vip10-original-cart.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "fe4617d5cc11abcfd8c1005fe5732db2b6aab3cc6614bae188b41680020bc633",
+      "bytes": 63390,
+      "record_references": [
+        "vip10-owner-20261106040200-42160577141"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-05/vip10-original-cart.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "29ece174a165a8c12a65b3dab46b467195353f63063e7d46274dbbd5d589d4d3",
+      "bytes": 72828,
+      "record_references": [
+        "vip10-owner-20261105041400-41967235836"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-04/vip10-original-cart.png",
+      "availability": "file_present_in_snapshot",
+      "sha256": "f0c51b52148237c32acfa8be84d073422fe51494294bd8d52754ccb94ffd9218",
+      "bytes": 27986,
+      "record_references": [
+        "vip10-owner-20261104040300-41771128707"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-11-03/vip10-original-cart.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "eb91b927c1426914053072d5e4164b42a1de7cc3a113b2ae6d18acb2248b8b61",
+      "bytes": 27614,
+      "record_references": [
+        "vip10-owner-20261103173300-41692539499"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20261025-134530/",
+      "availability": "evidence_page_present_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20261025-134530"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20261013-064415/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20261013-064415"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20261012-042800/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20261012-042800"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20261009-190630/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20261009-190630"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20261008-034313/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20261008-034313"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20261007-000416/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20261007-000416"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20261006-000840/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20261006-000840"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20261005-000549/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20261005-000549"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20261004-000844/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20261004-000844"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20261003-000458/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20261003-000458"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20261002-001026/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20261002-001026"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20261001-011548/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20261001-011548"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20260930-004926/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20260930-004926"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20260929-012130/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20260929-012130"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20260928-005531/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20260928-005531"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20260927-011526/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20260927-011526"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20260926-011953/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20260926-011953"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20260925-003313/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20260925-003313"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20260924-001946/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20260924-001946"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20260923-003359/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20260923-003359"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20260922-002243/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20260922-002243"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20260921-001833/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20260921-001833"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20260920-012236/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20260920-012236"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20260919-160840/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20260919-160840"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-observed-20260918-005800/",
+      "availability": "referenced_not_found_in_snapshot",
+      "sha256": null,
+      "bytes": null,
+      "record_references": [
+        "vip10-observed-20260918-005800"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    }
+  ]
+}

@@ -1,0 +1,826 @@
+{
+  "schema_version": "1.0",
+  "site": "VIP10",
+  "canonical_origin": "https://growthguysvip10.ca",
+  "current_record_reference": "vip10-checkout-20261216052600-49727167244",
+  "current_observed_at": "2026-12-16T05:26:00.000Z",
+  "current_record_url": "https://growthguysvip10.ca/api/current-record.json",
+  "scope": "Derived index of existing public records only; not a new verification or an independent validation. Historical corrections may have multiple references for one observation.",
+  "record_count": 63,
+  "records": [
+    {
+      "record_reference": "vip10-checkout-20261216052600-49727167244",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-checkout-20261216052600-49727167244/",
+      "observed_at": "2026-12-16T05:26:00.000Z",
+      "published_at": "2026-12-16T05:32:01.184Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_current_record",
+      "current": true,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-checkout-20261216052600-49727167244/checkout.jpg"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261215091000-49497444531",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261215091000-49497444531/",
+      "observed_at": "2026-12-15T09:10:00.000Z",
+      "published_at": "2026-12-15T08:29:03.845Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-12-15-vip10-manual/original-checkout.jpg"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261212050100-49007829177",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261212050100-49007829177/",
+      "observed_at": "2026-12-12T05:01:00.000Z",
+      "published_at": "2026-12-12T18:20:07.597Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-12-12-vip10-hmg01-checkout/vip10-final-checkout-original.jpg"
+      ]
+    },
+    {
+      "record_reference": "vip10-checkout-20261209174700-48366632497",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-checkout-20261209174700-48366632497/",
+      "observed_at": "2026-12-09T17:47:00.000Z",
+      "published_at": "2026-12-09T17:51:32.843Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-checkout-20261209174700-48366632497/checkout.jpg"
+      ]
+    },
+    {
+      "record_reference": "vip10-checkout-20261208113431-48055495242",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-checkout-20261208113431-48055495242/",
+      "observed_at": "2026-12-08T11:34:31.072Z",
+      "published_at": "2026-12-08T12:02:14.467Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-12-08-vip10-ghk-cu/checkout-final.webp",
+        "https://growthguysvip10.ca/evidence/2026-12-08-vip10-ghk-cu/source-excerpt.html"
+      ]
+    },
+    {
+      "record_reference": "vip10-checkout-20261207172600-47987415054",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-checkout-20261207172600-47987415054/",
+      "observed_at": "2026-12-07T17:26:00.000Z",
+      "published_at": "2026-12-08T04:33:15.886Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-checkout-20261207172600-47987415054/checkout.jpg"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261204173300-47328343506",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261204173300-47328343506/",
+      "observed_at": "2026-12-04T17:33:00.000Z",
+      "published_at": "2026-12-04T11:47:38.592Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-12-04-vip10-5-amino-1mq/original-checkout.jpg"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261201082937-46613026838",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261201082937-46613026838/",
+      "observed_at": "2026-12-01T08:29:37.832Z",
+      "published_at": "2026-12-01T09:05:39.915Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-12-01-vip10-tirzepatide-laptop-1796113777832/original-checkout.webp",
+        "https://growthguysvip10.ca/evidence/2026-12-01-vip10-tirzepatide-laptop-1796113777832/source-excerpt.html"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261130151019-46462286418",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261130151019-46462286418/",
+      "observed_at": "2026-11-30T15:10:19.237Z",
+      "published_at": "2026-11-30T16:29:12.704Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-30-vip10-laptop-checkout/vip10-final-checkout-original.webp"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261129051951-46229262286",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261129051951-46229262286/",
+      "observed_at": "2026-11-29T05:19:51.528Z",
+      "published_at": "2026-11-29T05:28:39.697Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-29-vip10-laptop-interac-1795929591528/original-checkout.webp",
+        "https://growthguysvip10.ca/evidence/2026-11-29-vip10-laptop-interac-1795929591528/source-excerpt.html"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261129050810-46228174616",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261129050810-46228174616/",
+      "observed_at": "2026-11-29T05:08:10.160Z",
+      "published_at": "2026-11-29T05:13:57.199Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-29-vip10-laptop-interac-1795928864878/original-checkout.webp",
+        "https://growthguysvip10.ca/evidence/2026-11-29-vip10-laptop-interac-1795928864878/source-excerpt.html"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261128041317-46106857653",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261128041317-46106857653/",
+      "observed_at": "2026-11-28T04:13:17.022Z",
+      "published_at": "2026-11-28T04:18:22.708Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-28-vip10-laptop-checkout/vip10-final-checkout-original.webp"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261127204409-46104179238",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261127204409-46104179238/",
+      "observed_at": "2026-11-27T20:44:09.815Z",
+      "published_at": "2026-11-28T03:43:34.714Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-27-vip10-laptop-checkout/vip10-final-checkout-original.webp"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261126064107-45774662911",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261126064107-45774662911/",
+      "observed_at": "2026-11-26T06:41:07.155Z",
+      "published_at": "2026-11-26T07:21:19.901Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-26-vip10-laptop-checkout/vip10-final-checkout-original.webp",
+        "https://growthguysvip10.ca/evidence/2026-11-26-vip10-laptop-checkout/vip10-checkout-summary-excerpt.html"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261123052000-45119593055",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261123052000-45119593055/",
+      "observed_at": "2026-11-23T05:20:00.000Z",
+      "published_at": null,
+      "source_status": "Verified cart-only observation",
+      "observation_scope": "Documented pre-payment cart observation; no checkout, identity, address, payment details, order submission or purchase was used.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-23-vip10-cart-only/vip10-cart-final-original.webp"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261123052000-45119874256",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261123052000-45119874256/",
+      "observed_at": "2026-11-23T05:20:00.000Z",
+      "published_at": null,
+      "source_status": "Verified cart-only observation",
+      "observation_scope": "Documented pre-payment cart observation; no checkout, identity, address, payment details, order submission or purchase was used.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-23-vip10-cart-only/vip10-cart-final-original.webp"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261121044300-44867928564",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261121044300-44867928564/",
+      "observed_at": "2026-11-21T04:43:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-20-vip10-cart-only-recovery/vip10-cart-code-applied.html"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261120060700-44686313723",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261120060700-44686313723/",
+      "observed_at": "2026-11-20T06:07:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-20-vip10-cart-only/vip10-cart-code-applied.webp"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261119050500-44463348015",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261119050500-44463348015/",
+      "observed_at": "2026-11-19T05:05:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-19-vip10-cart-only/vip10-cart-code-applied.webp"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261118045900-44241637412",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261118045900-44241637412/",
+      "observed_at": "2026-11-18T04:59:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-17-vip10-cart-only/vip10-cart-code-applied.webp"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261117044500-44020202939",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261117044500-44020202939/",
+      "observed_at": "2026-11-17T04:45:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-17-vip10-cart-only/vip10-cart-code-applied.webp"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261116050600-43808382351",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261116050600-43808382351/",
+      "observed_at": "2026-11-16T05:06:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-16-vip10-cart-only/vip10-cart-code-applied.webp"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261115060000-43684974330",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261115060000-43684974330/",
+      "observed_at": "2026-11-15T06:00:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-15-vip10-interac-checkout/final-interac-checkout.webp"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261113052400-43372162727",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261113052400-43372162727/",
+      "observed_at": "2026-11-13T05:24:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-13/vip10-cart-final.webp"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261111071500-42978513339",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261111071500-42978513339/",
+      "observed_at": "2026-11-11T07:15:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-11/vip10-cart-final.webp"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261110040900-42754352063",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261110040900-42754352063/",
+      "observed_at": "2026-11-10T04:09:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-09/vip10-final-cart.webp"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261109040300-42587417616",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261109040300-42587417616/",
+      "observed_at": "2026-11-09T04:03:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-08/vip10-final-cart.webp"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261107040500-42337235898",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261107040500-42337235898/",
+      "observed_at": "2026-11-07T04:05:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-07/vip10-final-cart.webp"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261106051000-42167230809",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261106051000-42167230809/",
+      "observed_at": "2026-11-06T05:10:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-06/vip10-cart-final.webp"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261106040200-42160577141",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261106040200-42160577141/",
+      "observed_at": "2026-11-06T04:02:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-06/vip10-original-cart.webp"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261105041400-41967235836",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261105041400-41967235836/",
+      "observed_at": "2026-11-05T04:14:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-05/vip10-original-cart.webp"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261104040300-41771128707",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261104040300-41771128707/",
+      "observed_at": "2026-11-04T04:03:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-04/vip10-original-cart.png"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261103173300-41692539499",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261103173300-41692539499/",
+      "observed_at": "2026-11-03T17:33:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-11-03/vip10-original-cart.webp"
+      ]
+    },
+    {
+      "record_reference": "vip10-owner-20261101040500-41271917129",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261101040500-41271917129/",
+      "observed_at": "2026-11-01T04:05:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "vip10-owner-20261031083600-41185794376",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261031083600-41185794376/",
+      "observed_at": "2026-10-31T08:36:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no purchase was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "vip10-owner-20261030040600-41001336998",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261030040600-41001336998/",
+      "observed_at": "2026-10-30T04:06:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "vip10-owner-20261029040500-40816743097",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261029040500-40816743097/",
+      "observed_at": "2026-10-29T04:05:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "vip10-owner-20261027134500-40619725371",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-owner-20261027134500-40619725371/",
+      "observed_at": "2026-10-27T13:45:00.000Z",
+      "published_at": null,
+      "source_status": "Verified at checkout",
+      "observation_scope": "Documented pre-payment checkout record; no order was made.",
+      "record_source": "existing_public_record",
+      "current": false,
+      "evidence_urls": []
+    },
+    {
+      "record_reference": "vip10-observed-20261025-134530",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20261025-134530/",
+      "observed_at": "2026-10-25T13:45:30Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented cart result",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/verification-archive/vip10-observed-20261025-134530/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20261013-064415",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20261013-064415/",
+      "observed_at": "2026-10-13T10:44:15.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented manual record",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20261013-064415/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20261012-042800",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20261012-042800/",
+      "observed_at": "2026-10-12T08:28:00.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented manual record",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20261012-042800/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20261009-190630",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20261009-190630/",
+      "observed_at": "2026-10-09T23:06:30.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented manual record",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20261009-190630/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20261008-034313",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20261008-034313/",
+      "observed_at": "2026-10-08T07:43:13.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented cart result",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20261008-034313/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20261007-000416",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20261007-000416/",
+      "observed_at": "2026-10-07T04:04:16.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented cart result",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20261007-000416/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20261006-000840",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20261006-000840/",
+      "observed_at": "2026-10-06T04:08:40.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented cart result",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20261006-000840/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20261005-000549",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20261005-000549/",
+      "observed_at": "2026-10-05T04:05:49.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented cart result",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20261005-000549/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20261004-000844",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20261004-000844/",
+      "observed_at": "2026-10-04T04:08:44.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented cart result",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20261004-000844/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20261003-000458",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20261003-000458/",
+      "observed_at": "2026-10-03T04:04:58.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented cart result",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20261003-000458/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20261002-001026",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20261002-001026/",
+      "observed_at": "2026-10-02T04:10:26.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented cart result",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20261002-001026/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20261001-011548",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20261001-011548/",
+      "observed_at": "2026-10-01T05:15:48.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented manual record",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20261001-011548/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20260930-004926",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20260930-004926/",
+      "observed_at": "2026-09-30T04:49:26.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented manual record",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20260930-004926/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20260929-012130",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20260929-012130/",
+      "observed_at": "2026-09-29T05:21:30.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented manual record",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20260929-012130/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20260928-005531",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20260928-005531/",
+      "observed_at": "2026-09-28T04:55:31.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented manual record",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20260928-005531/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20260927-011526",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20260927-011526/",
+      "observed_at": "2026-09-27T05:15:26.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented cart result",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20260927-011526/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20260926-011953",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20260926-011953/",
+      "observed_at": "2026-09-26T05:19:53.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented cart result",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20260926-011953/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20260925-003313",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20260925-003313/",
+      "observed_at": "2026-09-25T04:33:13.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented cart result",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20260925-003313/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20260924-001946",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20260924-001946/",
+      "observed_at": "2026-09-24T04:19:46.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented cart result",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20260924-001946/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20260923-003359",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20260923-003359/",
+      "observed_at": "2026-09-23T04:33:59.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented cart result",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20260923-003359/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20260922-002243",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20260922-002243/",
+      "observed_at": "2026-09-22T04:22:43.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented cart result",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20260922-002243/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20260921-001833",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20260921-001833/",
+      "observed_at": "2026-09-21T04:18:33.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented cart result",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20260921-001833/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20260920-012236",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20260920-012236/",
+      "observed_at": "2026-09-20T05:22:36.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented cart result",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20260920-012236/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20260919-160840",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20260919-160840/",
+      "observed_at": "2026-09-19T20:08:40.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented cart result",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20260919-160840/"
+      ]
+    },
+    {
+      "record_reference": "vip10-observed-20260918-005800",
+      "record_url": "https://growthguysvip10.ca/verification-archive/vip10-observed-20260918-005800/",
+      "observed_at": "2026-09-18T04:58:00.000Z",
+      "published_at": null,
+      "source_status": "accepted",
+      "observation_scope": "Documented manual record",
+      "record_source": "existing_public_verification_feed",
+      "current": false,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-observed-20260918-005800/"
+      ]
+    }
+  ]
+}
