@@ -179,18 +179,22 @@ jobs:
         run: node tools/independent-runner/scripts/execute-checkout-with-recovery.mjs
       # Exact durable post-capture stages only: validator infrastructure retries
       # are bounded; acceptance executes once. Publisher remains independent.
+      - name: Isolate the new receipt from the tracked owner receipt
+        id: acceptance_workspace
+        if: github.event_name == 'schedule'
+        run: bash scripts/prepare-checkout-workspace.sh
       - name: Prepare exact site-specific private handoff
         id: handoff
         if: (github.event_name == 'schedule' || inputs.mode == 'live')
         env:
           CAPTURE_PACKAGE: ${{ env.RUNNER_OUTPUT }}/checkout-package.json
-          SITE_SOURCE_ROOT: .
+          SITE_SOURCE_ROOT: ${{ steps.acceptance_workspace.outputs.root }}
           HANDOFF_OUTPUT: private-handoff
         run: node tools/independent-runner/scripts/execute-checkout-stage-with-recovery.mjs handoff
       - name: Accept validated package without publishing
         if: steps.handoff.outputs.candidate == 'true'
         env:
-          SITE_SOURCE_ROOT: .
+          SITE_SOURCE_ROOT: ${{ steps.acceptance_workspace.outputs.root }}
           EVIDENCE_PACKAGE: ${{ steps.handoff.outputs.evidence_package }}
           VALIDATION_RECEIPT: ${{ steps.handoff.outputs.validation_receipt }}
           PRIVATE_CAPTURE_ROOT: ${{ steps.handoff.outputs.private_capture_root }}
@@ -208,9 +212,9 @@ jobs:
         with:
           name: automated-checkout-acceptance
           path: |
-            operations/accepted-checkout.json
-            operations/automated-checkout/
-            ${{ steps.handoff.outputs.evidence_directory }}/
+            ${{ steps.acceptance_workspace.outputs.root }}/operations/accepted-checkout.json
+            ${{ steps.acceptance_workspace.outputs.root }}/operations/automated-checkout/
+            ${{ steps.acceptance_workspace.outputs.root }}/${{ steps.handoff.outputs.evidence_directory }}/
           retention-days: 30
           if-no-files-found: error
       - name: Preserve evidence and failed-stage recovery receipts
