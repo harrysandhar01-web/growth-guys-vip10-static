@@ -1,0 +1,39 @@
+import { SITES, OWNER, MERCHANT_STOP, validDateKey, localTime, CHECKPOINTS } from './github-watchdog.mjs';
+
+// Git refs are atomic, durable reservations, not mutable evidence or public posts.
+// Only profile/date/source IDs appear in their names; the object is an existing commit.
+export async function reserveSiteRecovery({ api, profile, dateKey, kind, sourceRunId, sha }) {
+  validDateKey(dateKey);
+  if (!SITES[profile] || !['missed-run', 'publication'].includes(kind) || !/^\d+$/.test(String(sourceRunId)) || !/^[a-f0-9]{40}$/.test(sha || '')) throw Error('recovery_reservation_identity_invalid');
+  const root = `repos/${SITES[profile].repository}`;
+  const name = `heads/automation-recovery/${profile}/${dateKey}/${kind}-${sourceRunId}`;
+  try { await api(`${root}/git/ref/${name}`); return { allowed: false, status: 'already_reserved_no_retry' }; }
+  catch (error) { if (error.status !== 404) throw error; }
+  try {
+    const receipt = await api(`${root}/git/refs`, { method: 'POST', body: { ref: `refs/${name}`, sha } });
+    if (receipt?.ref !== `refs/${name}` || receipt?.object?.sha !== sha) throw Error('atomic_ref_receipt_unconfirmed_no_dispatch');
+  }
+  catch (error) { return { allowed: false, status: 'reservation_failed_or_uncertain_no_dispatch', reason: error.message }; }
+  return { allowed: true, status: 'durably_reserved', ref: `refs/${name}` };
+}
+
+export function missedRunDecision({ profile, dateKey, schedule, now, runs, inventoryComplete, currentRecord, merchantStop = MERCHANT_STOP }) {
+  validDateKey(dateKey);
+  const deny = reason => ({ shouldRun: false, reason, dateKey, merchantContacted: false });
+  if (!SITES[profile] || (!CHECKPOINTS[schedule] && schedule !== '1 4 * * *')) throw Error('recovery_checkpoint_required');
+  if (['preflight', 'readiness'].includes(CHECKPOINTS[schedule]) || new Date(now) < new Date(`${dateKey}T21:01:00-07:00`)) return deny('not_due');
+  if (!inventoryComplete || !Array.isArray(runs)) return deny('complete_due_run_inventory_required');
+  if (!currentRecord || currentRecord.code !== SITES[profile].code || !Number.isFinite(Date.parse(currentRecord.observed_at))) return deny('authoritative_same_site_current_record_required');
+  if (['Verified at checkout', 'accepted'].includes(currentRecord.status) && localTime(currentRecord.observed_at).dateKey === dateKey) return deny('accepted_same_date_no_repeat');
+  if (merchantStop?.cleared !== true) return deny('known_HTTP403_security_stop_no_retry');
+  // Runs supplied here have been authenticated and exclude completed skipped checkpoint lanes.
+  if (runs.length) return deny('due_run_exists_no_full_run_retry');
+  return { shouldRun: true, reason: 'missing_primary_run_existing_engine_fallback', dateKey, scheduledAt: new Date(`${dateKey}T21:01:00-07:00`).toISOString(), precisionGuaranteed: false, merchantContacted: false };
+}
+
+export function assertRecoveryContext(env, self) {
+  const profile = env.RUNNER_PROFILE;
+  if (!SITES[profile] || env.GITHUB_ACTIONS !== 'true' || env.GITHUB_REPOSITORY !== SITES[profile].repository || env.GITHUB_REF !== 'refs/heads/main' || env.GITHUB_ACTOR !== OWNER || !/^\d+$/.test(env.GITHUB_RUN_ID || '') || !/^[a-f0-9]{40}$/.test(env.GITHUB_SHA || '')) throw Error('owner_same_site_main_recovery_required');
+  if (String(self.id) !== env.GITHUB_RUN_ID || self.repository?.full_name !== env.GITHUB_REPOSITORY || self.head_repository?.full_name !== env.GITHUB_REPOSITORY || self.head_sha !== env.GITHUB_SHA || self.actor?.login !== OWNER || self.triggering_actor?.login !== OWNER || self.head_branch !== 'main' || self.path !== '.github/workflows/automated-checkout-accept.yml' || self.event !== 'schedule') throw Error('authenticated_existing_engine_checkpoint_required');
+  return profile;
+}

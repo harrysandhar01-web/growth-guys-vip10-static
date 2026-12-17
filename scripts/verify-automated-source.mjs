@@ -56,9 +56,11 @@ export function verifyAutomatedSource(env = process.env) {
   demand(/^\d+$/.test(env.AUTOMATED_SOURCE_RUN_ID || '') && String(receipt.acceptance_workflow_run_id) === env.AUTOMATED_SOURCE_RUN_ID, 'exact_triggering_workflow_run_ID_required');
   const endpoint = `repos/${cfg.repository}/actions/runs/${receipt.acceptance_workflow_run_id}`;
   const run = ghJson(endpoint), artifacts = ghJson(endpoint + '/artifacts?per_page=100');
-  const artifact = checkAutomatedSourceMetadata({ run, artifacts, receipt, profile: env.SITE_PROFILE, repository: env.GITHUB_REPOSITORY, currentRevision: env.GITHUB_SHA });
   const actualHead = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', timeout: 15000 }).trim();
-  demand(actualHead === env.GITHUB_SHA, 'current_checkout_revision_mismatch');
+  const currentMain = execFileSync('git', ['rev-parse', 'origin/main'], { encoding: 'utf8', timeout: 15000 }).trim();
+  demand(actualHead === currentMain && /^[a-f0-9]{40}$/.test(actualHead), 'current_checkout_revision_mismatch');
+  try { execFileSync('git', ['merge-base', '--is-ancestor', env.GITHUB_SHA, actualHead], { timeout: 15000, stdio: 'pipe' }); } catch { demand(false, 'workflow_revision_not_ancestor_of_current_main'); }
+  const artifact = checkAutomatedSourceMetadata({ run, artifacts, receipt, profile: env.SITE_PROFILE, repository: env.GITHUB_REPOSITORY, currentRevision: actualHead });
   try { execFileSync('git', ['merge-base', '--is-ancestor', run.head_sha, actualHead], { timeout: 15000, stdio: 'pipe' }); } catch { demand(false, 'acceptance_source_not_ancestor_of_current_main'); }
   demand(pkg.schemaVersion === 2 && pkg.profile === env.SITE_PROFILE && pkg.code === cfg.code && receipt.evidence_package === packagePath && receipt.package_sha256 === hash(pkgBytes) && receipt.event_key === pkg.event_key && receipt.observed_at === pkg.observed_at && receipt.screenshot_sha256 === pkg.original_screenshot?.sha256, 'exact_package_acceptance_binding_required');
   demand(pkg.provenance?.repository === cfg.repository && String(pkg.provenance?.runId) === String(run.id) && pkg.provenance?.workflow === AUTOMATED_ACCEPTANCE.workflowPath && pkg.provenance?.sourceRevision === run.head_sha, 'capture_from_exact_acceptance_run_required');
@@ -79,7 +81,7 @@ export function verifyAutomatedSource(env = process.env) {
     demand(fs.readFileSync(path.join(extracted, receipt.official_validation_receipt)).equals(officialBytes), 'exact_artifact_validator_receipt_bytes_mismatch');
     demand(official.status === 'validated_checkout_candidate' && official.profile === env.SITE_PROFILE && official.code === cfg.code && official.event_key === pkg.event_key && official.observed_at === pkg.observed_at && official.package_sha256 === receipt.package_sha256 && official.screenshot_sha256 === pkg.original_screenshot.sha256, 'official_validation_binding_required');
     const validation = validateCheckoutPackage(packagePath, env.SITE_PROFILE);
-    demand(validation.status === 'validated_checkout_candidate', 'fresh_exact_site_validator_candidate_required');
+    demand(['validated_checkout_candidate', 'validated_existing_checkout_record'].includes(validation.status), 'fresh_exact_site_validator_candidate_required');
     return { schemaVersion: 2, status: 'authenticated_automated_source_verified', profile: env.SITE_PROFILE, code: cfg.code, repository: cfg.repository, owner: 'harrysandhar01-web', sourceWorkflowPath: run.path, sourceRunId: String(run.id), sourceRevision: run.head_sha, artifactId: artifact.id, artifactSha256: hash(archive), packageSha256: receipt.package_sha256, eventKey: pkg.event_key, observedAt: pkg.observed_at, verifiedAt: new Date().toISOString(), publicationAuthorized: false, note: 'Verified source for existing owner publisher only. Does not authorize a deployment or claim live publication.' };
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }

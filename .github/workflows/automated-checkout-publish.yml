@@ -87,9 +87,13 @@ jobs:
         if: steps.accepted.outputs.candidate == 'true'
       - uses: actions/upload-pages-artifact@v3
         if: steps.accepted.outputs.candidate == 'true'
-        with: {path: ./.pages-deploy}
+        with:
+          path: ./.pages-deploy
+          name: github-pages-${{ github.run_id }}-attempt-${{ github.run_attempt }}
       - uses: actions/deploy-pages@v4
         if: steps.accepted.outputs.candidate == 'true'
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-attempt-${{ github.run_attempt }}
         id: deploy
       - name: Independent uncached canonical, API, slash and evidence readback
         if: steps.accepted.outputs.candidate == 'true'
@@ -109,7 +113,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: automated-publication-receipts-vip10-${{ github.run_id }}
+          name: automated-publication-receipts-vip10-${{ github.run_id }}${{ github.run_attempt > 1 && format('-attempt-{0}', github.run_attempt) || '' }}
           path: |
             operations/automated-source.json
             artifacts/

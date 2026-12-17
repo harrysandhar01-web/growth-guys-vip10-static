@@ -98,9 +98,10 @@ export function recoveryPlan({ profile, incident, source, currentRecord, accepte
   if (!['publication', 'deployment', 'readback'].includes(incident.stage)) return deny('retained_stage_adapter_unavailable_no_full_run_rerun');
   if (!acceptedReceipt?.validated || acceptedReceipt.profile !== profile || acceptedReceipt.sourceRunId !== source.runId || acceptedReceipt.sourceSha !== source.sourceSha || !acceptedReceipt.recordReference || !acceptedReceipt.observedAt) return deny('exact_valid_accepted_original_evidence_required');
   if (Object.values(PROTECTED_RECORDS).includes(acceptedReceipt.recordReference)) return deny('protected_manual_record_never_rerun');
-  if (currentRecord?.record_reference && currentRecord.record_reference !== acceptedReceipt.recordReference && new Date(currentRecord.observed_at) >= new Date(acceptedReceipt.observedAt)) return deny('newer_or_equal_accepted_record_must_not_be_overwritten');
+  const exactCommittedEvent = currentRecord?.evidence_event_key === acceptedReceipt.recordReference && currentRecord.observed_at === acceptedReceipt.observedAt && currentRecord.evidence_sha256 === acceptedReceipt.screenshotSha256 && currentRecord.run_type === 'automated';
+  if (currentRecord?.record_reference && currentRecord.record_reference !== acceptedReceipt.recordReference && new Date(currentRecord.observed_at) >= new Date(acceptedReceipt.observedAt) && !exactCommittedEvent) return deny('newer_or_equal_accepted_record_must_not_be_overwritten');
   if (incident.recovery?.dispatchCount >= 1) return deny('durable_one_shot_already_reserved');
-  return { allowed: true, action: 'exact_source_publication_only', sourceRunId: source.runId, sourceSha: source.sourceSha, workflow: 'automated-checkout-publish.yml', repository: SITES[profile].repository, recordReference: acceptedReceipt.recordReference, observedAt: acceptedReceipt.observedAt, maxDispatches: 1, merchantContact: false };
+  return { allowed: true, action: 'exact_source_publication_only', sourceRunId: source.runId, sourceSha: source.sourceSha, workflow: 'automated-checkout-publish.yml', repository: SITES[profile].repository, recordReference: acceptedReceipt.recordReference, observedAt: acceptedReceipt.observedAt, reuseCommittedEvent: exactCommittedEvent, maxDispatches: 1, merchantContact: false };
 }
 export function incidentTransition(state, { profile, dateKey, result, source, now, checkpoint }) {
   validDateKey(dateKey); iso(now);
