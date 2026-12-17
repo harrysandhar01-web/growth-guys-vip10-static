@@ -7,7 +7,7 @@ const ownerDir = resolveDir(process.argv[2] ?? "public");
 const publicCurrent = JSON.parse(readFileSync(joinFile(ownerDir,"api/current-record.json"),"utf8"));
 const retainedRef = typeof publicCurrent.record_reference === "string" && /^(vip10|growth10)-(?:checkout|owner)-[0-9]+-[0-9]+$/.test(publicCurrent.record_reference) ? publicCurrent.record_reference : null;
 const retainedArchive = retainedRef && joinFile(ownerDir,"owner-records",retainedRef,"record.json");
-if (existsSync(joinFile(ownerDir,"owner-publication-state.json")) || (retainedArchive && existsSync(retainedArchive))) {
+if (existsSync(joinFile(ownerDir,"owner-publication-state.json")) || retainedRef) {
   const j = f => JSON.parse(readFileSync(joinFile(ownerDir,f),"utf8"));
   const record=j("api/current-record.json");
   const alias=j(existsSync(joinFile(ownerDir,"api/current-record/index.html")) ? "api/current-record/index.html" : "api/current-record");

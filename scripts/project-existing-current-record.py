@@ -41,6 +41,10 @@ OWNER = re.compile(r'<!--\s*OWNER_RECORD_START\s*-->[\s\S]*?<!--\s*OWNER_RECORD_
 HOST = 'https://growthguysvip10.ca'
 HOME_SEARCH_TITLE = 'Growth Guys Promo Code VIP10 | 10% Off'
 DESK_TITLE_SUFFIX = ' | The VIP10 Verification Desk'
+SCREENSHOT_LIMITATION_REF = 'vip10-checkout-20261216052600-49727167244'
+SCREENSHOT_LIMITATION_NOTE = ('Evidence note: The linked screenshot shows three MOTS-c items, CAD $360.00 subtotal, '
+                              'CAD $20.00 shipping, the CAD $32.40 Interac e-Transfer reduction, and CAD $311.60 total. '
+                              'It does not visibly show VIP10 or a CAD $36.00 coupon line.')
 # Only remove the trailing date tokens formerly appended by this projector.
 GENERATED_TITLE_DATES = re.compile(
     r'(?:\s*[·|]\s*(?:January|February|March|April|May|June|July|August|'
@@ -81,8 +85,8 @@ class Element:
 
 
 def normalize_primary_current_modules(html, relative):
-    """Keep one generated current module on current-facing VIP10 pages."""
-    if relative not in BASE_PAGES:
+    """Keep one current module on all current-facing and verification-history pages."""
+    if relative not in (*BASE_PAGES, 'verification-history/index.html'):
         return html
     pattern = re.compile(r'<(section|div)\b[^>]*>[\s\S]*?</\1>', re.I)
     matches = []
@@ -281,6 +285,7 @@ class Projection:
         self.method = 'Verified at checkout' if self.checkout else ('Checkout verification' if record['method'] == 'Automated laptop checkout verification' else record['method'])
         self.status = record['status']
         self.scope = record['scope'].replace('Automated verification stopped at the checkout/payment screen.', 'Checked before payment.')
+        self.evidence_note = SCREENSHOT_LIMITATION_NOTE if record['record_reference'] == SCREENSHOT_LIMITATION_REF else None
         self.benefit = f'VIP10 saved CAD {self.discount} (10%) on {self.product}.'
         self.breakdown = f'CAD {self.subtotal} item subtotal − CAD {self.discount} VIP10 code discount'
         self.bitcoin = self.amount('bitcoin_adjustment_cad') if record.get('bitcoin_adjustment_cad') is not None else None
@@ -347,6 +352,16 @@ class Projection:
                 found.append(child)
         if not any(x.props.get('href') == self.record['record_url'] for x in found):
             found.insert(0, el('a', 'View current VIP10 record', href=self.record['record_url'], className='text-link'))
+        if not any(x.props.get('href') == self.record['evidence_url'] for x in found):
+            found.append(el('a', 'View original checkout screenshot', href=self.record['evidence_url'], className='text-link'))
+        for child in found:
+            if child.props.get('href') in (self.record['record_url'], self.record['evidence_url']):
+                style = child.props.get('style', '') or ''
+                if 'min-height:' not in style:
+                    style += (';' if style else '') + 'min-height:48px'
+                if 'display:' not in style:
+                    style += ';display:inline-flex;align-items:center'
+                child.props['style'] = style
         return found
 
     def card(self, node):
@@ -357,24 +372,28 @@ class Projection:
         if self.relative == 'index.html' and node.props.get('id') == 'current-record':
             node.props['aria-label'] = 'Current VIP10 checkout evidence' if self.checkout else 'Current VIP10 cart evidence'
             evidence_label = 'View original checkout screenshot' if self.checkout else 'View original cart screenshot'
+            evidence_note = [el('p', self.evidence_note, className='evidence-scope-note')] if self.evidence_note else []
             node.put(el('div',
                         el('h2', 'Growth Guys promo code: VIP10', **({'id': heading_id} if heading_id else {})),
                         el('p', el('strong', self.benefit), ' ', self.method, ' · ',
                            el('time', self.time, dateTime=self.record['observed_at'])),
                         el('p', self.breakdown),
                         el('p', self.scope),
-                        el('div', el('a', 'View dated VIP10 record', href=self.record['record_url']),
-                           ' · ', el('a', evidence_label, href=self.record['evidence_url']),
+                        *evidence_note,
+                        el('div', el('a', 'View dated VIP10 record', href=self.record['record_url'], style='min-height:48px;display:inline-flex;align-items:center'),
+                           ' · ', el('a', evidence_label, href=self.record['evidence_url'], style='min-height:48px;display:inline-flex;align-items:center'),
                            className='reader-notice-links'),
                         className='current-projection-card'))
             node.props['data-observed-at'] = self.record['observed_at']
             return
         heading = el('h2', 'VIP10: 10% item discount verified at checkout' if self.checkout else 'VIP10: dated cart discount evidence', **({'id': heading_id} if heading_id else {}))
+        evidence_note = [el('p', self.evidence_note, className='evidence-scope-note')] if self.evidence_note else []
         node.put(el('div', heading,
                     el('p', el('strong', self.status + ' · Dated record')),
                     el('p', self.benefit),
                     el('p', self.method + ' · ', el('time', self.time, dateTime=self.record['observed_at'])),
                     el('p', self.breakdown), el('p', self.scope),
+                    *evidence_note,
                     el('div', *links, className='reader-notice-links'),
                     className='current-projection-card'))
         node.props['data-observed-at'] = self.record['observed_at']
@@ -850,6 +869,23 @@ def sync_current_sitemap(public, record, dry_run=False):
     print(f'{updated_count} current sitemap modification dates {"would be synchronized" if dry_run else "synchronized"}; historical URLs untouched')
 
 
+def project_current_record_detail(public, record):
+    """Add the known screenshot limitation to this record's derived detail page only."""
+    if record.get('record_reference') != SCREENSHOT_LIMITATION_REF:
+        return None
+    detail_path = public / 'owner-records' / SCREENSHOT_LIMITATION_REF / 'index.html'
+    source = detail_path.read_text()
+    note = '<p class="evidence-scope-note">' + escape(SCREENSHOT_LIMITATION_NOTE) + '</p>'
+    styled_link = '<p><a href="' + escape(record['evidence_url'], quote=True) + '" style="min-height:48px;display:inline-flex;align-items:center">View checkout evidence</a></p>'
+    if note in source and styled_link in source:
+        return detail_path, source
+    evidence_link = '<p><a href="' + escape(record['evidence_url'], quote=True) + '">View checkout evidence</a></p>'
+    if evidence_link not in source:
+        raise ValueError('current_record_detail_evidence_link_missing')
+    prefix = '' if note in source else note
+    return detail_path, source.replace(evidence_link, prefix + styled_link, 1)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--public-dir', type=Path, default=Path(__file__).resolve().parents[1] / 'public')
@@ -866,6 +902,9 @@ def main():
         projected = Projection(record, state, relative).html(original)
         if projected != original:
             changed.append((path, projected))
+    detail = project_current_record_detail(public, record)
+    if detail and detail[1] != detail[0].read_text():
+        changed.append(detail)
     for path, projected in changed:
         if not args.dry_run:
             path.write_text(projected)

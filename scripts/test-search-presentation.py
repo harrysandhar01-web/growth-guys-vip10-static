@@ -61,6 +61,8 @@ for relative in routes:
         assert len(re.findall(r'id="current-record"', second)) == 1
         for value in (record['observed_at'], record['record_url'], record['evidence_url'], record['subtotal_cad'], record['discount_cad'], record['total_cad']):
             assert value in checkout, value
+        assert module.SCREENSHOT_LIMITATION_NOTE in checkout
+        assert 'min-height:48px' in checkout
         assert 'January 1, 2027' in section(january, 'id="current-record"')
         if 'class="latest-cart-observation"' in original:
             cart = 'class="latest-cart-observation"'
@@ -71,4 +73,18 @@ for relative in routes:
                          for page in json.loads(graph).get('@graph', [])
                          if page.get('@type') == 'WebPage' and page.get('url') == module.HOST + '/']
             assert {page.get('name') for page in web_pages} == {title}
+    if relative == 'verification-history/index.html':
+        for output, expected_record in ((first, record), (second, record), (january, rollover)):
+            assert len(re.findall(r'<section\b[^>]*id="current-record"[^>]*>', output, re.I)) == 1
+            current = section(output, 'id="current-record"')
+            for value in (expected_record['observed_at'], expected_record['record_url'], expected_record['evidence_url'], expected_record['subtotal_cad'], expected_record['discount_cad'], expected_record['total_cad']):
+                assert value in current, value
+            assert module.SCREENSHOT_LIMITATION_NOTE in current
+            assert 'min-height:48px' in current
+detail_path = source / 'owner-records' / record['record_reference'] / 'index.html'
+detail_original = detail_path.read_text()
+detail_result = module.project_current_record_detail(source, record)
+assert detail_result and module.SCREENSHOT_LIMITATION_NOTE in detail_result[1]
+assert 'min-height:48px' in detail_result[1]
+assert detail_path.read_text() == detail_original, 'detail test modified the working source'
 print(f'Checked {len(routes)} distinct route titles across repeat and year rollover; current evidence stays separate from cart.')
