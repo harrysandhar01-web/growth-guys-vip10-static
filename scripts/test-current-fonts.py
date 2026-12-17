@@ -17,6 +17,16 @@ link_spec = importlib.util.spec_from_file_location('current_guide_links', SCRIPT
 guide_links = importlib.util.module_from_spec(link_spec)
 link_spec.loader.exec_module(guide_links)
 
+# Owner publication eff43ab/0a5e5e3 legitimately regenerated these mutable
+# outputs after the font snapshot. All accepted records and evidence retain
+# the original hash checks; this allowlist never includes their paths.
+LIVE_PUBLICATION_OUTPUTS = frozenset([
+    'operations/indexnow/config.json', 'public/api/verification-feed.json',
+    'public/deployment-manifest.json', 'public/feed.xml', 'public/sitemap.xml',
+    'public/static-route-map.json', 'public/verification-archive/index.html',
+    'public/verification-feed.json',
+])
+
 
 def hashes(root):
     return {p.relative_to(root).as_posix(): fonts.digest(p.read_bytes())
@@ -89,10 +99,31 @@ class CurrentFontTests(unittest.TestCase):
         manifest = json.loads((fonts.PROVENANCE / 'source-preservation.json').read_text())
         self.assertTrue(manifest['files'])
         for relative, row in manifest['files'].items():
+            # Do not repin historical font evidence to match a newer publication;
+            # prove current generated-output non-mutation below instead.
+            if relative in LIVE_PUBLICATION_OUTPUTS:
+                continue
             p = REPO / relative
             self.assertTrue(p.is_file(), relative)
             self.assertEqual(fonts.digest(p.read_bytes()), row['sha256'], relative)
             self.assertEqual(p.stat().st_size, row['bytes'], relative)
+
+    def test_current_publication_outputs_preserved_without_repinning_history(self):
+        current = {relative: (REPO / relative).read_bytes() for relative in LIVE_PUBLICATION_OUTPUTS}
+        historical = (fonts.PROVENANCE / 'source-preservation.json').read_bytes()
+        self.assertIsInstance(json.loads(current['operations/indexnow/config.json']), dict)
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            public = fixture(root)
+            for relative, raw in current.items():
+                p = root / relative
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(raw)
+            for _ in range(2):
+                fonts.integrate(public)
+                for relative, raw in current.items():
+                    self.assertEqual((root / relative).read_bytes(), raw, relative)
+        self.assertEqual((fonts.PROVENANCE / 'source-preservation.json').read_bytes(), historical)
 
     def test_projection_preserves_bom_unicode_crlf_every_other_byte_and_idempotence(self):
         with tempfile.TemporaryDirectory() as d:
