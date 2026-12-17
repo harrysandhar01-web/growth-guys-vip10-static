@@ -111,8 +111,8 @@ jobs:
       - name: Install independently hosted anonymous browser
         if: (github.event_name == 'schedule' || inputs.mode == 'live') && steps.recovery.outputs.recovery_skip_capture != 'true'
         run: |
-          npm install --no-save --ignore-scripts playwright@1.56.1
-          npx playwright install --with-deps chromium
+          npm ci --ignore-scripts --no-audit --no-fund --prefix tools/independent-runner
+          npm exec --prefix tools/independent-runner -- playwright install --with-deps chromium
       - name: Capture exact-code checkout safely with same-day guard
         if: (github.event_name == 'schedule' || inputs.mode == 'live') && steps.recovery.outputs.recovery_skip_capture != 'true'
         env:

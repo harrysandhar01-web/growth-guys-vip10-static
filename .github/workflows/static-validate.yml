@@ -8,6 +8,10 @@ on:
         description: 'Explicitly audit retained candidate for eligibility as a new record'
         type: boolean
         default: false
+      public_browser:
+        description: Read-only live mobile and desktop browser check; no merchant contact
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -71,3 +75,32 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate retained candidate independently of current site maintenance
         run: node scripts/validate-owner-evidence.mjs
+
+  public-browser:
+    if: github.event_name == 'workflow_dispatch' && inputs.public_browser == true && github.actor == 'harrysandhar01-web' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Prepare expected public projection without changing accepted source
+        run: node scripts/prepare-pages-tree.mjs public .pages-deploy
+      - name: Install reproducible read-only browser dependency
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund --prefix tools/independent-runner
+          npm exec --prefix tools/independent-runner -- playwright install --with-deps chromium
+      - name: Check real public mobile and desktop behavior
+        env:
+          SITE_CODE: VIP10
+        run: node scripts/verify-production-browser.mjs
+      - name: Retain original public browser screenshots and receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vip10-public-browser-${{ github.run_id }}
+          path: private-results/public-browser/
+          retention-days: 90
+          if-no-files-found: error
