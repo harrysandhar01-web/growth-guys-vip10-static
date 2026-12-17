@@ -48,6 +48,8 @@ jobs:
           python3 -B scripts/test-current-manus-analytics.py
           python3 -B scripts/test-current-fonts.py
           python3 -B scripts/self-host-current-fonts.py --public-dir public --check
+          python3 -B scripts/test-current-guide-links.py
+          python3 -B scripts/repair-current-guide-links.py --public-dir public --check
       - name: Reproject accepted current record and synchronize aliases
         run: |
           python3 scripts/project-existing-current-record.py
@@ -59,6 +61,7 @@ jobs:
       - name: Validate sanitized current record, canonical routes and SEO metadata
         run: |
           python3 -B scripts/self-host-current-fonts.py --public-dir .pages-deploy --check
+          python3 -B scripts/repair-current-guide-links.py --public-dir .pages-deploy --check
           node scripts/validate-canonical-snapshot.mjs .pages-deploy
           node scripts/validate-seo-snapshot.mjs .pages-deploy
           node scripts/validate-current-record-projection.mjs .pages-deploy

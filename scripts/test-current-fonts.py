@@ -13,6 +13,9 @@ spec = importlib.util.spec_from_file_location('current_fonts', SCRIPT)
 fonts = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fonts)
 REPO = SCRIPT.parent.parent
+link_spec = importlib.util.spec_from_file_location('current_guide_links', SCRIPT.with_name('repair-current-guide-links.py'))
+guide_links = importlib.util.module_from_spec(link_spec)
+link_spec.loader.exec_module(guide_links)
 
 
 def hashes(root):
@@ -69,11 +72,15 @@ class CurrentFontTests(unittest.TestCase):
         rows = json.loads((fonts.PROVENANCE / 'route-preservation.json').read_text())['files']
         for row in rows:
             raw = (REPO / 'public' / row['path']).read_bytes()
-            self.assertEqual(fonts.digest(raw), row['after_sha256'])
-            self.assertEqual(len(raw), row['after_bytes'])
             self.assertEqual(raw.count(fonts.LOCAL_LINK), 1)
             self.assertNotIn(b'fonts.googleapis.com', raw)
             self.assertNotIn(b'fonts.gstatic.com', raw)
+            # Preserve the original font evidence, not a newly repinned receipt.
+            # Separate guide-link tests require the corrected hrefs and prove
+            # exact inverse reconstruction with no other source-byte changes.
+            raw = guide_links.font_baseline_bytes(raw, row['path'])
+            self.assertEqual(fonts.digest(raw), row['after_sha256'])
+            self.assertEqual(len(raw), row['after_bytes'])
             nonfont = raw.replace(fonts.LOCAL_LINK, b'')
             self.assertEqual(fonts.digest(nonfont), row['non_font_sha256'])
             self.assertEqual(len(nonfont), row['non_font_bytes'])
