@@ -1139,6 +1139,21 @@
       "shipping": "20.00",
       "currencyFeeDiscount": "32.40",
       "evidenceUrl": "/evidence/vip10-checkout-20261216052600-49727167244/checkout.jpg"
+    },
+    {
+      "recordReference": "vip10-cart-24f700dddde0ef414cb476b1",
+      "recordUrl": "/owner-records/vip10-cart-24f700dddde0ef414cb476b1/",
+      "checkedAt": "2026-12-17T08:31:00.000Z",
+      "observedOn": "2026-12-17",
+      "status": "cart-observation",
+      "recordType": "Cart observation",
+      "productName": "BPC-157 5mg",
+      "currency": "CAD",
+      "code": "VIP10",
+      "discountAmount": "8.00",
+      "cartSubtotal": "80.00",
+      "displayedTotal": "72.00",
+      "evidenceUrl": "/evidence/2026-12-17-vip10-bpc157/vip10-cart-original.jpg"
     }
   ],
   "health": {
