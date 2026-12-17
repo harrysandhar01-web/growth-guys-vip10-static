@@ -30,8 +30,8 @@ export async function executeWithRecovery(env = process.env, execute = runChecko
     console.log(JSON.stringify({ event: 'controlled_recovery', ...entry }));
     if (result.exitCode === 0 || result.exitCode === 2 || result.stage === 'capture_in_progress' || result.originalObservationRequiresReview === true) return result;
     const reason = result.reason || '';
-    const hardStop = /security|challenge|unauthorized|forbidden|permission|source_required|mismatch|integrity|facts_incomplete|state_changed|not_blank|unconfirmed|attempt_budget|http_(?:400|401|403|404|405|410|422)|Cannot find package|ERR_MODULE_NOT_FOUND/i.test(reason);
-    const retryable = result.retryable ?? /timeout|timed out|navigation|page closed|browser.*(?:closed|disconnected|crash)|ECONNRESET|ECONNREFUSED|net::ERR|fetch failed|http_(?:429|5\d\d)|coupon_(?:control|apply_control)_missing|merchant_state_update_timeout/i.test(reason);
+    const hardStop = /security|challenge|unauthorized|forbidden|permission|source_required|mismatch|integrity|facts_incomplete|state_changed|not_blank|unconfirmed|attempt_budget|http_(?:400|401|403|404|405|410|422|429)|Cannot find package|ERR_MODULE_NOT_FOUND/i.test(reason);
+    const retryable = result.retryable ?? /timeout|timed out|navigation|page closed|browser.*(?:closed|disconnected|crash)|ECONNRESET|ECONNREFUSED|net::ERR|fetch failed|http_5\d\d|coupon_(?:control|apply_control)_missing|merchant_state_update_timeout/i.test(reason);
     if (hardStop || !retryable || call === maxCalls) return result;
     await wait(Math.min(3000 * 2 ** (call - 1), 15000));
   }

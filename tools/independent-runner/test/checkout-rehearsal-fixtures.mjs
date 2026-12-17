@@ -21,6 +21,10 @@ export function isolatedSite(root, profile) {
   const source = SOURCE_ROOTS[profile], destination = path.join(root, profile, 'site');
   fs.mkdirSync(destination, { recursive: true });
   for (const dir of ['scripts', 'public', '.github']) fs.cpSync(path.join(source, dir), path.join(destination, dir), { recursive: true });
+  // Pages preparation verifies the exact immutable font provenance as well as
+  // public binaries. Carry that real dependency into the isolated source copy.
+  const fontProvenance = path.join('assets', profile + '-fonts');
+  if (fs.existsSync(path.join(source, fontProvenance))) fs.cpSync(path.join(source, fontProvenance), path.join(destination, fontProvenance), { recursive: true });
   json(path.join(destination, 'ISOLATED_CHECKOUT_REHEARSAL.json'), { fixtureOnly: true, merchantVerification: false, ownerAcceptance: false, publicDeployment: false });
   // Isolated copy only: freeze a prior authoritative date so this fixed historical fixture remains repeatable.
   const priorPath = path.join(destination, 'public/api/current-record.json'); const prior = JSON.parse(fs.readFileSync(priorPath)); prior.observed_at = '2026-12-01T00:00:00.000Z'; json(priorPath, prior);

@@ -11,6 +11,7 @@ import { auditCheckout, cleanCartAudit } from '../lib/checkout-runner-audit.mjs'
 import { RunnerFailure, classifyBrowserFailure, observeBrowserHealth, waitPageReady } from '../lib/checkout-browser-health.mjs';
 import { planProductRotation } from '../lib/checkout-observation-policy.mjs';
 import { merchantAccess } from '../lib/checkout-merchant-access.mjs';
+import { storageBinding, verifyStoredBrowserState } from '../lib/checkout-browser-storage.mjs';
 
 const now = () => new Date().toISOString();
 const limit = (value, ceiling) => { const n=Number(value ?? ceiling); if (!Number.isInteger(n) || n<1) throw Error('runner_attempt_limit_invalid'); return Math.min(n,ceiling); };
@@ -36,13 +37,21 @@ export async function runCheckout(env=process.env) {
   const maxSiteAttempts=limit(env.SITE_ATTEMPT_LIMIT,SUPERVISOR_POLICY.verificationWindow.maxSiteAttempts);
   const maxCaptureAttempts=limit(env.SCREENSHOT_RETRIES,SUPERVISOR_POLICY.imageCapture.maxAttemptsPerObservation);
   if (env.RUNNER_LIVE !== 'true') {
-    atomicJson(path.join(outputRoot,'RUNNER_PREFLIGHT_ONLY.json'),{profile:profileId,code:profile.requiredCode,dateKey,live:false,publication:'handoff_only',noOrderOrPayment:true,maxSiteAttempts,maxCaptureAttempts});
+    let readiness;
+    try {
+      const config=runnerConfig(env,profileId);
+      const access=config.fixture ? {authorized:false,reason:'fixture_only_not_merchant_permission'} : merchantAccess(env,profileId,config.merchantOrigin);
+      readiness={configurationValid:true,approvedExecutionHost:access.authorized,approvalReason:access.reason || null,
+        merchantOrigin:config.merchantOrigin,fixture:config.fixture,...(access.approvalSha256?{approvalSha256:access.approvalSha256}:{}),
+        currentRecordGuardChecked:false,browserDependencyChecked:false,merchantReachabilityChecked:false};
+    } catch(error) { readiness={configurationValid:false,approvedExecutionHost:false,reason:String(error.message || error)}; }
+    atomicJson(path.join(outputRoot,'RUNNER_PREFLIGHT_ONLY.json'),{profile:profileId,code:profile.requiredCode,dateKey,live:false,merchantNetworkEnabled:false,screenshotCaptureEnabled:false,readiness,publication:'handoff_only',noOrderOrPayment:true,maxSiteAttempts,maxCaptureAttempts});
     log('preflight_only',{merchantNetworkEnabled:false,screenshotCaptureEnabled:false}); return {exitCode:0,status:'preflight_only'};
   }
   // Stable state is independent of job/run output; the parent restores this whole directory.
   const state=openState(path.resolve(env.RUNNER_STATE_DIR || 'private-runner-state'),profileId,dateKey);
   const ledger=state.ledger;
-  let browser, context, config, health, operationStage='initialization';
+  let browser, context, config, health, safety, restoredStorage, operationStage='initialization';
   const receipt=(status, extra={})=>{
     const value={schemaVersion:2,profileId,code:profile.requiredCode,dateKey,status,stage:ledger.stage,ledgerPath:state.ledgerPath,
       stateDirectory:state.directory,attemptsUsed:ledger.attempts.length,maxSiteAttempts,publicationEligible:false,accepted:false,noOrderOrPayment:true,...extra};
@@ -50,20 +59,34 @@ export async function runCheckout(env=process.env) {
   };
   const exportEvidence=()=>{
     fs.mkdirSync(outputRoot,{recursive:true});
-    for (const file of fs.readdirSync(state.evidenceRoot)) if(fs.statSync(path.join(state.evidenceRoot,file)).isFile()) fs.copyFileSync(path.join(state.evidenceRoot,file),path.join(outputRoot,file));
+    for (const file of fs.readdirSync(state.evidenceRoot)) {
+      const source=path.join(state.evidenceRoot,file),destination=path.join(outputRoot,file);
+      if(!fs.lstatSync(source).isFile()) throw new RunnerFailure('durable_handoff_integrity_failed','evidence_export',false);
+      if(fs.existsSync(destination)) {
+        if(!fs.lstatSync(destination).isFile() || fileHash(source)!==fileHash(destination)) throw new RunnerFailure('durable_handoff_export_collision','evidence_export',false);
+      } else fs.copyFileSync(source,destination,fs.constants.COPYFILE_EXCL);
+    }
     return receipt('handoff_ready',{handoffEligible:true,checkoutVerified:true,packagePath:path.join(outputRoot,'checkout-package.json'),
       packageSha256:ledger.packageSha256,observedAt:ledger.observedAt,evidenceRoot:state.evidenceRoot});
   };
   const checkpoint=async(stage,extra={})=>{
-    if(context) await context.storageState({path:path.join(state.directory,'browser-storage.json')});
+    safety?.assert(stage);
+    if(context) {
+      const bytes=Buffer.from(JSON.stringify(await context.storageState()));
+      ledger.browserStorage=storageBinding(bytes,config);
+      atomicJson(path.join(state.directory,'browser-storage.json'),JSON.parse(bytes));
+      // Bind the exact retained JSON bytes, not the pre-serialization representation.
+      ledger.browserStorage=storageBinding(fs.readFileSync(path.join(state.directory,'browser-storage.json')),config);
+    }
     ledger.stage=stage;Object.assign(ledger,extra);if(ledger.attempts.length) ledger.attempts.at(-1).stage=stage;state.save();log('stage_checkpoint',{stage});
   };
   const waitSettled=async()=>{
+    safety?.assert('merchant_state_update');
     health?.assert('merchant_state_update');
     await page.waitForLoadState('domcontentloaded',{timeout:10000});
     await page.waitForTimeout(300);
     const busy=page.locator(config.selectors.busy);
-    for(let i=0;i<30;i++){ if(!(await busy.count()) || !(await busy.first().isVisible())) return; await page.waitForTimeout(200); }
+    for(let i=0;i<30;i++){ safety?.assert('merchant_state_update');if(!(await busy.count()) || !(await busy.first().isVisible())) return; await page.waitForTimeout(200); }
     throw Error('merchant_state_update_timeout');
   };
   let page;
@@ -100,6 +123,7 @@ export async function runCheckout(env=process.env) {
       if(!Array.isArray(stored?.cookies) || !Array.isArray(stored?.origins)) throw new RunnerFailure('durable_browser_storage_invalid','durable_resume',false);
     }
     config=runnerConfig(env,profileId);
+    if(resumable) restoredStorage=verifyStoredBrowserState(storageFile,ledger.browserStorage,config);
     let historyRows=[];
     if(env.HISTORY_RECORD_URL || env.HISTORY_RECORD_PATH) { historyRows=recordRows(await loadSource(env,'HISTORY_RECORD',profileId));verifyLaneRows(historyRows,profileId,profile.requiredCode); }
     if(ledger.productUrl && !config.products.some(p=>p.url===ledger.productUrl)) {
@@ -131,14 +155,15 @@ export async function runCheckout(env=process.env) {
     operationStage='browser_startup';
     browser=await chromium.launch({headless:true});
     operationStage='context_creation';
-    context=await browser.newContext({locale:'en-CA',timezoneId:'America/Vancouver',serviceWorkers:'block',...(resumable?{storageState:storageFile}:{})});
-    await installSafety(context,config,profile.requiredCode,log);operationStage='page_creation';page=await context.newPage();
+    context=await browser.newContext({locale:'en-CA',timezoneId:'America/Vancouver',serviceWorkers:'block',...(resumable?{storageState:restoredStorage}:{})});
+    safety=await installSafety(context,config,profile.requiredCode,log);operationStage='page_creation';page=await context.newPage();
     page.setDefaultTimeout(10000);page.setDefaultNavigationTimeout(30000);
     health=observeBrowserHealth(browser,context,page,log);
     log('browser_opened',{resumed:resumable,browserVersion:browser.version(),platform:process.platform,nodeVersion:process.version,githubActions:env.GITHUB_ACTIONS==='true'});
     const visit=async(url)=>{
-      operationStage='authorized_navigation';health.assert(operationStage);
+      operationStage='authorized_navigation';safety.assert(operationStage);health.assert(operationStage);
       const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});
+      safety.assert(operationStage);
       const body=await page.locator('body').innerText().catch(()=>'');
       if(merchantBlocked(response?.status(),body)) throw Error('merchant_security_or_access_challenge');
       if(!response?.ok()) throw new RunnerFailure('merchant_route_http_'+response?.status(),operationStage,response?.status()>=500);
@@ -261,7 +286,10 @@ export async function runCheckout(env=process.env) {
     operationStage='original_screenshot_capture';
     let visualFactAudit;
     const validateCaptureFacts=async()=>{
+      safety.assert(operationStage);
       health.assert(operationStage);
+      if(page.url()!==config.checkoutUrl) throw new RunnerFailure('merchant_checkout_url_changed_during_capture',operationStage,false);
+      if(merchantBlocked(null,await page.locator('body').innerText())) throw new RunnerFailure('merchant_security_or_access_challenge',operationStage,false);
       const facts=await readVisibleFacts(page,profile.requiredCode,'checkout',config.selectors.checkoutFacts);
       const audit=await auditCheckout(page);
       if(!facts.complete || JSON.stringify(facts)!==JSON.stringify(visibleFacts) || audit.gateway!==safetyAudit.gateway) throw Error('merchant_state_changed_during_capture');
@@ -280,6 +308,7 @@ export async function runCheckout(env=process.env) {
     if(JSON.stringify(after)!==JSON.stringify(visibleFacts)) throw Error('merchant_state_changed_during_capture');
     const afterAudit=await auditCheckout(page);
     if(!afterAudit.allSensitiveBlank || afterAudit.gateway!==safetyAudit.gateway) throw Error('merchant_state_changed_during_capture');
+    safety.assert('evidence_package');
     const entry=file=>({path:path.basename(file),sha256:fileHash(file)});
     const packagePath=path.join(state.evidenceRoot,'checkout-package.json');
     const pkg={schemaVersion:2,profileId,code:profile.requiredCode,dateKey,observedAt,observationType:'checkout',checkoutVerified:true,handoffEligible:true,
@@ -299,6 +328,8 @@ export async function runCheckout(env=process.env) {
     log('evidence_retained_publication_handoff',{checkoutVerified:true,packageSha256:ledger.packageSha256,screenshotSha256:captured.sha256});
     return {exitCode:0,...exportEvidence()};
   } catch(error) {
+    // A received merchant denial outranks secondary timeouts/aborted requests.
+    try { safety?.assert(operationStage); } catch(stop) { error=stop; }
     const classified=health?.classify(error,operationStage) || classifyBrowserFailure(error,operationStage);
     const reason=classified?.code || String(error.message || error);
     const failureStage=classified?.failureStage || operationStage;
@@ -313,7 +344,7 @@ export async function runCheckout(env=process.env) {
     }
     if(ledger.terminal && !terminal){ledger.lastFailure=reason;state.save();return {exitCode:2,...receipt('terminal_stop',{reason:ledger.terminalReason,failureStage,errorCode:classified?.code,escalationRequired:true,handoffEligible:false})};}
     ledger.lastFailure=reason;ledger.failureStage=failureStage;state.save();return {exitCode:terminal?2:1,...receipt(terminal?'terminal_stop':'resume_required',{reason,failureStage,...(classified?{retryable:terminal?false:classified.retryable,errorCode:classified.code}:{}),...(captureInterrupted?{originalObservationRequiresReview:true}:{}),handoffEligible:false})};
-  } finally {health?.cleanup();await context?.close().catch(()=>{});await browser?.close().catch(()=>{});state.close();}
+  } finally {safety?.cleanup();health?.cleanup();await context?.close().catch(()=>{});await browser?.close().catch(()=>{});state.close();}
 }
 if(process.argv[1] && path.resolve(process.argv[1])===path.resolve(new URL(import.meta.url).pathname)) {
   runCheckout().then(result=>{process.exitCode=result.exitCode;}).catch(error=>{console.error(error.stack || error);process.exitCode=1;});

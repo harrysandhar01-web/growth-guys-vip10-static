@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { githubApi, GitHubStateStore, notifyIssue } from '../lib/github-watchdog-storage.mjs';
 import { OWNER, SUPERVISOR } from '../lib/github-watchdog.mjs';
+import { notificationEvidence } from '../lib/github-notification-receipt.mjs';
 
 export async function notificationTestMain(env = process.env, { apiOverride, storeOverride, clock = () => new Date().toISOString(), output = 'private-results/watchdog/notification-test.json' } = {}) {
   if (env.GITHUB_ACTIONS !== 'true' || env.GITHUB_REPOSITORY !== SUPERVISOR || env.GITHUB_REF !== 'refs/heads/main' || env.GITHUB_ACTOR !== OWNER || !/^\d+$/.test(env.GITHUB_RUN_ID || '')) throw Error('real_owner_main_notification_test_required');
@@ -17,7 +18,7 @@ export async function notificationTestMain(env = process.env, { apiOverride, sto
     receipt.stage = 'durable-reservation-and-notification';
     const result = await notifyIssue({ api, store, state, fingerprint: createHash('sha256').update('controlled-notification-test:' + run).digest('hex'), now, title: 'Controlled engineering test: private watchdog notification', body: `@${OWNER}\n\nControlled failure-notification TEST at ${now}. This is not a merchant failure or a checkout verification. No merchant request, coupon observation, accepted record, production site or subscriber was changed.\n\nExecution: ${diagnostic}\n\nPlease distinguish GitHub issue creation from receipt by you. Owner receipt remains unconfirmed.` });
     const entry = result.state.notifications.at(-1);
-    Object.assign(receipt, { status: result.status, stage: 'notification-result', issueUrl: entry.issueUrl || null, statePersisted: true });
+    Object.assign(receipt, { status: result.status, stage: 'notification-result', issueUrl: entry.issueUrl || null, statePersisted: true }, notificationEvidence(entry));
   } catch (error) {
     receipt.status = 'blocked';
     receipt.error = /^[a-zA-Z0-9_.:-]+$/.test(error.message || '') ? error.message : 'private_notification_setup_or_storage_failed';

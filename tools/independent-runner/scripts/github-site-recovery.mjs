@@ -6,6 +6,7 @@ import { githubApi } from '../lib/github-watchdog-storage.mjs';
 import { collectSite, inventory } from '../lib/github-watchdog-collector.mjs';
 import { scheduledRunDecision } from '../lib/supervisor-window.mjs';
 import { reserveSiteRecovery, missedRunDecision, assertRecoveryContext } from '../lib/github-site-recovery.mjs';
+import { checkoutExecutionConfig } from '../lib/checkout-execution-config.mjs';
 
 export async function siteRecoveryMain(env = process.env, { apiOverride, collect = collectSite, clock = () => new Date().toISOString() } = {}) {
   const api = apiOverride || githubApi(env.GH_TOKEN);
@@ -25,10 +26,10 @@ export async function siteRecoveryMain(env = process.env, { apiOverride, collect
   const receipt = { schemaVersion: 1, profile, timing, result, merchantContacted: false, productionRecordsModified: false, ownerReceived: false, credential: 'built_in_own_repository_GITHUB_TOKEN', shouldRun: false, source: observation.source || null };
   if (observation.source && observation.acceptedReceipt) {
     const incident = { stage: result.stage, sourceRunId: observation.source.runId, sourceSha: observation.source.sourceSha };
-    const plan = recoveryPlan({ profile, incident, source: observation.source, currentRecord: observation.publicRecord, acceptedReceipt: observation.acceptedReceipt, publisherActive: observation.publisherActive, publisherInventoryComplete: observation.publisherInventoryComplete === true });
+    const plan = recoveryPlan({ profile, incident, source: observation.source, currentRecord: observation.publicRecord, acceptedReceipt: observation.acceptedReceipt, publisherActive: observation.publisherActive, publisherInventoryComplete: observation.publisherInventoryComplete === true, result });
     receipt.publicationPlan = plan;
     if (plan.allowed) {
-      const original = (observation.publisherFailures || []).find(run => run.originalSourceRunId === observation.source.runId);
+      const original = (observation.publisherFailures || []).find(run => run.sourceAuthenticated === true && run.originalSourceRunId === observation.source.runId && (!plan.reuseCommittedEvent || observation.publicRecord.record_reference?.endsWith('-' + run.id)));
       if (plan.reuseCommittedEvent && !original) {
         receipt.publicationRequest = { status: 'blocked_original_failed_publisher_required_for_committed_record' };
       } else {
@@ -48,7 +49,9 @@ export async function siteRecoveryMain(env = process.env, { apiOverride, collect
   }
   // Each completed timing-only checkpoint is NOT a merchant run. The collector
   // supplies a complete inventory of actual capture lanes, including active ones.
-  const missing = missedRunDecision({ profile, dateKey: timing.dateKey, schedule: event.schedule, now, runs: observation.captureRuns, inventoryComplete: observation.captureInventoryComplete === true, currentRecord: observation.publicRecord });
+  const execution = checkoutExecutionConfig({ root: env.GITHUB_WORKSPACE || process.cwd(), profile, at: now });
+  receipt.executionConfiguration = execution;
+  const missing = missedRunDecision({ profile, dateKey: timing.dateKey, schedule: event.schedule, now, runs: observation.captureRuns, inventoryComplete: observation.captureInventoryComplete === true, currentRecord: observation.publicRecord, merchantStop: { cleared: execution.accessReady === true } });
   receipt.missedRunDecision = missing;
   if (missing.shouldRun) {
     const reservation = await reserveSiteRecovery({ api: ownApi, profile, dateKey: timing.dateKey, kind: 'missed-run', sourceRunId: '0', sha: self.head_sha });

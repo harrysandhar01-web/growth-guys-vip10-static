@@ -38,10 +38,18 @@ jobs:
       should_run: ${{ steps.timing.outputs.should_run }}
       date_key: ${{ steps.timing.outputs.date_key }}
       scheduled_at: ${{ steps.timing.outputs.scheduled_at }}
+      runs_on: ${{ steps.execution.outputs.runs_on }}
+      approval_path: ${{ steps.execution.outputs.approval_path }}
+      access_ready: ${{ steps.execution.outputs.access_ready }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 22}
+      - name: Resolve declared approved-host configuration without merchant network
+        id: execution
+        env:
+          DIAGNOSTIC_MODE: ${{ inputs.mode }}
+        run: node tools/independent-runner/scripts/resolve-execution-config.mjs
       - id: timing
         env:
           GH_TOKEN: ${{ github.token }}
@@ -57,16 +65,17 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: automated-run-timing-${{ github.run_id }}
+          name: automated-run-timing-${{ github.run_id }}${{ github.run_attempt > 1 && format('-attempt-{0}', github.run_attempt) || '' }}
           path: |
             private-results/run-timing.json
             private-results/site-recovery.json
+            private-results/execution-readiness.json
           retention-days: 30
           if-no-files-found: error
   capture-and-accept:
     needs: timing
     if: needs.timing.outputs.should_run == 'true' && github.actor == 'harrysandhar01-web' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(needs.timing.outputs.runs_on) }}
     timeout-minutes: 25
     env:
       SITE_PROFILE: vip10
@@ -77,6 +86,7 @@ jobs:
       SCHEDULED_AT: ${{ needs.timing.outputs.scheduled_at }}
       SCREENSHOT_RETRIES: '5'
       SITE_ATTEMPT_LIMIT: '6'
+      MERCHANT_APPROVAL_PATH: ${{ needs.timing.outputs.approval_path }}
       CURRENT_RECORD_URL: https://growthguysvip10.ca/api/current-record.json
       MERCHANT_CART_URL: https://growthguys.com/cart/
       MERCHANT_CHECKOUT_URL: https://growthguys.com/checkout/
@@ -91,6 +101,14 @@ jobs:
       - name: Accepted record readback (no merchant contact)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'existing-record'
         run: node tools/independent-runner/scripts/check-existing-record.mjs
+      - name: Install pinned browser for genuine localhost screenshot rehearsal
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'rehearsal'
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund --prefix tools/independent-runner
+          npm exec --prefix tools/independent-runner -- playwright install --with-deps chromium
+      - name: Real localhost browser capture (not merchant verification or publication)
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'rehearsal'
+        run: node tools/independent-runner/scripts/controlled-checkout-capture.mjs
       - name: Complete isolated site-owned validator, acceptance, artifact and publication rehearsal
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'rehearsal'
         env:
@@ -108,6 +126,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node tools/independent-runner/scripts/recover-original-capture-source.mjs
+      - name: Fail closed before network when merchant authorization is unprovisioned
+        if: (github.event_name == 'schedule' || inputs.mode == 'live') && steps.recovery.outputs.recovery_skip_capture != 'true' && needs.timing.outputs.access_ready != 'true'
+        run: |
+          echo '::error::Merchant authorization and an existing independently hosted approved execution host are required. No merchant contacted; no checkout accepted or published.'
+          exit 2
       - name: Install independently hosted anonymous browser
         if: (github.event_name == 'schedule' || inputs.mode == 'live') && steps.recovery.outputs.recovery_skip_capture != 'true'
         run: |
@@ -159,7 +182,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: automated-checkout-private-vip10-${{ github.run_id }}
+          name: automated-checkout-private-vip10-${{ github.run_id }}${{ github.run_attempt > 1 && format('-attempt-{0}', github.run_attempt) || '' }}
           path: |
             private-results/
             private-handoff/
@@ -169,7 +192,43 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: checkout-state-vip10-${{ github.run_id }}
+          name: checkout-state-vip10-${{ github.run_id }}${{ github.run_attempt > 1 && format('-attempt-{0}', github.run_attempt) || '' }}
+          path: private-state/vip10/
+          retention-days: 90
+          if-no-files-found: warn
+  recover-original-only:
+    needs: timing
+    if: github.event_name == 'schedule' && needs.timing.outputs.should_run != 'true' && github.actor == 'harrysandhar01-web' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SITE_PROFILE: vip10
+      RUNNER_PROFILE: vip10
+      RUNNER_DATE: ${{ needs.timing.outputs.date_key }}
+      RUNNER_STATE_DIR: private-state/vip10
+      RUNNER_OUTPUT: private-results/original-recovery/vip10/${{ github.run_id }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Restore authenticated original same-lane state (no browser or merchant)
+        run: node tools/independent-runner/scripts/restore-runner-state.mjs
+      - name: Resume only valid immutable original source through its original workflow
+        run: node tools/independent-runner/scripts/recover-original-capture-source.mjs
+      - name: Retain original recovery receipt privately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-capture-recovery-vip10-${{ github.run_id }}-attempt-${{ github.run_attempt }}
+          path: private-results/
+          retention-days: 30
+          if-no-files-found: warn
+      - name: Persist same-lane recovery reservation even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: checkout-state-vip10-${{ github.run_id }}${{ github.run_attempt > 1 && format('-attempt-{0}', github.run_attempt) || '' }}
           path: private-state/vip10/
           retention-days: 90
           if-no-files-found: warn

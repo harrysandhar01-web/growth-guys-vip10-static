@@ -39,7 +39,7 @@ export async function retainScreenshot({page, outputRoot, maxAttempts, allowed, 
       const reason=String(error.message || error);
       // Failed/partial originals remain private diagnostics, never qualifying evidence.
       log('evidence_capture_retry',{attempt,error:reason,originalPreserved:fs.existsSync(file)});
-      if (/state_changed|facts_incomplete|not_blank|collision|browser_(?:process_crash|disconnected|context_closed|page_closed)/.test(reason)) throw error;
+      if (error.retryable === false || /security|challenge|state_changed|url_changed|facts_incomplete|not_blank|collision|browser_(?:process_crash|disconnected|context_closed|page_closed)/.test(reason)) throw error;
       if (attempt<maxAttempts) await delay();
     }
   }

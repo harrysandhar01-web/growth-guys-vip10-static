@@ -90,31 +90,56 @@ export function classifySite({ profile, dateKey, checkpoint, run, jobs = [], job
   if (!readback?.verified || readback.recordReference !== publicRecord.record_reference || readback.code !== SITES[profile].code || readback.sourceRunId !== String(run.id) || !readback.verifiedAt) return classified('readback', 'inconsistent', 'independent_same_record_live_readback_required');
   return { stage: 'readback', condition: 'verified', healthy: true, reason: 'matching_authenticated_source_deployment_and_independent_readback', recordReference: publicRecord.record_reference };
 }
-export function recoveryPlan({ profile, incident, source, currentRecord, acceptedReceipt, publisherActive = false, publisherInventoryComplete = true }) {
+export function recoveryPlan({ profile, incident, source, currentRecord, acceptedReceipt, publisherActive = false, publisherInventoryComplete = true, result }) {
   const deny = reason => ({ allowed: false, action: 'escalate_without_recapture', reason });
+  if (result?.healthy) return deny('verified_readback_requires_no_recovery');
   if (!SITES[profile] || !incident || !source?.sourceAuthenticated) return deny('authenticated_exact_original_source_required');
   if (source.profile !== profile || source.repository !== SITES[profile].repository || incident.sourceRunId !== source.runId || incident.sourceSha !== source.sourceSha) return deny('exact_incident_source_mismatch');
   if (publisherActive || !publisherInventoryComplete) return deny('publisher_active_or_status_unconfirmed_no_overlapping_request');
   if (!['publication', 'deployment', 'readback'].includes(incident.stage)) return deny('retained_stage_adapter_unavailable_no_full_run_rerun');
   if (!acceptedReceipt?.validated || acceptedReceipt.profile !== profile || acceptedReceipt.sourceRunId !== source.runId || acceptedReceipt.sourceSha !== source.sourceSha || !acceptedReceipt.recordReference || !acceptedReceipt.observedAt) return deny('exact_valid_accepted_original_evidence_required');
   if (Object.values(PROTECTED_RECORDS).includes(acceptedReceipt.recordReference)) return deny('protected_manual_record_never_rerun');
+  if (!Number.isFinite(Date.parse(acceptedReceipt.observedAt))) return deny('valid_original_observation_time_required');
   const exactCommittedEvent = currentRecord?.evidence_event_key === acceptedReceipt.recordReference && currentRecord.observed_at === acceptedReceipt.observedAt && currentRecord.evidence_sha256 === acceptedReceipt.screenshotSha256 && currentRecord.run_type === 'automated';
+  if (currentRecord?.record_reference && !Number.isFinite(Date.parse(currentRecord.observed_at))) return deny('current_record_time_unconfirmed_no_overwrite');
   if (currentRecord?.record_reference && currentRecord.record_reference !== acceptedReceipt.recordReference && new Date(currentRecord.observed_at) >= new Date(acceptedReceipt.observedAt) && !exactCommittedEvent) return deny('newer_or_equal_accepted_record_must_not_be_overwritten');
   if (incident.recovery?.dispatchCount >= 1) return deny('durable_one_shot_already_reserved');
   return { allowed: true, action: 'exact_source_publication_only', sourceRunId: source.runId, sourceSha: source.sourceSha, workflow: 'automated-checkout-publish.yml', repository: SITES[profile].repository, recordReference: acceptedReceipt.recordReference, observedAt: acceptedReceipt.observedAt, reuseCommittedEvent: exactCommittedEvent, maxDispatches: 1, merchantContact: false };
+}
+export function notificationDue(entry, now) {
+  if (!entry) return true;
+  // Only an explicit rate-limit refusal is safely retryable. Timeouts and 5xx
+  // responses can follow a committed issue creation and must not be re-POSTed.
+  return entry.status === 'temporary_refusal_not_delivered' && entry.error === 'github_API_429_POST' && typeof entry.title === 'string' && typeof entry.body === 'string' && (entry.attempts || 1) < 3 && Number.isFinite(Date.parse(entry.nextAttemptAt)) && Date.parse(now) >= Date.parse(entry.nextAttemptAt);
+}
+export function retainRecoveryExecutions(state, executions = []) {
+  const next = structuredClone(state);
+  for (const execution of executions) {
+    for (const incident of Object.values(next.incidents)) {
+      if (incident.profile !== next.profile || incident.dateKey !== execution.dateKey || incident.sourceRunId !== execution.sourceRunId || incident.sourceSha !== execution.sourceSha) continue;
+      incident.siteRecoveryExecutions ||= [];
+      if (!incident.siteRecoveryExecutions.some(item => item.checkpointRunId === execution.checkpointRunId && item.artifactId === execution.artifactId)) incident.siteRecoveryExecutions.push(structuredClone(execution));
+    }
+  }
+  return next;
 }
 export function incidentTransition(state, { profile, dateKey, result, source, now, checkpoint }) {
   validDateKey(dateKey); iso(now);
   if (state && (state.schemaVersion !== 1 || state.profile !== profile || !state.incidents || !Array.isArray(state.notifications))) throw Error('durable_state_identity_invalid');
   const next = structuredClone(state || { schemaVersion: 1, profile, incidents: {}, notifications: [], recurringFailures: {} });
+  next.recurringFailures ||= {};
   const key = `${profile}:${dateKey}:${source?.runId || 'missing'}:${result.stage}`;
   let incident = next.incidents[key];
+  const resolved = [];
   if (result.healthy) {
     // Only the same source/date may resolve earlier stages. Other sources remain unresolved.
-    for (const item of Object.values(next.incidents)) if (item.dateKey === dateKey && item.sourceRunId === source?.runId && !item.resolvedAt) { item.resolvedAt = iso(now); item.status = 'resolved'; item.readbackRecordReference = result.recordReference; }
+    for (const item of Object.values(next.incidents)) if (source?.sourceAuthenticated && item.dateKey === dateKey && ((item.sourceRunId === source.runId && item.sourceSha === source.sourceSha) || (!item.sourceRunId && item.stage === 'schedule' && item.condition === 'missing')) && !item.resolvedAt) { item.resolvedAt = iso(now); item.status = 'resolved'; item.readbackRecordReference = result.recordReference; item.resolvedBySourceRunId = source.runId; resolved.push(item.id); }
     incident = next.incidents[key];
   } else if (result.material !== false) {
     if (!incident || incident.resolvedAt) {
+      // Keep prior recovery reservations and incident IDs across recurrence. Replacing
+      // this key without archiving it would reset the exact-source one-shot budget.
+      if (incident) next.incidents[`${key}:history:${incident.id}`] = incident;
       const recurrence = (next.recurringFailures[result.stage] || 0) + 1; next.recurringFailures[result.stage] = recurrence;
       incident = { id: createHash('sha256').update(`${key}:${now}:${recurrence}`).digest('hex').slice(0, 24), profile, dateKey, stage: result.stage, sourceRunId: source?.runId || null, sourceSha: source?.sourceSha || null, detectedAt: iso(now), status: 'open', recurrence, recovery: null };
       next.incidents[key] = incident;
@@ -122,9 +147,9 @@ export function incidentTransition(state, { profile, dateKey, result, source, no
     incident.lastSeenAt = iso(now); incident.condition = result.condition; incident.reason = result.reason;
   }
   next.updatedAt = iso(now);
-  const fingerprint = createHash('sha256').update(JSON.stringify([profile, dateKey, source?.runId, incident?.id || null, result.stage, result.condition, incident?.recovery?.status || null, ['persistent-failure', 'window-outcome'].includes(checkpoint) ? checkpoint : null])).digest('hex');
-  const notify = result.material !== false && !next.notifications.some(item => item.fingerprint === fingerprint);
-  return { state: next, incident, key, fingerprint, notify };
+  const fingerprint = createHash('sha256').update(JSON.stringify([profile, dateKey, source?.runId, result.healthy ? resolved.sort() : incident?.id || null, result.stage, result.condition, incident?.recovery?.status || null, !result.healthy && ['persistent-failure', 'window-outcome'].includes(checkpoint) ? checkpoint : null])).digest('hex');
+  const notify = result.material !== false && (!result.healthy || resolved.length > 0) && notificationDue(next.notifications.find(item => item.fingerprint === fingerprint), now);
+  return { state: next, incident, key, fingerprint, notify, resolvedIncidentIds: resolved };
 }
 export function reserveRecovery(state, key, plan, now, requestingRunId) {
   if (!plan.allowed || !state.incidents[key] || state.incidents[key].recovery?.dispatchCount >= 1) throw Error('unsafe_or_duplicate_recovery');

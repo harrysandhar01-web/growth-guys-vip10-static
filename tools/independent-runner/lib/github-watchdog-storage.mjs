@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { STATE_BRANCH, SUPERVISOR } from './github-watchdog.mjs';
+import { STATE_BRANCH, SUPERVISOR, notificationDue } from './github-watchdog.mjs';
 export class SafeApiError extends Error { constructor(status, operation) { super(`github_API_${status || 'unavailable'}_${operation}`); this.status = status; } }
 export function githubApi(token, { execute = execFileSync } = {}) {
   if (!token) throw Error('github_token_missing');
@@ -72,16 +72,46 @@ export async function requestOneShotRecovery({ store, state, key, plan, api, now
   await store.write(reserved.profile, reserved); return reserved;
 }
 export async function notifyIssue({ api, store, state, fingerprint, body, title, now }) {
-  if (state.notifications.some(item => item.fingerprint === fingerprint)) return { state, status: 'deduplicated' };
   const next = structuredClone(state);
-  const entry = { fingerprint, status: 'reserved', attemptedAt: now, ownerReceived: false };
-  next.notifications.push(entry);
+  let entry = next.notifications.find(item => item.fingerprint === fingerprint);
+  const marker = `<!-- watchdog-notification:${fingerprint} -->`;
+  if (entry && ['reserved', 'failed_or_uncertain_no_duplicate'].includes(entry.status)) {
+    // A crash after POST can leave only the durable reservation. Read back an
+    // exact marker; never replay an ambiguous create to obtain its acknowledgement.
+    for (let page = 1; page <= 3; page++) {
+      const rows = await api(`repos/${SUPERVISOR}/issues?state=all&per_page=100&page=${page}`);
+      if (!Array.isArray(rows) || rows.length > 100) throw Error('notification_reconciliation_inventory_invalid');
+      const matches = rows.filter(issue => !issue.pull_request && issue.body?.includes(marker) && Number.isSafeInteger(issue.number) && issue.html_url === `https://github.com/${SUPERVISOR}/issues/${issue.number}`);
+      if (matches.length > 1) throw Error('notification_reconciliation_identity_ambiguous');
+      if (matches.length === 1) {
+        entry.status = 'API_accepted_owner_receipt_unconfirmed'; entry.issueNumber = matches[0].number; entry.issueUrl = matches[0].html_url; entry.reconciledAt = now;
+        await store.write(next.profile, next);
+        return { state: next, status: entry.status, reconciled: true };
+      }
+      if (rows.length < 100) break;
+    }
+    entry.lastReconciledAt = now;
+    await store.write(next.profile, next);
+    return { state: next, status: 'uncertain_no_duplicate_receipt_unconfirmed' };
+  }
+  if (entry && !notificationDue(entry, now)) return { state, status: 'deduplicated' };
+  if (!entry) {
+    if (typeof title !== 'string' || typeof body !== 'string') throw Error('notification_content_required');
+    entry = { fingerprint, title, body, status: 'reserved', attempts: 0, ownerReceived: false };
+    next.notifications.push(entry);
+  }
+  entry.status = 'reserved'; entry.attemptedAt = now; entry.attempts = (entry.attempts || 0) + 1;
   await store.write(next.profile, next);
   try {
-    const issue = await api(`repos/${SUPERVISOR}/issues`, { method: 'POST', body: { title, body } });
-    if (!issue?.number || !issue?.html_url?.startsWith(`https://github.com/${SUPERVISOR}/issues/`)) throw Error('notification_API_receipt_invalid');
+    const issue = await api(`repos/${SUPERVISOR}/issues`, { method: 'POST', body: { title: entry.title || title, body: `${entry.body || body}\n\n${marker}` } });
+    if (!Number.isSafeInteger(issue?.number) || issue.number < 1 || issue.html_url !== `https://github.com/${SUPERVISOR}/issues/${issue.number}`) throw Error('notification_API_receipt_invalid');
     entry.status = 'API_accepted_owner_receipt_unconfirmed'; entry.issueNumber = issue.number; entry.issueUrl = issue.html_url;
-  } catch (error) { entry.status = [429, 502, 503, 504].includes(error.status) ? 'temporary_refusal_not_delivered' : 'failed_or_uncertain_no_duplicate'; entry.error = error.message; }
+    delete entry.nextAttemptAt; delete entry.error;
+  } catch (error) {
+    entry.status = error.status === 429 ? 'temporary_refusal_not_delivered' : 'failed_or_uncertain_no_duplicate';
+    entry.error = error instanceof SafeApiError ? error.message : 'notification_API_receipt_invalid';
+    if (error.status === 429) entry.nextAttemptAt = new Date(Date.parse(now) + 10 * 60000).toISOString();
+  }
   await store.write(next.profile, next);
   return { state: next, status: entry.status };
 }

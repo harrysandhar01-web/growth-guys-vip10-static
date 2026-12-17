@@ -1,3 +1,6 @@
+import { merchantBlocked } from './checkout-runner-integrity.mjs';
+import { RunnerFailure } from './checkout-browser-health.mjs';
+
 const DANGEROUS = /(?:order[-_]?pay|order[-_]?received|place[-_]?order|process[-_]?payment|payment[-_]?intent|confirm[-_]?payment|create[-_]?order|\/wc-api\b|\/wp-json\b|\/payments?\b|\/orders?\b|\/pay\b)/i;
 const PRIVATE_FIELD = /(?:billing|shipping)_(?:first_name|last_name|company|address_1|address_2|city|postcode|phone|email)|(?:^|_)(?:card|cc|iban|cvc|cvv|password|payment_method)(?:_|$)/i;
 function fieldsOf(raw, contentType = '') {
@@ -14,6 +17,7 @@ export function requestDecision({ url, method = 'GET', body = '', contentType = 
   try {
     const u = new URL(url);
     if (u.origin !== config.merchantOrigin) return { allowed: false, reason: 'external_request_blocked' };
+    if (u.username || u.password) return { allowed: false, reason: 'credentialed_request_blocked' };
     if (DANGEROUS.test(u.pathname) || [...u.searchParams].some(([k, v]) => DANGEROUS.test(k) || DANGEROUS.test(v))) return { allowed: false, reason: 'order_payment_endpoint_blocked' };
     const fields = fieldsOf(body, contentType);
     const nested = fields.get('post_data');
@@ -46,13 +50,28 @@ export function requestDecision({ url, method = 'GET', body = '', contentType = 
     return { allowed: false, reason: 'non_allowlisted_mutation_blocked' };
   } catch { return { allowed: false, reason: 'unparseable_request_blocked' }; }
 }
-export async function installSafety(context, config, code, log) {
+export async function installSafety(context, config, code, log = () => {}) {
+  let stop = null;
+  const observeResponse = response => {
+    let url;
+    try { url = new URL(response.url()); } catch { return; }
+    if (url.origin === config.merchantOrigin && merchantBlocked(response.status(), '')) {
+      if (!stop) log('merchant_security_stop', { status: response.status(), pathname: url.pathname });
+      stop ||= { status: response.status(), pathname: url.pathname };
+    }
+  };
+  context.on('response', observeResponse);
   // Context-wide routing covers popups/frames too; service workers are blocked at context creation.
   await context.route('**/*', route => {
     const request = route.request();
-    const decision = requestDecision({ url: request.url(), method: request.method(), body: request.postData() || '',
-      contentType: request.headers()['content-type'] || '', navigation: request.isNavigationRequest(), resourceType: request.resourceType() }, config, code);
+    const decision = stop ? { allowed: false, reason: 'merchant_security_stop_latched' }
+      : requestDecision({ url: request.url(), method: request.method(), body: request.postData() || '',
+        contentType: request.headers()['content-type'] || '', navigation: request.isNavigationRequest(), resourceType: request.resourceType() }, config, code);
     if (!decision.allowed) { log('request_blocked', { reason: decision.reason, method: request.method(), pathname: new URL(request.url()).pathname }); return route.abort('blockedbyclient'); }
     return route.continue();
   });
+  return {
+    assert(stage = 'merchant_response') { if (stop) throw new RunnerFailure('merchant_security_or_access_challenge', stage, false); },
+    cleanup() { context.off('response', observeResponse); },
+  };
 }

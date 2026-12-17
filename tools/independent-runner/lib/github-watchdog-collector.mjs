@@ -1,10 +1,27 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { SITES, OWNER, authenticateRun, scheduledBusinessDate } from './github-watchdog.mjs';
+import { SITES, OWNER, CHECKPOINTS, authenticateRun, scheduledBusinessDate } from './github-watchdog.mjs';
 import { bindPublication, bindDeployment, verifyOwnerSiteSnapshot, publicationArtifactName } from './github-watchdog-publication.mjs';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+export const privateDiagnosticArtifactName = (profile, run) => `automated-checkout-private-${profile}-${run.id}${Number(run.run_attempt || 1) > 1 ? `-attempt-${run.run_attempt}` : ''}`;
+export const timingArtifactName = run => `automated-run-timing-${run.id}${Number(run.run_attempt || 1) > 1 ? `-attempt-${run.run_attempt}` : ''}`;
+export function bindRecoveryExecution(profile, run, artifact, files) {
+  const site = SITES[profile];
+  if (!site || !run.sourceAuthenticated || run.event !== 'schedule' || run.path !== '.github/workflows/automated-checkout-accept.yml' || run.status !== 'completed' || artifact.expired || artifact.name !== timingArtifactName(run) || String(artifact.workflow_run?.id) !== String(run.id) || artifact.workflow_run?.head_sha !== run.head_sha || artifact.workflow_run?.head_branch !== 'main') throw Error('exact_site_checkpoint_artifact_required');
+  // Actions upload-artifact strips the common private-results directory.
+  const names = ['site-recovery.json', 'private-results/site-recovery.json'].filter(name => files[name]);
+  if (names.length !== 1) throw Error('unique_site_checkpoint_receipt_required');
+  const receipt = jsonFile(files, names[0]);
+  if (receipt.schemaVersion !== 1 || receipt.profile !== profile || receipt.timing?.dateKey !== scheduledBusinessDate(run) || ![...Object.values(CHECKPOINTS), 'primary'].includes(receipt.timing?.checkpoint) || receipt.credential !== 'built_in_own_repository_GITHUB_TOKEN' || receipt.merchantContacted !== false || receipt.productionRecordsModified !== false) throw Error('site_checkpoint_receipt_identity_mismatch');
+  const source = receipt.source;
+  if (source && (source.profile !== profile || source.repository !== site.repository || source.sourceAuthenticated !== true || !/^\d+$/.test(source.runId || '') || !/^[a-f0-9]{40}$/.test(source.sourceSha || ''))) throw Error('site_checkpoint_original_source_mismatch');
+  const request = receipt.publicationRequest;
+  if (request && (!source || request.originalSourceRunId && request.originalSourceRunId !== source.runId || !['API_accepted_execution_unconfirmed', 'failed_or_uncertain_no_retry', 'blocked_original_failed_publisher_required_for_committed_record'].includes(request.status))) throw Error('site_checkpoint_request_binding_mismatch');
+  const safeStatus = value => typeof value === 'string' && /^[a-zA-Z0-9_:.-]{1,180}$/.test(value) ? value : null;
+  return { checkpointRunId: String(run.id), checkpointSourceSha: run.head_sha, dateKey: receipt.timing.dateKey, checkpoint: receipt.timing.checkpoint, artifactId: artifact.id, sourceRunId: source?.runId || null, sourceSha: source?.sourceSha || null, status: request?.status || safeStatus(receipt.reservation?.status) || safeStatus(receipt.missedRunDecision?.reason) || 'checkpoint_completed_no_recovery_request', reservationRef: receipt.reservation?.ref?.startsWith(`refs/heads/automation-recovery/${profile}/${receipt.timing.dateKey}/`) ? receipt.reservation.ref : null, executionConfirmed: false, recoveryVerified: false, merchantContacted: false };
+}
 export function retainedStageFailure(profile, run, artifact, files) {
-  if (!run.sourceAuthenticated || String(artifact.workflow_run?.id) !== String(run.id) || artifact.workflow_run?.head_sha !== run.head_sha || artifact.name !== `automated-checkout-private-${profile}-${run.id}` || artifact.expired) throw Error('retained_diagnostic_original_source_mismatch');
+  if (!run.sourceAuthenticated || String(artifact.workflow_run?.id) !== String(run.id) || artifact.workflow_run?.head_sha !== run.head_sha || artifact.name !== privateDiagnosticArtifactName(profile, run) || artifact.expired) throw Error('retained_diagnostic_original_source_mismatch');
   const matches = Object.keys(files).filter(name => name === `private-results/${profile}/${run.id}/runner-receipt.json`);
   if (matches.length !== 1) return null;
   const receipt = jsonFile(files, matches[0]);
@@ -56,20 +73,25 @@ export async function inventory(api, endpoint, key, maxPages = 3) {
   const rows = []; let total = null;
   for (let page = 1; page <= maxPages; page++) {
     const value = await api(`${endpoint}${endpoint.includes('?') ? '&' : '?'}per_page=100&page=${page}`);
-    if (!Array.isArray(value[key]) || !Number.isInteger(value.total_count)) throw Error('API_inventory_invalid');
+    if (!Array.isArray(value[key]) || value[key].length > 100 || !Number.isSafeInteger(value.total_count) || value.total_count < 0) throw Error('API_inventory_invalid');
+    if (total !== null && total !== value.total_count) throw Error('API_inventory_changed_during_pagination');
     total = value.total_count; rows.push(...value[key]);
+    const ids = rows.filter(row => row.id !== undefined).map(row => String(row.id));
+    if (new Set(ids).size !== ids.length) throw Error('API_inventory_duplicate_identity');
     if (rows.length >= total) return { rows, complete: rows.length === total, total };
     if (!value[key].length) break;
   }
   return { rows, complete: false, total };
 }
-export async function collectSite({ api, profile, dateKey, now, excludeRunId, fetchPublic = globalThis.fetch }) {
+export async function collectSite({ api, profile, dateKey, now, excludeRunId, includeRecoveryExecutions = false, fetchPublic = globalThis.fetch }) {
   const site = SITES[profile]; const root = `repos/${site.repository}`;
   const workflow = await api(`${root}/actions/workflows/automated-checkout-accept.yml`);
   if (workflow.path !== '.github/workflows/automated-checkout-accept.yml') throw Error('exact_workflow_path_required');
   const listed = await inventory(api, `${root}/actions/workflows/${workflow.id}/runs?event=schedule&branch=main&created=${dateKey}..${new Date(new Date(now).getTime()+86400000).toISOString().slice(0,10)}`, 'workflow_runs');
   if (!listed.complete) throw Error('due_run_inventory_incomplete');
   const candidates = [];
+  const recoveryExecutions = []; const checkpointDiagnostics = [];
+  let checkpointCount = 0;
   for (const listedRun of listed.rows.filter(run => scheduledBusinessDate(run) === dateKey && String(run.id) !== String(excludeRunId)).sort((a,b) => new Date(b.created_at) - new Date(a.created_at))) {
     const run = await api(`${root}/actions/runs/${listedRun.id}`);
     authenticateRun(profile, run, workflow, await api(`${root}/commits/${run.head_sha}`));
@@ -77,11 +99,22 @@ export async function collectSite({ api, profile, dateKey, now, excludeRunId, fe
       const laneJobs = await inventory(api, `${root}/actions/runs/${run.id}/jobs`, 'jobs');
       if (!laneJobs.complete) throw Error('capture_lane_inventory_incomplete');
       const lane = laneJobs.rows.find(job => /capture-and-accept/.test(job.name));
-      if (lane?.conclusion === 'skipped') continue;
+      if (lane?.conclusion === 'skipped') {
+        if (includeRecoveryExecutions && checkpointCount++ < 10) {
+          try {
+            const retained = await inventory(api, `${root}/actions/runs/${run.id}/artifacts`, 'artifacts');
+            const matches = retained.rows.filter(a => a.name === timingArtifactName(run) && !a.expired);
+            if (!retained.complete || matches.length !== 1) throw Error('complete_unique_checkpoint_artifact_required');
+            recoveryExecutions.push(bindRecoveryExecution(profile, { ...run, sourceAuthenticated: true }, matches[0], archiveFiles(await api(`${root}/actions/artifacts/${matches[0].id}/zip`, { raw: true }))));
+          } catch (error) { checkpointDiagnostics.push({ checkpointRunId: String(run.id), status: 'acknowledgement_unavailable', reason: /^[a-zA-Z0-9_:.-]+$/.test(error.message) ? error.message : 'checkpoint_receipt_invalid' }); }
+        }
+        continue;
+      }
     }
     candidates.push(run);
   }
   const summary = { profile, dateKey, workflowActive: workflow.state === 'active', captureRuns: candidates, captureInventoryComplete: true, publisherFailures: [], run: null, jobs: [], artifacts: [], jobsComplete: true, artifactsComplete: true, receipts: [], readback: null, publicRecord: null, stageDiagnostics: [], preflight: { merchantConnectivity: 'BLOCKED_known_HTTP403_no_repeat', credentialRead: 'authenticated_API_read_succeeded', runnerCapacity: 'GitHub_hosted_capacity_not_guaranteed', evidenceStorage: 'site_Actions_available_private_retention_not_guaranteed_in_public_site_repository', publicationPermissions: 'NOT_TESTED_no_cross_repo_write_probe' } };
+  Object.assign(summary, { recoveryExecutions, checkpointDiagnostics, recoveryExecutionInventoryComplete: includeRecoveryExecutions && checkpointCount <= 10 && checkpointDiagnostics.length === 0 });
   const publisher = await api(`${root}/actions/workflows/automated-checkout-publish.yml`);
   if (publisher.path !== '.github/workflows/automated-checkout-publish.yml' || publisher.state !== 'active') throw Error('registered_active_site_publisher_required');
   const publisherRuns = await inventory(api, `${root}/actions/workflows/${publisher.id}/runs?branch=main&created=${dateKey}..${new Date(new Date(now).getTime()+86400000).toISOString().slice(0,10)}`, 'workflow_runs');
@@ -99,7 +132,7 @@ export async function collectSite({ api, profile, dateKey, now, excludeRunId, fe
   const jobs = await inventory(api, `${root}/actions/runs/${run.id}/jobs`, 'jobs');
   const artifacts = await inventory(api, `${root}/actions/runs/${run.id}/artifacts`, 'artifacts');
   summary.jobs = jobs.rows; summary.jobsComplete = jobs.complete; summary.artifacts = artifacts.rows; summary.artifactsComplete = artifacts.complete;
-  const diagnostic = artifacts.rows.filter(a => a.name === `automated-checkout-private-${profile}-${run.id}` && !a.expired);
+  const diagnostic = artifacts.rows.filter(a => a.name === privateDiagnosticArtifactName(profile, run) && !a.expired);
   if (diagnostic.length === 1 && artifacts.complete) {
     const archive = await api(`${root}/actions/artifacts/${diagnostic[0].id}/zip`, { raw: true });
     summary.retainedFailure = retainedStageFailure(profile, summary.run, diagnostic[0], archiveFiles(archive));

@@ -1,6 +1,6 @@
 import http from 'node:http';
 /** Actual localhost browser pages. All amounts are explicit test data, never merchant observations. */
-export async function merchantFixture({ code='VIP10', missingTotal=false, challenge=false, unavailableAlternative=false, rejectCoupon=false,
+export async function merchantFixture({ code='VIP10', missingTotal=false, challenge=false, unavailableAlternative=false, rejectCoupon=false, couponStatus=200,
   missingShipping=false, unknownShipping=false, hiddenShipping=false, missingAdjustment=false, unknownAdjustment=false, hiddenAdjustment=false,
   gateway='gg_interac', missingCharge=false, ambiguousCharge=false, hiddenCharge=false, paymentChange=false, nonblank=false,
   badProductCanonical=false, missingProductCanonical=false, mismatchedProductName=false, occlude=null }={}) {
@@ -20,6 +20,7 @@ export async function merchantFixture({ code='VIP10', missingTotal=false, challe
     if(u.pathname==='/payment'){calls.payments++;return json({unsafe:true});}
     if(u.searchParams.get('wc-ajax')==='apply_coupon'){
       calls.coupon.push({code:fields.get('coupon_code'),scope:fields.get('scope')});
+      if(couponStatus!==200){res.statusCode=couponStatus;return json({error:'Fixture denied anonymous coupon request'});}
       if(!rejectCoupon && fields.get('coupon_code')===code) session.coupon=code;
       return json({coupon:session.coupon,rejected:rejectCoupon});
     }
