@@ -43,6 +43,15 @@ export function publishCartObservation(profile, { code, domain }) {
     return Number(value).toFixed(2);
   }
   const product = (process.env.PRODUCT_NAME || "").trim() || null;
+  const quantityInput = (process.env.QUANTITY || "").trim();
+  const quantity = quantityInput ? Number(quantityInput) : null;
+  if (quantityInput && (!/^\d+$/.test(quantityInput) || !Number.isSafeInteger(quantity) || quantity <= 0)) {
+    throw Error("invalid_cart_quantity");
+  }
+  const shippingDisplay = (process.env.DISPLAYED_SHIPPING || "").trim() || null;
+  if (shippingDisplay !== null && shippingDisplay !== "Calculated at checkout") {
+    throw Error("invalid_cart_shipping_display");
+  }
   const subtotal = amount("CART_SUBTOTAL");
   const discount = amount("DISCOUNT_AMOUNT");
   const total = amount("DISPLAYED_TOTAL");
@@ -65,15 +74,18 @@ export function publishCartObservation(profile, { code, domain }) {
       status, observation_type: "cart", observed_on: observedOn, observed_at: observedAt,
       timestamp_precision: precision, published_at: now, currency: "CAD",
       product_name: product, subtotal_cad: subtotal, discount_cad: discount, total_cad: total,
+      ...(quantity !== null ? { quantity } : {}),
+      ...(shippingDisplay !== null ? { shipping_display: shippingDisplay, shipping_calculated_at_checkout: true } : {}),
       total_is_estimated: total !== null, bitcoin_adjustment_cad: bitcoin,
       payment_adjustment_cad: adjustment, payment_adjustment_label: adjustment ? paymentLabel : null,
       evidence_url: evidence, evidence_sha256: digest,
     };
     const escape = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
     const rows = [
-      ["Product", product], ["Cart subtotal", subtotal && "CAD $" + subtotal],
+      ["Product", product], ["Quantity", quantity], ["Cart subtotal", subtotal && "CAD $" + subtotal],
       ["Code discount", discount && "CAD $" + discount],
       [paymentLabel, adjustment && "CAD $" + adjustment], ["Bitcoin discount shown", bitcoin && +bitcoin && "CAD $" + bitcoin],
+      ["Shipping", shippingDisplay],
       ["Estimated cart total", total && "CAD $" + total],
     ].filter(([, value]) => value).map(([label, value]) => "<dt>" + escape(label) + "</dt><dd>" + escape(value) + "</dd>").join("");
     const title = code + " cart observation";

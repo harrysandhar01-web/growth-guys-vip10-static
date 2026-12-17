@@ -277,6 +277,10 @@ jobs:
           done
           echo "::error::Production readback not confirmed"
           exit 1
+      - name: Submit meaningfully changed canonical URLs after confirmed live readback
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/submit-indexnow.mjs
       - name: Preserve private publication execution diagnostics
         if: always()
         env:
@@ -293,5 +297,7 @@ jobs:
             artifacts/vip10-publication-receipt.json
             deployment-readback-receipt.json
             pages-deploy-receipt.json
+            indexnow-submission-receipt.json
+            .indexnow-state/state.json
           if-no-files-found: error
           retention-days: 90

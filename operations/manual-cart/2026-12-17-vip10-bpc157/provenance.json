@@ -1,0 +1,26 @@
+{
+  "site": "VIP10",
+  "source_type": "owner_supplied_original_screenshot",
+  "original_upload_path": "/home/ubuntu/upload/24745.jpg",
+  "retained_repository_path": "public/evidence/2026-12-17-vip10-bpc157/vip10-cart-original.jpg",
+  "public_evidence_url": "/evidence/2026-12-17-vip10-bpc157/vip10-cart-original.jpg",
+  "sha256": "24f700dddde0ef414cb476b1daf2640443e27f8fd403f4cd9927cb3c59372800",
+  "byte_preservation": "Copied original bytes without conversion, recompression, cropping, annotation, or metadata rewriting.",
+  "source_review_basis": "Parent agent inspected the original inline screenshot and supplied the visible cart fields for this narrowly scoped evidence preparation.",
+  "source_observation_file": "source-observation.json",
+  "user_submission_timestamp": "2026-12-17T01:36:18-07:00",
+  "user_submission_text": "I did the run now",
+  "owner_authorization": "Existing GitHub manual route publication plus recrawl, to be executed separately by the parent using authenticated owner access.",
+  "publication_route": {
+    "workflow": ".github/workflows/owner-manual-publish.yml",
+    "ref": "main",
+    "mode": "new",
+    "observation_scope": "cart-only"
+  },
+  "evidence_scope": "Pre-payment cart before CONTINUE TO PAYMENT, not finalized checkout.",
+  "automation_proof": null,
+  "authenticated_publication_run": null,
+  "deployment_receipt": null,
+  "recrawl_receipt": null,
+  "execution_claim": "No merchant interaction, authenticated publication, deployment, or recrawl was performed by this evidence-preparation task."
+}
