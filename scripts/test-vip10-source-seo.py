@@ -27,6 +27,10 @@ class Vip10SourceSeo(unittest.TestCase):
             all_nodes = nodes(html)
             proof = [n for n in all_nodes if 'vip10-canada-proof' in n.classes]
             self.assertEqual(len(proof), 1)
+            main = next(n for n in all_nodes if n.tag == 'main')
+            self.assertIn(proof[0], main.children, 'proof must not be inside an absolute hero card')
+            self.assertIn('data-vip10-static-controls="1"', html)
+            self.assertIn('min-height:44px', html)
             text = p.plain(proof[0])
             for value in ['Exact code: VIP10', record['product_name'], record['subtotal_cad'], record['discount_cad'], record['total_cad'],
                           record['observed_at'], record['published_at'], 'Interac e-Transfer', 'Bitcoin',

@@ -21,6 +21,10 @@ spec.loader.exec_module(projector)
 marker = 'data-vip10-static-runtime="1"'
 runtime = Path(__file__).with_name('static-root-runtime.js').read_text()
 assert '</script' not in runtime.lower()
+controls = ('<style data-vip10-static-controls="1">'
+            '.copy-code-control button{min-height:44px;min-width:44px;display:inline-flex;'
+            'align-items:center;justify-content:center;cursor:pointer}'
+            '</style>')
 scripts = re.compile(r'<script\b(?P<attrs>[^>]*)>(?P<body>[\s\S]*?)(?:</script>|$)', re.I)
 changed = []
 
@@ -48,7 +52,8 @@ for relative in projector.routes(public):
     result = re.sub(r'</body>\s*</html>\s*$', '', result, flags=re.I).rstrip()
     result = re.sub(r'</html>\s*$', '', result, flags=re.I)
     result = re.sub(r'</body>\s*$', '', result, flags=re.I)
-    result += '\n<script ' + marker + '>' + runtime + '</script>\n</body></html>\n'
+    result = re.sub(r'<style data-vip10-static-controls="1">[\s\S]*?</style>', '', result).rstrip()
+    result += '\n' + controls + '\n<script ' + marker + '>' + runtime + '</script>\n</body></html>\n'
     assert result.lower().rstrip().endswith('</body></html>')
     if result != original:
         changed.append((page, result, removed[0]))

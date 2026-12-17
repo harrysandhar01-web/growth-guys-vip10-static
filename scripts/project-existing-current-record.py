@@ -785,13 +785,12 @@ class Projection:
                 for parent in [main, *descendants(main)]:
                     parent.props['children'] = [x for x in parent.children if not (isinstance(x, Element) and 'vip10-canada-proof' in x.classes)]
                 inserted = False
-                for parent in [main, *descendants(main)]:
-                    for index, child in enumerate(parent.children):
-                        if isinstance(child, Element) and 'verification-artifact' in child.classes:
-                            parent.props['children'].insert(index + 1, reader_section(self, el))
-                            inserted = True
-                            break
-                    if inserted:
+                # Long editorial content must be a main-level section, never
+                # inside the hero's absolutely positioned verification card.
+                for index, child in enumerate(main.children):
+                    if isinstance(child, Element) and any('verification-artifact' in node.classes for node in [child, *descendants(child)]):
+                        main.props['children'].insert(index + 1, reader_section(self, el))
+                        inserted = True
                         break
                 if not inserted:
                     main.props['children'].append(reader_section(self, el))

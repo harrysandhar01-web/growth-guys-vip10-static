@@ -92,6 +92,10 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund --prefix tools/independent-runner
           npm exec --prefix tools/independent-runner -- playwright install --with-deps chromium
+      - name: Check prepared mobile and desktop copy layout in isolated loopback browser
+        env:
+          RESPONSIVE_RECEIPT_DIR: private-results/public-browser/localhost-regression
+        run: node scripts/test-vip10-responsive-browser.mjs .pages-deploy
       - name: Check real public mobile and desktop behavior
         env:
           SITE_CODE: VIP10

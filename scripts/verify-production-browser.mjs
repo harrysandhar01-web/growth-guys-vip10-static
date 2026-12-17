@@ -54,7 +54,23 @@ try {
         if (route === '/') {
           const button = page.getByRole('button', { name: /copy/i }).first();
           if (!await button.isVisible()) throw Error('public_browser_copy_control_missing');
-          await button.click();
+          try {
+            await button.click();
+          } catch (error) {
+            receipt.failure = { viewport: label, route, message: error.message, observedAt: new Date().toISOString() };
+            fs.writeFileSync(path.join(out, label + '-failed-copy.html'), await page.content());
+            receipt.captureAttempts = [];
+            for (let attempt = 1; attempt <= 3; attempt++) {
+              try {
+                await page.screenshot({ path: path.join(out, label + '-failed-copy.png'), fullPage: true });
+                receipt.captureAttempts.push({ attempt, at: new Date().toISOString(), status: 'original_capture_retained' });
+                break;
+              } catch (captureError) {
+                receipt.captureAttempts.push({ attempt, at: new Date().toISOString(), status: 'capture_failed', message: captureError.message });
+              }
+            }
+            throw error;
+          }
           copied = await page.evaluate(() => navigator.clipboard.readText());
           if (copied !== code) throw Error('public_browser_copy_code_mismatch');
         }
