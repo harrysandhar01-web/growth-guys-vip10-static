@@ -8,6 +8,24 @@ import { captureWithRetries, inspectPage } from './test-production-browser-isola
 const origins = { GROWTH10: 'https://growthguysgrowth10.ca', VIP10: 'https://growthguysvip10.ca' };
 const ownerMain = () => process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_ACTOR === 'harrysandhar01-web' && process.env.GITHUB_REF === 'refs/heads/main';
 
+// Additive evidence only: unused unicode subsets may legitimately stay unloaded.
+// Do not infer actual face loading from a computed font-family declaration.
+export async function recordFontEvidence(page, blockedRequests = []) {
+  await page.evaluate(() => document.fonts.ready);
+  const evidence = await page.evaluate(() => ({
+    fontFaceSetStatus: document.fonts.status,
+    faces: [...document.fonts].map(face => ({ family: face.family, style: face.style, weight: face.weight, stretch: face.stretch, display: face.display, unicodeRange: face.unicodeRange, status: face.status })),
+    localResources: performance.getEntriesByType('resource').filter(entry => {
+      const url = new URL(entry.name);
+      return url.origin === location.origin && url.pathname.startsWith('/assets/fonts/vip10/');
+    }).map(entry => ({ url: entry.name, initiatorType: entry.initiatorType, duration: entry.duration, transferSize: entry.transferSize, encodedBodySize: entry.encodedBodySize, decodedBodySize: entry.decodedBodySize })),
+    googleFontResourceAttempts: performance.getEntriesByType('resource').filter(entry => ['fonts.googleapis.com', 'fonts.gstatic.com'].includes(new URL(entry.name).hostname)).map(entry => entry.name)
+  }));
+  evidence.blockedGoogleFontAttempts = blockedRequests.filter(request => ['fonts.googleapis.com', 'fonts.gstatic.com'].includes(new URL(request.url).hostname));
+  evidence.googleFontAttemptCount = evidence.googleFontResourceAttempts.length + evidence.blockedGoogleFontAttempts.length;
+  return evidence;
+}
+
 export async function verifyProductionBrowser(options = {}) {
   const code = options.code || process.env.SITE_CODE;
   const isolated = options.isolated === true;
@@ -91,9 +109,10 @@ export async function verifyProductionBrowser(options = {}) {
           }
           // Reload after the legacy click so the added inventory preserves pristine labels/state.
           await page.goto(origin + route + '?browser-readback=' + nonce, { waitUntil: 'networkidle', timeout: 30000 });
+          const fontEvidence = await recordFontEvidence(page, blocked.slice(blockedAtStart));
           const extended = await inspectPage(page, { code, origin, routes, output: out, stem: filename, captureAttempts: receipt.captureAttempts });
           if (!await captureWithRetries(page, out, filename, receipt.captureAttempts, { viewport: label, route })) throw Error('public_browser_screenshot_capture_failed:' + label + ':' + route);
-          receipt.checks.push({ viewport: label, route, title: data.title, h1: data.h1[0], canonical: data.canonical, description: data.description, horizontalOverflow: data.overflow, copiedCode: copied, status: isolated ? 'localhost_prepared_browser_passed' : 'live_browser_passed', externalRequestsBlocked: blocked.length, routeExternalRequestsBlocked: blocked.length - blockedAtStart, blockedExternalRequests: blocked.slice(blockedAtStart), servedHtmlSha256, preparedRoot: isolated ? preparedRoot : undefined, extended });
+          receipt.checks.push({ viewport: label, route, title: data.title, h1: data.h1[0], canonical: data.canonical, description: data.description, horizontalOverflow: data.overflow, copiedCode: copied, status: isolated ? 'localhost_prepared_browser_passed' : 'live_browser_passed', externalRequestsBlocked: blocked.length, routeExternalRequestsBlocked: blocked.length - blockedAtStart, blockedExternalRequests: blocked.slice(blockedAtStart), servedHtmlSha256, preparedRoot: isolated ? preparedRoot : undefined, extended, fontEvidence });
           fs.writeFileSync(path.join(out, 'public-browser-receipt.json'), JSON.stringify(receipt, null, 2) + '\n');
           console.log(JSON.stringify({ site: code, viewport: label, route, legacyStatus: receipt.checks.at(-1).status, extendedStatus: extended.status, counts: extended.counts }));
         }

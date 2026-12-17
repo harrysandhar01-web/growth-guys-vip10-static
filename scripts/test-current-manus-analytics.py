@@ -301,7 +301,12 @@ class PagesAnalyticsIntegrationTests(unittest.TestCase):
                 root = Path(directory)
                 retained = (b'<!doctype html>\r\n<script src="/app.js"></script>\r\n'
                             b'<script>const url="https://manus-analytics.com/script.js";</script>\r\n')
+                # Font integration now preflights every prepared current route.
+                # Preserve the analytics-only assertions with a valid local state.
+                import shutil
+                retained += b'<link rel="stylesheet" href="/assets/fonts/vip10/fonts.css"/>'
                 fixture(root, 'vip10', retained)
+                shutil.copytree(repo / 'public/assets/fonts/vip10', root / 'public/assets/fonts/vip10')
                 vip_loader = f'<script defer src="{VIP_URL}" nonce="original"></script>'.encode()
                 for route in cleanup_module.CURRENT_ROUTES['vip10'][1:]:
                     (root / 'public' / route).write_bytes(retained + vip_loader)

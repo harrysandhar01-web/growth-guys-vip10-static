@@ -1,0 +1,30 @@
+{
+  "index.html": [
+    "<link rel=\"preload\" href=\"https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Playfair+Display:opsz,wght@5..120,600;5..120,700;5..120,800&amp;display=swap\" as=\"style\"/>",
+    "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\"/>",
+    "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin=\"anonymous\"/>",
+    "<link rel=\"preload\" as=\"style\" href=\"https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Playfair+Display:opsz,wght@5..120,600;5..120,700;5..120,800&amp;display=swap\"/>",
+    "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Playfair+Display:opsz,wght@5..120,600;5..120,700;5..120,800&amp;display=swap\"/>"
+  ],
+  "vip10/index.html": [
+    "<link rel=\"preload\" href=\"https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Playfair+Display:opsz,wght@5..120,600;5..120,700;5..120,800&amp;display=swap\" as=\"style\"/>",
+    "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\"/>",
+    "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin=\"anonymous\"/>",
+    "<link rel=\"preload\" as=\"style\" href=\"https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Playfair+Display:opsz,wght@5..120,600;5..120,700;5..120,800&amp;display=swap\"/>",
+    "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Playfair+Display:opsz,wght@5..120,600;5..120,700;5..120,800&amp;display=swap\"/>"
+  ],
+  "how-we-verify/index.html": [
+    "<link rel=\"preload\" href=\"https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Playfair+Display:opsz,wght@5..120,600;5..120,700;5..120,800&amp;display=swap\" as=\"style\"/>",
+    "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\"/>",
+    "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin=\"anonymous\"/>",
+    "<link rel=\"preload\" as=\"style\" href=\"https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Playfair+Display:opsz,wght@5..120,600;5..120,700;5..120,800&amp;display=swap\"/>",
+    "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Playfair+Display:opsz,wght@5..120,600;5..120,700;5..120,800&amp;display=swap\"/>"
+  ],
+  "about-the-desk/index.html": [
+    "<link rel=\"preload\" href=\"https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Playfair+Display:opsz,wght@5..120,600;5..120,700;5..120,800&amp;display=swap\" as=\"style\"/>",
+    "<link rel=\"preconnect\" href=\"https://fonts.googleapis.com\"/>",
+    "<link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin=\"anonymous\"/>",
+    "<link rel=\"preload\" as=\"style\" href=\"https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Playfair+Display:opsz,wght@5..120,600;5..120,700;5..120,800&amp;display=swap\"/>",
+    "<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Playfair+Display:opsz,wght@5..120,600;5..120,700;5..120,800&amp;display=swap\"/>"
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "base_revision": "49b35edd0f06b34778d21dfc1ed510da126ac44b",
+  "source": {
+    "source_url": "https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@500;600;700&family=Playfair+Display:opsz,wght@5..120,600;5..120,700;5..120,800&display=swap",
+    "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+    "final_url": "https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@500;600;700&family=Playfair+Display:opsz,wght@5..120,600;5..120,700;5..120,800&display=swap",
+    "headers": {
+      "Content-Type": "text/css; charset=utf-8",
+      "Access-Control-Allow-Origin": "*",
+      "Timing-Allow-Origin": "*",
+      "Link": "<https://fonts.gstatic.com>; rel=preconnect; crossorigin",
+      "Strict-Transport-Security": "max-age=31536000",
+      "Expires": "Thu, 17 Dec 2026 02:54:36 GMT",
+      "Date": "Thu, 17 Dec 2026 02:54:36 GMT",
+      "Cache-Control": "private, max-age=86400, stale-while-revalidate=604800",
+      "Last-Modified": "Thu, 17 Dec 2026 02:54:36 GMT",
+      "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
+      "Cross-Origin-Resource-Policy": "cross-origin",
+      "Server": "ESF",
+      "X-XSS-Protection": "0",
+      "X-Frame-Options": "SAMEORIGIN",
+      "X-Content-Type-Options": "nosniff",
+      "Alt-Svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000",
+      "Accept-Ranges": "none",
+      "Vary": "Sec-Fetch-Dest, Sec-Fetch-Mode, Sec-Fetch-Site,Accept-Encoding",
+      "Connection": "close",
+      "Transfer-Encoding": "chunked"
+    },
+    "sha256": "d82fe7b816d26f8527b4eb49449e4a2a98cc004bca9b732d8d1f2c2bbf6f2800",
+    "bytes": 10802
+  },
+  "downloaded_at": "2026-12-17T02:55:13.522984+00:00",
+  "css": {
+    "path": "assets/fonts/vip10/fonts.css",
+    "sha256": "ac010b711a9e8d5638fac5eb8ec2d1644c987b1cb1b68733484cc3d7b59571e8",
+    "bytes": 10182
+  },
+  "faces": 26,
+  "binaries": [
+    {
+      "url": "https://fonts.gstatic.com/s/dmsans/v17/rP2Hp2ywxg089UriCZ2IHSeH.woff2",
+      "path": "assets/fonts/vip10/rP2Hp2ywxg089UriCZ2IHSeH.woff2",
+      "sha256": "5d18d31d23ada61ebee1d589b11d5da30db9e158f589d5e35221ba2b1a45de54",
+      "bytes": 31292
+    },
+    {
+      "url": "https://fonts.gstatic.com/s/dmsans/v17/rP2Hp2ywxg089UriCZOIHQ.woff2",
+      "path": "assets/fonts/vip10/rP2Hp2ywxg089UriCZOIHQ.woff2",
+      "sha256": "ca72d2bcea8f4daa783dbdfa2d9b46068c3ce38168e05918fb867aa453b4f890",
+      "bytes": 62724
+    },
+    {
+      "url": "https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPx3cwhsk.woff2",
+      "path": "assets/fonts/vip10/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPx3cwhsk.woff2",
+      "sha256": "62213be8a78b42f1e29d1452d91e2f8b3e745572a9dd98d3941e39fa00b37d76",
+      "bytes": 1640
+    },
+    {
+      "url": "https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxTcwhsk.woff2",
+      "path": "assets/fonts/vip10/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxTcwhsk.woff2",
+      "sha256": "e17cfd15fb96909d64095015f958207063a0c07191da3512df7d560a781aebdf",
+      "bytes": 8872
+    },
+    {
+      "url": "https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxPcwhsk.woff2",
+      "path": "assets/fonts/vip10/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxPcwhsk.woff2",
+      "sha256": "0a557721b1f8b36d3f3f84442689a71ca4a744300abcb46a1953f51bfc663b66",
+      "bytes": 6836
+    },
+    {
+      "url": "https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPx_cwhsk.woff2",
+      "path": "assets/fonts/vip10/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPx_cwhsk.woff2",
+      "sha256": "c89b9cc0bc6262bd4f8d8494b6961601f3aefa829d08c2e3635f4d501d3a47c2",
+      "bytes": 5888
+    },
+    {
+      "url": "https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPx7cwhsk.woff2",
+      "path": "assets/fonts/vip10/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPx7cwhsk.woff2",
+      "sha256": "db5ff4db83e580426280e9337a58dc57d3a83784a1b03ad80914651594441d52",
+      "bytes": 11624
+    },
+    {
+      "url": "https://fonts.gstatic.com/s/jetbrainsmono/v24/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxDcwg.woff2",
+      "path": "assets/fonts/vip10/tDbv2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKwBNntkaToggR7BYRbKPxDcwg.woff2",
+      "sha256": "83c005d49d8a6a50474c73a5a36ac0468076e9c4a29da7bdb14995d80560a5be",
+      "bytes": 31432
+    }
+  ],
+  "licenses": [
+    {
+      "family": "DM Sans",
+      "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/dmsans/OFL.txt",
+      "path": "assets/fonts/vip10/licenses/dmsans-OFL.txt",
+      "sha256": "9af36190332437f5ecd09974de43c1f7c77a310a996cdd8ceb25628b458840e1",
+      "bytes": 4482
+    },
+    {
+      "family": "JetBrains Mono",
+      "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/OFL.txt",
+      "path": "assets/fonts/vip10/licenses/jetbrainsmono-OFL.txt",
+      "sha256": "b2fe5e8987594e9ffd1d2ca52a2f5d73eb8335243893c5d6254b5ad69269591d",
+      "bytes": 4399
+    },
+    {
+      "family": "Playfair Display",
+      "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/OFL.txt",
+      "path": "assets/fonts/vip10/licenses/playfairdisplay-OFL.txt",
+      "sha256": "566be814f8e96e93dfa16101331557eb6b5467e9e03f627c0910fe93ca12300e",
+      "bytes": 4449
+    }
+  ],
+  "routes": [
+    "index.html",
+    "vip10/index.html",
+    "how-we-verify/index.html",
+    "about-the-desk/index.html"
+  ],
+  "coverage": {
+    "requested_families": [
+      "DM Sans",
+      "JetBrains Mono",
+      "Playfair Display"
+    ],
+    "returned_families": [
+      "DM Sans",
+      "JetBrains Mono"
+    ],
+    "omitted_by_exact_upstream_response": [
+      "Playfair Display"
+    ],
+    "preservation_decision": "Do not invent a corrected API request or add absent faces; preserve actual existing response and fallback design. Official Playfair Display metadata exposes wght only, not the opsz axis requested in source.",
+    "official_metadata_url": "https://raw.githubusercontent.com/google/fonts/main/ofl/playfairdisplay/METADATA.pb"
+  }
+}

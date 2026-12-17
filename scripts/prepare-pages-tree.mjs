@@ -6,8 +6,15 @@ import { fileURLToPath } from 'node:url';
 const source = path.resolve(process.argv[2] || 'public');
 const destination = path.resolve(process.argv[3] || '.pages-deploy');
 if (!fs.existsSync(source)) throw new Error('pages_source_missing');
+// Validate all pinned fonts/current routes before copying or any output mutation.
+// The source is read-only; only four exact routes in the prepared tree change.
+const fontHelper = fileURLToPath(new URL('./self-host-current-fonts.py', import.meta.url));
+execFileSync('python3', ['-B', fontHelper, '--public-dir', source, '--dry-run'], { encoding: 'utf8' });
 fs.rmSync(destination, { recursive: true, force: true });
 fs.cpSync(source, destination, { recursive: true });
+const currentFonts = JSON.parse(execFileSync('python3', [
+  '-B', fontHelper, '--public-dir', destination
+], { encoding: 'utf8' }));
 
 // Only the four explicit current VIP10 routes lose the two exact known loaders.
 // This byte-preserving correction never walks archives/evidence or alters source.
@@ -312,6 +319,7 @@ if (fs.existsSync(evidenceRoot)) {
 const report = {
   status: 'sanitized_pages_tree',
   current_route_analytics: currentAnalytics,
+  current_route_fonts: currentFonts,
   canonical_origin: fs.existsSync(path.join(source, 'CNAME')) ? 'https://' + fs.readFileSync(path.join(source, 'CNAME'), 'utf8').trim() : null,
   redacted_projection_fields: Object.fromEntries(Object.entries(redactedProjectionFields).sort()),
   retained_evidence_folder_count: referencedFolders.size,
