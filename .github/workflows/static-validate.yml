@@ -29,6 +29,8 @@ jobs:
           SITE_SOURCE_ROOT: ${{ github.workspace }}
         run: |
           node --test tools/independent-runner/test/github-site-recovery.test.mjs tools/independent-runner/test/github-site-diagnostic.test.mjs tools/independent-runner/test/github-notification-receipt.test.mjs tools/independent-runner/test/publication-recovery-source.test.mjs tools/independent-runner/test/checkout-capture-handoff.test.mjs tools/independent-runner/test/checkout-access-recovery.test.mjs tools/independent-runner/test/checkout-merchant-access.test.mjs
+      - name: Test IndexNow ownership retry and immutable state contracts
+        run: node --test scripts/test-indexnow.mjs
       - name: Test fail-closed publisher workflow and private diagnostic receipts
         run: python3 -B scripts/test-publisher-workflows.py
       - name: Validate required static files and manifest

@@ -15,7 +15,7 @@ jobs:
   deploy:
     permissions:
       actions: read
-      contents: read
+      contents: write
       pages: write
       id-token: write
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'harrysandhar01-web'
@@ -27,6 +27,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Record HTTPS setting without retrying an unauthorized mutation
@@ -40,6 +42,7 @@ jobs:
           fi
       - name: Test accepted projection and presentation regressions
         run: |
+          node --test scripts/test-indexnow.mjs
           node --test scripts/test-public-projection-contract.mjs
           python3 -B scripts/test-search-presentation.py
       - name: Reproject accepted current record and synchronize aliases
@@ -88,6 +91,10 @@ jobs:
           PAGES_DEPLOY_URL: ${{ steps.deployment.outputs.page_url }}
         run: |
           node scripts/confirm-live-publication.mjs
+      - name: Submit meaningfully changed canonical URLs after confirmed live readback
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/submit-indexnow.mjs
       - name: Preserve private publication execution diagnostics
         if: always()
         env:
@@ -104,5 +111,7 @@ jobs:
             deployment-readback-receipt.json
             pages-deploy-receipt.json
             https-enforcement-receipt.json
+            indexnow-submission-receipt.json
+            .indexnow-state/state.json
           if-no-files-found: error
           retention-days: 90
