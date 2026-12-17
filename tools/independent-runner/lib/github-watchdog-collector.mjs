@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { SITES, OWNER, authenticateRun, scheduledBusinessDate } from './github-watchdog.mjs';
-import { bindPublication, bindDeployment, verifyOwnerSiteSnapshot } from './github-watchdog-publication.mjs';
+import { bindPublication, bindDeployment, verifyOwnerSiteSnapshot, publicationArtifactName } from './github-watchdog-publication.mjs';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 export function retainedStageFailure(profile, run, artifact, files) {
   if (!run.sourceAuthenticated || String(artifact.workflow_run?.id) !== String(run.id) || artifact.workflow_run?.head_sha !== run.head_sha || artifact.name !== `automated-checkout-private-${profile}-${run.id}` || artifact.expired) throw Error('retained_diagnostic_original_source_mismatch');
@@ -50,7 +50,7 @@ export function bindAcceptance(profile, run, artifact, files) {
     if (!files[file]?.length || hash(files[file]) !== source.sha256) throw Error('original_evidence_integrity_required');
   }
   if (receipt.screenshot_sha256 !== pkg.original_screenshot.sha256 || !/^\d{4}-\d{2}-\d{2}T/.test(pkg.observed_at || '') || !Number.isFinite(Date.parse(pkg.observed_at))) throw Error('original_timestamp_screenshot_binding_required');
-  return { validated: true, validationBasis: 'exact_existing_authoritative_owner_acceptance_and_official_validation_hashes_publisher_revalidates', profile, sourceRunId: String(run.id), sourceSha: run.head_sha, recordReference: pkg.event_key, observedAt: pkg.observed_at, packageSha256: receipt.package_sha256, artifactId: artifact.id };
+  return { validated: true, validationBasis: 'exact_existing_authoritative_owner_acceptance_and_official_validation_hashes_publisher_revalidates', profile, sourceRunId: String(run.id), sourceSha: run.head_sha, recordReference: pkg.event_key, observedAt: pkg.observed_at, packageSha256: receipt.package_sha256, screenshotSha256: pkg.original_screenshot.sha256, artifactId: artifact.id };
 }
 export async function inventory(api, endpoint, key, maxPages = 3) {
   const rows = []; let total = null;
@@ -63,14 +63,25 @@ export async function inventory(api, endpoint, key, maxPages = 3) {
   }
   return { rows, complete: false, total };
 }
-export async function collectSite({ api, profile, dateKey, now, fetchPublic = globalThis.fetch }) {
+export async function collectSite({ api, profile, dateKey, now, excludeRunId, fetchPublic = globalThis.fetch }) {
   const site = SITES[profile]; const root = `repos/${site.repository}`;
   const workflow = await api(`${root}/actions/workflows/automated-checkout-accept.yml`);
   if (workflow.path !== '.github/workflows/automated-checkout-accept.yml') throw Error('exact_workflow_path_required');
   const listed = await inventory(api, `${root}/actions/workflows/${workflow.id}/runs?event=schedule&branch=main&created=${dateKey}..${new Date(new Date(now).getTime()+86400000).toISOString().slice(0,10)}`, 'workflow_runs');
   if (!listed.complete) throw Error('due_run_inventory_incomplete');
-  const candidates = listed.rows.filter(run => scheduledBusinessDate(run) === dateKey).sort((a,b) => new Date(b.created_at) - new Date(a.created_at));
-  const summary = { profile, dateKey, workflowActive: workflow.state === 'active', run: null, jobs: [], artifacts: [], jobsComplete: true, artifactsComplete: true, receipts: [], readback: null, publicRecord: null, stageDiagnostics: [], preflight: { merchantConnectivity: 'BLOCKED_known_HTTP403_no_repeat', credentialRead: 'authenticated_API_read_succeeded', runnerCapacity: 'GitHub_hosted_capacity_not_guaranteed', evidenceStorage: 'site_Actions_available_private_retention_not_guaranteed_in_public_site_repository', publicationPermissions: 'NOT_TESTED_no_cross_repo_write_probe' } };
+  const candidates = [];
+  for (const listedRun of listed.rows.filter(run => scheduledBusinessDate(run) === dateKey && String(run.id) !== String(excludeRunId)).sort((a,b) => new Date(b.created_at) - new Date(a.created_at))) {
+    const run = await api(`${root}/actions/runs/${listedRun.id}`);
+    authenticateRun(profile, run, workflow, await api(`${root}/commits/${run.head_sha}`));
+    if (run.status === 'completed') {
+      const laneJobs = await inventory(api, `${root}/actions/runs/${run.id}/jobs`, 'jobs');
+      if (!laneJobs.complete) throw Error('capture_lane_inventory_incomplete');
+      const lane = laneJobs.rows.find(job => /capture-and-accept/.test(job.name));
+      if (lane?.conclusion === 'skipped') continue;
+    }
+    candidates.push(run);
+  }
+  const summary = { profile, dateKey, workflowActive: workflow.state === 'active', captureRuns: candidates, captureInventoryComplete: true, publisherFailures: [], run: null, jobs: [], artifacts: [], jobsComplete: true, artifactsComplete: true, receipts: [], readback: null, publicRecord: null, stageDiagnostics: [], preflight: { merchantConnectivity: 'BLOCKED_known_HTTP403_no_repeat', credentialRead: 'authenticated_API_read_succeeded', runnerCapacity: 'GitHub_hosted_capacity_not_guaranteed', evidenceStorage: 'site_Actions_available_private_retention_not_guaranteed_in_public_site_repository', publicationPermissions: 'NOT_TESTED_no_cross_repo_write_probe' } };
   const publisher = await api(`${root}/actions/workflows/automated-checkout-publish.yml`);
   if (publisher.path !== '.github/workflows/automated-checkout-publish.yml' || publisher.state !== 'active') throw Error('registered_active_site_publisher_required');
   const publisherRuns = await inventory(api, `${root}/actions/workflows/${publisher.id}/runs?branch=main&created=${dateKey}..${new Date(new Date(now).getTime()+86400000).toISOString().slice(0,10)}`, 'workflow_runs');
@@ -99,12 +110,24 @@ export async function collectSite({ api, profile, dateKey, now, fetchPublic = gl
     summary.acceptedReceipt = bindAcceptance(profile, summary.run, accepted[0], archiveFiles(archive));
   }
   if (summary.acceptedReceipt && summary.publisherInventoryComplete) {
+    for (const failedRun of publisherRuns.rows.filter(r => r.status === 'completed' && ['failure', 'cancelled', 'timed_out'].includes(r.conclusion)).slice(0, 10)) {
+      const original = await api(`${root}/actions/runs/${failedRun.id}`);
+      if (String(original.workflow_id) !== String(publisher.id) || original.path !== publisher.path || original.repository?.full_name !== site.repository || original.head_repository?.full_name !== site.repository || original.head_branch !== 'main' || ![OWNER, 'github-actions[bot]'].includes(original.actor?.login) || ![OWNER, 'github-actions[bot]'].includes(original.triggering_actor?.login)) throw Error('failed_publisher_identity_mismatch');
+      const retained = await inventory(api, `${root}/actions/runs/${original.id}/artifacts`, 'artifacts');
+      if (!retained.complete) throw Error('failed_publisher_artifact_inventory_incomplete');
+      const matches = retained.rows.filter(a => a.name === publicationArtifactName(profile, original) && !a.expired && String(a.workflow_run?.id) === String(original.id) && a.workflow_run?.head_sha === original.head_sha && a.workflow_run?.head_branch === 'main');
+      if (matches.length !== 1) continue;
+      const files = archiveFiles(await api(`${root}/actions/artifacts/${matches[0].id}/zip`, { raw: true }));
+      if (!files['operations/automated-source.json']) continue;
+      const source = jsonFile(files, 'operations/automated-source.json');
+      if (source.status === 'authenticated_automated_source_verified' && source.profile === profile && source.repository === site.repository && source.sourceRunId === summary.acceptedReceipt.sourceRunId && source.sourceRevision === summary.acceptedReceipt.sourceSha && source.packageSha256 === summary.acceptedReceipt.packageSha256 && source.eventKey === summary.acceptedReceipt.recordReference && source.observedAt === summary.acceptedReceipt.observedAt) summary.publisherFailures.push({ id: String(original.id), originalSourceRunId: source.sourceRunId, sourceAuthenticated: true });
+    }
     for (const listedRun of publisherRuns.rows.filter(r => r.status === 'completed' && r.conclusion === 'success').slice(0, 10)) {
       try {
         const publisherRun = await api(`${root}/actions/runs/${listedRun.id}`);
         const retained = await inventory(api, `${root}/actions/runs/${listedRun.id}/artifacts`, 'artifacts');
         if (!retained.complete) throw Error('publisher_artifact_inventory_incomplete');
-        const matches = retained.rows.filter(a => a.name === `automated-publication-receipts-${profile}-${listedRun.id}` && !a.expired);
+        const matches = retained.rows.filter(a => a.name === publicationArtifactName(profile, publisherRun) && !a.expired);
         if (matches.length !== 1) continue;
         const original = await api(`${root}/actions/artifacts/${matches[0].id}/zip`, { raw: true });
         const publication = bindPublication(profile, publisherRun, matches[0], archiveFiles(original), summary.acceptedReceipt);

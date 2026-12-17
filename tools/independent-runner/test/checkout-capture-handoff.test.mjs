@@ -171,6 +171,17 @@ for (const profile of profiles) {
       const expected = JSON.parse(fs.readFileSync(path.join(f.site, 'public/api/current-record.json')));
       const audit = JSON.parse(fs.readFileSync(path.join(f.site, 'public', expected.record_url, 'audit.json')));
       assert.equal(audit.owner, 'harrysandhar01-web'); assert.equal(audit.automatedSource.sourceRunId, '123456789');
+      const recordBytes = fs.readFileSync(path.join(f.site, 'public/api/current-record.json'));
+      const evidencePath = path.join(f.site, 'public', expected.evidence_url);
+      const evidenceBytes = fs.readFileSync(evidencePath), evidenceMtime = fs.statSync(evidencePath).mtimeMs;
+      // Run the actual source verifier and publisher again against the committed event.
+      // Fixtures remain tests; no genuine merchant, GitHub or production acceptance is claimed.
+      runSite(f.site, 'verify-automated-source.mjs', automatedEnv);
+      const reused = runSite(f.site, 'owner-checkout-publish.mjs', automatedEnv);
+      assert.match(reused.stdout, /existing_accepted_record_reused/);
+      assert.deepEqual(fs.readFileSync(path.join(f.site, 'public/api/current-record.json')), recordBytes);
+      assert.deepEqual(fs.readFileSync(evidencePath), evidenceBytes);
+      assert.equal(fs.statSync(evidencePath).mtimeMs, evidenceMtime);
       runSite(f.site, 'sanitize-automated-checkout-tree.mjs', automatedEnv, ['public', '.pages-deploy']);
       receipts.push({ profile, fixtureOnly: true, merchantVerification: false, sourceAPI: 'isolated mock gh, no GitHub operations', independentlyRecheckedRunAndArtifact: true, exactSourceActorRequired: true, exactArtifactBytesRequired: true, actualPublisherWithAutomatedGate: true, productionPublicationConfirmed: false });
     } finally { fs.rmSync(tmp, { recursive: true, force: true }); }

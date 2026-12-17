@@ -3,6 +3,7 @@ import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import {execFileSync} from 'node:child_process';
+import { exactCommittedAutomatedEvent, retainOriginalTree } from '../lib/publication-recovery-source.mjs';
 const profile=process.env.SITE_PROFILE,repo=process.env.GITHUB_REPOSITORY,runId=process.env.AUTOMATED_SOURCE_RUN_ID;
 if(!['vip10','growth10'].includes(profile)||repo!==`harrysandhar01-web/growth-guys-${profile}-static`||!/^\d+$/.test(runId || ''))throw Error('same_site_source_identity_required');
 const api=endpoint=>JSON.parse(execFileSync('gh',['api',endpoint],{encoding:'utf8',timeout:30000,maxBuffer:4*1024*1024}));
@@ -38,12 +39,14 @@ z.extractall(sys.argv[2])`,path.join(tmp,'artifact.zip'),path.join(tmp,'original
  if(current.code!==pkg.code)throw Error('authoritative_current_code_mismatch');
  if(Date.parse(pkg.observed_at)<=Date.parse(current.observed_at)){
   if(current.evidence_event_key===pkg.event_key && (current.evidence_sha256!==pkg.original_screenshot.sha256||current.observed_at!==pkg.observed_at))throw Error('current_event_integrity_mismatch');
-  fs.writeFileSync('operations/automated-source.json',JSON.stringify({status:current.evidence_event_key===pkg.event_key?'exact_accepted_event_already_published':'accepted_event_superseded_by_newer_current_record',profile,sourceRunId:runId,currentRecord:current.record_reference,originalObservedAt:pkg.observed_at,currentObservedAt:current.observed_at,publicationPerformed:false,checkedAt:new Date().toISOString()},null,2)+'\n');outputs({candidate:false});process.exit();
+  if(!exactCommittedAutomatedEvent(current,pkg)){
+   fs.writeFileSync('operations/automated-source.json',JSON.stringify({status:'accepted_event_superseded_by_newer_or_manual_current_record',profile,sourceRunId:runId,currentRecord:current.record_reference,originalObservedAt:pkg.observed_at,currentObservedAt:current.observed_at,publicationPerformed:false,checkedAt:new Date().toISOString()},null,2)+'\n');outputs({candidate:false});process.exit();
+  }
  }
  const event=pkg.event_key;if(!new RegExp(`^${profile}-[\\w-]+$`).test(event))throw Error('site_event_identity_required');
  const evidenceDir=path.dirname(pkgPath);const privateDir=`operations/automated-checkout/${event}`;
  // Copy only the exact new candidate and private source, never archived records.
- for(const dir of [evidenceDir,privateDir]){if(fs.existsSync(dir))throw Error('event_directory_collision');fs.mkdirSync(path.dirname(dir),{recursive:true});fs.cpSync(path.join(originals,dir),dir,{recursive:true,errorOnExist:true,force:false});}
+ for(const dir of [evidenceDir,privateDir]) retainOriginalTree(path.join(originals,dir),dir);
  fs.writeFileSync(receiptFile,receiptBytes);
  const privateRoot=path.resolve(privateDir,'private-capture');
  const env={...process.env,EVIDENCE_PACKAGE:pkgPath,PRIVATE_CAPTURE_ROOT:privateRoot,AUTOMATED_SOURCE_RECEIPT:'operations/automated-source.json'};

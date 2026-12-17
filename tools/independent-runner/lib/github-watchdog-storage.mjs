@@ -4,7 +4,8 @@ export class SafeApiError extends Error { constructor(status, operation) { super
 export function githubApi(token, { execute = execFileSync } = {}) {
   if (!token) throw Error('github_token_missing');
   return async (endpoint, { method = 'GET', body, raw = false } = {}) => {
-    if (!/^repos\/harrysandhar01-web\/[a-zA-Z0-9._-]+(?:\/|$)/.test(endpoint)) throw Error('API_endpoint_not_owner_scoped');
+    const receiptRead = method === 'GET' && body === undefined && !raw && (endpoint === 'user' || /^notifications\?all=true&per_page=100&page=\d+$/.test(endpoint));
+    if (!receiptRead && !/^repos\/harrysandhar01-web\/[a-zA-Z0-9._-]+(?:\/|$)/.test(endpoint)) throw Error('API_endpoint_not_owner_scoped');
     const args = ['api', endpoint, '--method', method];
     if (body !== undefined) args.push('--input', '-');
     let attempts = 0;

@@ -6,12 +6,13 @@ import { SITES, OWNER } from './github-watchdog.mjs';
 
 const demand = (ok, why) => { if (!ok) throw Error(why); };
 const json = (files, name) => { demand(files[name]?.length, 'exact_publication_receipt_missing'); return JSON.parse(files[name]); };
+export function publicationArtifactName(profile, run) { return `automated-publication-receipts-${profile}-${run.id}${Number(run.run_attempt || 1) > 1 ? `-attempt-${run.run_attempt}` : ''}`; }
 export function bindPublication(profile, publisherRun, artifact, files, accepted) {
   const site = SITES[profile];
   demand(site && accepted?.validated && accepted.profile === profile, 'exact_accepted_source_required');
   demand(publisherRun.repository?.full_name === site.repository && publisherRun.head_repository?.full_name === site.repository && publisherRun.head_branch === 'main' && publisherRun.path === '.github/workflows/automated-checkout-publish.yml' && publisherRun.status === 'completed' && publisherRun.conclusion === 'success', 'exact_successful_site_publisher_required');
   demand([OWNER, 'github-actions[bot]'].includes(publisherRun.actor?.login) && [OWNER, 'github-actions[bot]'].includes(publisherRun.triggering_actor?.login), 'publisher_actor_not_authorized');
-  demand(!artifact.expired && artifact.name === `automated-publication-receipts-${profile}-${publisherRun.id}` && String(artifact.workflow_run?.id) === String(publisherRun.id) && artifact.workflow_run?.head_sha === publisherRun.head_sha && artifact.workflow_run?.head_branch === 'main', 'exact_publisher_artifact_required');
+  demand(!artifact.expired && artifact.name === publicationArtifactName(profile, publisherRun) && String(artifact.workflow_run?.id) === String(publisherRun.id) && artifact.workflow_run?.head_sha === publisherRun.head_sha && artifact.workflow_run?.head_branch === 'main', 'exact_publisher_artifact_required');
   const source = json(files, 'operations/automated-source.json');
   demand(source.status === 'authenticated_automated_source_verified' && source.profile === profile && source.code === site.code && source.repository === site.repository && source.owner === OWNER && source.sourceRunId === accepted.sourceRunId && source.sourceRevision === accepted.sourceSha && source.packageSha256 === accepted.packageSha256 && source.eventKey === accepted.recordReference && source.observedAt === accepted.observedAt, 'publication_original_acceptance_binding_mismatch');
   const execution = json(files, 'artifacts/publication-execution-receipt.json');
