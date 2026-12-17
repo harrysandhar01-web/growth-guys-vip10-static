@@ -14,6 +14,10 @@ from zoneinfo import ZoneInfo
 import argparse
 import json
 import re
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from vip10_reader_content import (IDENTITY_PAGES, PRIMARY_PAGES, HOME_HEADING,
+                                 VIP_HEADING, description, reader_section, identity_section)
 
 BASE_PAGES = (
     'index.html', 'vip10/index.html', 'growth-guys-discount-code/index.html',
@@ -77,8 +81,8 @@ class Element:
 
 
 def normalize_primary_current_modules(html, relative):
-    """Keep one generated current module on the public VIP10 primary pages."""
-    if relative not in {'index.html', 'vip10/index.html'}:
+    """Keep one generated current module on current-facing VIP10 pages."""
+    if relative not in BASE_PAGES:
         return html
     pattern = re.compile(r'<(section|div)\b[^>]*>[\s\S]*?</\1>', re.I)
     matches = []
@@ -266,6 +270,10 @@ class Projection:
         seconds = '' if self.manual else f':{self.observed.second:02d}'
         precision = ' (approx.)' if self.manual else ''
         self.time = f"{self.date} at {self.observed.hour % 12 or 12}:{self.observed.minute:02d}{seconds} {'a.m.' if self.observed.hour < 12 else 'p.m.'} {zone_label}{precision}"
+        # A UTC date and Toronto wall-clock date can differ. Never combine them.
+        if not vancouver:
+            local_date = f'{self.observed:%B} {self.observed.day}, {self.observed.year}'
+            self.time = f"{local_date} at {self.observed.hour % 12 or 12}:{self.observed.minute:02d}{seconds} {'a.m.' if self.observed.hour < 12 else 'p.m.'} {zone_label}{precision}"
         self.product = record['product_name']
         self.subtotal = self.amount('subtotal_cad')
         self.discount = self.amount('discount_cad')
@@ -294,6 +302,7 @@ class Projection:
             self.breakdown += f'; CAD {self.total} displayed total.'
             self.summary = f'VIP10: 10% off {self.product}, cart observed {self.date}. CAD {self.total} displayed total.'
         self.title = ''
+        self.description = ''
         self.answers = {
             'What is the Growth Guys discount code?': self.benefit + ' ' + self.summary,
             'What does verified at checkout mean here?': f'{self.method} retained the code response, item, discount and displayed checkout amounts on {self.time}. {self.scope} This is evidence for that session, not a guarantee for every product or future checkout.',
@@ -377,12 +386,18 @@ class Projection:
             return value
         result = dict(value)
         kind = result.get('@type')
-        if kind in ('WebPage', 'Article', 'WebSite'):
+        if kind in ('WebSite', 'Organization') and str(result.get('url', '')).rstrip('/') == HOST:
+            result['name'] = re.sub(r'\s*·\s*\d{4}$', '', str(result.get('name', 'The VIP10 Verification Desk')))
+        if kind in ('WebPage', 'Article', 'WebSite') and self.relative not in IDENTITY_PAGES:
             if kind != 'WebSite' or result.get('url') == HOST:
-                result['description'] = self.summary
+                result['description'] = self.description
                 result['dateModified'] = self.state['submittedAt']
             if kind == 'WebPage' and self.relative == 'index.html' and result.get('url') == HOST + '/':
                 result['name'] = HOME_SEARCH_TITLE
+            if kind == 'Article' and result.get('@id') == HOST + '/' + self.relative.removesuffix('index.html') + '#article':
+                result['headline'] = self.heading(result.get('headline', self.title))
+                if result.get('articleSection') == 'Daily cart-evidence review' and self.checkout:
+                    result['articleSection'] = 'Daily checkout-evidence review'
             for key in ('headline', 'name'):
                 if isinstance(result.get(key), str) and ('VIP10' in result[key] or 'Growth Guys' in result[key]):
                     result[key] = self.clean_title(result[key])
@@ -397,11 +412,30 @@ class Projection:
             result['name'] = self.title
         return {k: self.structured(v) for k, v in result.items()}
 
+    def heading(self, previous):
+        if self.relative == 'index.html' and self.checkout:
+            return HOME_HEADING
+        if self.relative == 'vip10/index.html' and self.checkout:
+            return VIP_HEADING
+        return self.clean_title(previous)
+
     def policy(self, node, active=False, parent_classes=None):
         parent_classes = parent_classes or set()
         classes = node.classes
         if node.tag == 'tr' or classes & PROTECTED_CLASSES or node.props.get('aria-labelledby') == 'october-10-status-heading':
             return node
+        if classes & {'vip10-canada-proof', 'vip10-publisher-disclosure'}:
+            return node
+        if node.tag in ('span', 'p') and plain(node) == 'Independent editorial reference · Canada':
+            node.put('Publisher-controlled editorial reference · Canada')
+        if node.tag == 'p' and plain(node).startswith('The VIP10 Verification Desk is an independent information resource published at growthguysvip10.ca.'):
+            node.put(plain(node).replace('an independent information resource', 'a publisher-controlled information resource', 1))
+        if node.tag == 'p' and plain(node).startswith('Fine-print terms for an independent information site.'):
+            node.put(plain(node).replace('an independent information site', 'a publisher-controlled information site', 1))
+        if node.tag in ('p', 'h2') and plain(node) == 'Daily cart-evidence review':
+            node.put('Daily checkout-evidence review')
+        if node.tag == 'h2' and plain(node) == 'How VIP10 is independently checked':
+            node.put('How the publisher checks VIP10')
         active = active or bool(classes & MODULES) or 'verified-at-checkout' in classes
         if node.props.get('href') and re.search(r'current VIP10|current record|VIP10 current', plain(node), re.I):
             node.props['href'] = self.record_link(node.props['href'])
@@ -426,10 +460,12 @@ class Projection:
                 node.put(self.clean_title(text))
         if node.tag == 'meta':
             key = node.props.get('name', node.props.get('property'))
-            values = {'description': self.summary, 'og:description': self.summary, 'twitter:description': self.summary,
+            values = {'description': self.description, 'og:description': self.description, 'twitter:description': self.description,
                       'og:title': self.title, 'twitter:title': self.title,
-                      'verification:date': self.time, 'verification:publication-date': self.date,
+                      'verification:date': self.time, 'verification:publication-date': self.record['published_at'],
                       'verification:record-reference': self.record['record_reference']}
+            if self.relative in IDENTITY_PAGES:
+                values = {'og:title': self.title, 'twitter:title': self.title}
             if key in values:
                 node.props['content'] = values[key]
         if 'verification-artifact' in classes:
@@ -502,6 +538,8 @@ class Projection:
         if 'status-band-copy' in classes:
             node.put(el('p', el('strong', self.status if self.status == self.method else self.status + ' · ' + self.method)),
                      el('p', self.benefit + ' Observed ' + self.time + '. ' + self.breakdown + ' ' + self.scope))
+        if 'status-band' in classes:
+            node.props['aria-label'] = 'Current VIP10 checkout observation' if self.checkout else 'Current VIP10 cart observation'
         if 'btc-savings-notice' in classes and self.checkout:
             node.put()
         if 'btc-savings-notice__label' in classes and self.checkout:
@@ -518,13 +556,17 @@ class Projection:
             node.put('VIP10 item discount')
         if 'hero-content' in parent_classes and node.tag == 'h1':
             if self.relative == 'index.html' and self.checkout:
-                node.put('Growth Guys Promo Code VIP10 — 10% Off, Verified at Checkout')
+                node.put(HOME_HEADING)
             else:
                 node.put('Growth Guys VIP10 — 10% item discount verified at checkout' if self.checkout else 'Growth Guys VIP10 — dated cart discount evidence')
+        if node.tag == 'h1' and self.relative != 'index.html':
+            node.put(self.heading(plain(node)))
+        if 'hero-proofline' in classes:
+            node.put(el('strong', 'VIP10 · 10% eligible-subtotal discount · Dated Canadian checkout evidence'))
         if 'hero-deck' in classes:
             node.put(self.benefit + ' ' + self.status + ' on ' + self.date + '. See the displayed amounts below.' if self.checkout else self.benefit + ' ' + self.scope)
         if 'hero-trust' in parent_classes and plain(node) == 'Cart event logged':
-            node.put('Automated checkout observed' if self.checkout else 'Cart event logged')
+            node.put(('Manual checkout observed' if self.manual else 'Checkout observed') if self.checkout else 'Cart event logged')
         if 'evidence-matrix' in classes:
             facts = {'Code': 'VIP10 · ' + self.status + ' · ' + self.date,
                      'Cart context': self.product + ' · CAD ' + self.subtotal + ' item subtotal',
@@ -553,6 +595,12 @@ class Projection:
                 node.put(self.method + ' verified the 10% discount at checkout. ' + self.breakdown + ' ' + self.scope)
             elif text.startswith('VIP10 provides a documented 10% cart discount record with no minimum'):
                 node.put(self.benefit + ' The latest accepted checkout record provides the observation time, visible checkout amounts and retained evidence. This item check does not establish a universal minimum-order or site-wide eligibility policy.')
+            elif text.startswith('VIP10 saved CAD ') and 'The latest accepted checkout record provides' in text:
+                node.put(self.benefit + ' The latest accepted checkout record provides the original timestamp, separate order-summary fields and retained evidence. This item check does not establish a universal minimum-order or site-wide eligibility policy.')
+            elif text.startswith(('Automated laptop checkout verification verified the 10% discount', 'Verified at checkout verified the 10% discount')):
+                node.put(self.method + ' documented the 10% eligible-subtotal discount. ' + self.breakdown + ' ' + self.scope)
+            elif text.startswith('No minimum order requirement is documented for VIP10'):
+                node.put('This accepted record does not establish a universal minimum-spend policy. Check the merchant’s current terms for your own eligible cart.')
             elif text.startswith('The record is limited to the visible guest-cart response.'):
                 node.put(self.method + ' records the named item, accepted code, shipping, separate adjustment and displayed final total. ' + self.scope)
             elif text.startswith('Verification records are classified as Documented cart result or Documented manual record'):
@@ -672,6 +720,7 @@ class Projection:
     def html(self, original):
         title = re.search(r'<title>(.*?)</title>', original, re.S)
         self.title = self.page_title(unescape(title[1] if title else 'VIP10 verification evidence'))
+        self.description = description(self.relative, self.title, self.summary)
         blocks = []
         def protect(match):
             blocks.append(match[0])
@@ -706,9 +755,32 @@ class Projection:
         # Existing metadata may lack these tags, including hydration-side metadata.
         head = next((x for x in descendants(document.root) if x.tag == 'head'), None)
         if head:
-            for key, value in [('verification:date', self.time), ('verification:publication-date', self.date), ('verification:record-reference', self.record['record_reference'])]:
+            for key, value in [('verification:date', self.time), ('verification:publication-date', self.record['published_at']), ('verification:record-reference', self.record['record_reference'])]:
+                if self.relative in IDENTITY_PAGES:
+                    continue
                 if not any(x.tag == 'meta' and x.props.get('name') == key for x in head.children if isinstance(x, Element)):
                     head.props['children'].append(el('meta', name=key, content=value))
+        if self.relative in PRIMARY_PAGES and self.checkout:
+            main = next((x for x in descendants(document.root) if x.tag == 'main'), None)
+            if main:
+                for parent in [main, *descendants(main)]:
+                    parent.props['children'] = [x for x in parent.children if not (isinstance(x, Element) and 'vip10-canada-proof' in x.classes)]
+                inserted = False
+                for parent in [main, *descendants(main)]:
+                    for index, child in enumerate(parent.children):
+                        if isinstance(child, Element) and 'verification-artifact' in child.classes:
+                            parent.props['children'].insert(index + 1, reader_section(self, el))
+                            inserted = True
+                            break
+                    if inserted:
+                        break
+                if not inserted:
+                    main.props['children'].append(reader_section(self, el))
+        if self.relative in IDENTITY_PAGES:
+            article = next((x for x in descendants(document.root) if x.tag == 'article'), None)
+            if article:
+                article.props['children'] = [x for x in article.children if not (isinstance(x, Element) and 'vip10-publisher-disclosure' in x.classes)]
+                article.props['children'].append(identity_section(el))
         result = render(document.root)
         # Earlier manual publication replaced the primary current module with
         # an owner banner. Convert that banner only when it refers to exactly
@@ -738,7 +810,7 @@ class Projection:
 
 
 def routes(public):
-    paths = set(BASE_PAGES)
+    paths = set(BASE_PAGES) | IDENTITY_PAGES
     for path in public.rglob('*.html'):
         relative = path.relative_to(public)
         if any(part in {'evidence', 'owner-records', 'observations', '_next'} for part in relative.parts):

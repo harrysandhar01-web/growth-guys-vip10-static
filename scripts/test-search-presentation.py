@@ -13,7 +13,7 @@ sys.modules[spec.name] = module
 spec.loader.exec_module(module)
 record = json.loads((source / 'api/current-record.json').read_text())
 state = json.loads((source / 'owner-publication-state.json').read_text())
-rollover = dict(record, observed_at='2027-01-01T16:00:00Z')
+rollover = dict(record, observed_at='2027-01-01T16:00:00Z', published_at='2027-01-01T16:05:00Z')
 rollover_state = dict(state, submittedAt='2027-01-01T16:05:00Z')
 routes = module.routes(source)
 

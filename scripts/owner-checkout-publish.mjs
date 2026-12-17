@@ -72,7 +72,8 @@ const record = {
   evidence_url: evidenceUrl, source_excerpt_url: excerptUrl, evidence_sha256: candidate.original_screenshot.sha256,
   evidence_event_key: candidate.event_key, source_record_reference: manual ? null : previous.record_reference,
   source_task: candidate.source_task,
-  line_items: [{ name: candidate.product, quantity: candidate.quantity ?? 1, ...(manual ? {} : { price_cad: candidate.subtotal }) }],
+  // The checkout subtotal is aggregate evidence, never an observed unit price.
+  line_items: [{ name: candidate.product, quantity: candidate.quantity ?? 1 }],
   publication_phase: preview ? 'local_validation_only' : 'published',
 };
 const observed = new Date(record.observed_at);

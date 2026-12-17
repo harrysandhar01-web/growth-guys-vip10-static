@@ -27,10 +27,10 @@ changed = []
 for relative in projector.routes(public):
     page = public / relative
     original = page.read_text()
-    if marker in original:
-        continue
     removed = [0]
     def keep_or_remove(match):
+        if marker in match['attrs']:
+            return ''
         if re.search(r'\bsrc=["\x27]/_next/', match['attrs']) or '__next_f' in match['body']:
             removed[0] += 1
             return ''
@@ -50,7 +50,8 @@ for relative in projector.routes(public):
     result = re.sub(r'</body>\s*$', '', result, flags=re.I)
     result += '\n<script ' + marker + '>' + runtime + '</script>\n</body></html>\n'
     assert result.lower().rstrip().endswith('</body></html>')
-    changed.append((page, result, removed[0]))
+    if result != original:
+        changed.append((page, result, removed[0]))
 
 for page, result, count in changed:
     page.write_text(result)

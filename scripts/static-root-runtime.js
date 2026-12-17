@@ -43,4 +43,21 @@
       }, 2000);
     });
   });
+  const subtotal = document.getElementById('vip10-cart-subtotal');
+  const results = document.querySelectorAll('.savings-calculator-results strong');
+  if (subtotal && results.length === 2) {
+    const update = () => {
+      const amount = Number(subtotal.value);
+      const cents = Math.round(amount * 100);
+      if (!subtotal.value.trim() || !Number.isFinite(amount) || amount < 0 || !Number.isSafeInteger(cents)) {
+        results.forEach(result => { result.textContent = 'Enter a valid CAD subtotal'; });
+        return;
+      }
+      const saving = Math.round(cents * 0.10);
+      results[0].textContent = '$' + (saving / 100).toFixed(2);
+      results[1].textContent = '$' + ((cents - saving) / 100).toFixed(2);
+    };
+    subtotal.addEventListener('input', update);
+    update();
+  }
 })();

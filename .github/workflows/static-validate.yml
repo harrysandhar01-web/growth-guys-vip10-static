@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - name: Test fail-closed publisher workflow and private diagnostic receipts
@@ -50,6 +51,10 @@ jobs:
           node scripts/validate-current-record-projection.mjs .pages-deploy
           node scripts/test-pages-sanitizer.mjs
           node --test scripts/test-public-projection-contract.mjs
+      - name: Test VIP10 source, evidence boundaries and native runtime
+        run: |
+          python3 -B scripts/test-vip10-source-seo.py
+          node --test scripts/test-vip10-runtime.mjs
       - name: Verify single-image manual checkout publication in a private preview
         run: node scripts/test-manual-checkout-publication.mjs
   candidate-audit:

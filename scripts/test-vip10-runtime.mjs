@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const runtime = fs.readFileSync(new URL('./static-root-runtime.js', import.meta.url), 'utf8');
+function fixture(clipboardWorks = true) {
+  const events = {};
+  const menu = { attributes: { 'aria-expanded': 'false' }, getAttribute(k) { return this.attributes[k]; }, setAttribute(k, v) { this.attributes[k] = v; }, addEventListener(k, fn) { events['menu:' + k] = fn; } };
+  const nav = { style: {}, addEventListener(k, fn) { events['nav:' + k] = fn; } };
+  const button = { textContent: 'Copy code', style: {}, addEventListener(k, fn) { events['copy:' + k] = fn; } };
+  const subtotal = { value: '150', addEventListener(k, fn) { events['subtotal:' + k] = fn; } };
+  const results = [{}, {}];
+  const clipboard = []; const timers = []; let fallbackCopied = false;
+  const document = { querySelector: q => q === '.mobile-menu-toggle' ? menu : null,
+    getElementById: id => id === 'primary-navigation' ? nav : id === 'vip10-cart-subtotal' ? subtotal : null,
+    querySelectorAll: q => q.startsWith('button') ? [button] : q === '.savings-calculator-results strong' ? results : [],
+    createElement: () => ({ style: {}, setAttribute() {}, select() {}, remove() {} }), body: { append() {} },
+    execCommand: command => { fallbackCopied = command === 'copy'; return fallbackCopied; } };
+  vm.runInNewContext(runtime, { document, navigator: { clipboard: { async writeText(text) { if (!clipboardWorks) throw Error('denied'); clipboard.push(text); } } }, window: { setTimeout: fn => timers.push(fn) } });
+  return { events, menu, nav, button, subtotal, results, clipboard, timers, fallback: () => fallbackCopied };
+}
+test('menu toggle closes after internal navigation', () => {
+  const f = fixture(); f.events['menu:click'](); assert.equal(f.menu.attributes['aria-expanded'], 'true'); assert.equal(f.nav.style.display, 'flex');
+  f.events['nav:click']({ target: { closest: () => ({}) } }); assert.equal(f.menu.attributes['aria-expanded'], 'false'); assert.equal(f.nav.style.display, '');
+});
+test('copy writes exact VIP10 code and resets feedback', async () => {
+  const f = fixture(); await f.events['copy:click'](); assert.deepEqual(f.clipboard, ['VIP10']); assert.equal(f.button.textContent, 'Copied VIP10');
+  f.timers[0](); assert.equal(f.button.textContent, 'Copy code');
+});
+test('copy has a browser clipboard-denial fallback', async () => {
+  const f = fixture(false); await f.events['copy:click'](); assert.equal(f.fallback(), true); assert.equal(f.button.textContent, 'Copied VIP10');
+});
+test('CAD calculator updates arithmetic only and rejects invalid subtotals', () => {
+  const f = fixture(); assert.deepEqual(f.results.map(r => r.textContent), ['$15.00', '$135.00']);
+  f.subtotal.value = '360'; f.events['subtotal:input'](); assert.deepEqual(f.results.map(r => r.textContent), ['$36.00', '$324.00']);
+  for (const invalid of ['', '-1', 'NaN', 'Infinity', '9999999999999999999']) { f.subtotal.value = invalid; f.events['subtotal:input'](); assert.equal(f.results[0].textContent, 'Enter a valid CAD subtotal'); }
+});
+test('runtime has no network, checkout or personal-data requests', () => {
+  assert.doesNotMatch(runtime, /fetch\(|XMLHttpRequest|sendBeacon|checkout|payment|localStorage/);
+});

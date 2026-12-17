@@ -1,0 +1,141 @@
+"""Offline source/projection regressions. Fixtures are never production acceptance."""
+import importlib.util
+import json
+import re
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location('vip10_remediation_projector', ROOT / 'scripts/project-existing-current-record.py')
+p = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = p
+spec.loader.exec_module(p)
+record = json.loads((ROOT / 'public/api/current-record.json').read_text())
+state = json.loads((ROOT / 'public/owner-publication-state.json').read_text())
+
+
+def nodes(html):
+    return list(p.descendants(p.Document(html).root))
+
+
+class Vip10SourceSeo(unittest.TestCase):
+    def test_primary_content_and_manual_proof(self):
+        for relative in ['index.html', 'vip10/index.html']:
+            html = (ROOT / 'public' / relative).read_text()
+            all_nodes = nodes(html)
+            proof = [n for n in all_nodes if 'vip10-canada-proof' in n.classes]
+            self.assertEqual(len(proof), 1)
+            text = p.plain(proof[0])
+            for value in ['Exact code: VIP10', record['product_name'], record['subtotal_cad'], record['discount_cad'], record['total_cad'],
+                          record['observed_at'], record['published_at'], 'Interac e-Transfer', 'Bitcoin',
+                          'not shipping, tax or the final order total', 'Harry Sandhar', 'share publisher ownership', 'commercial/affiliate',
+                          'Missing unit prices stay missing', 'latest accepted date unchanged']:
+                self.assertIn(value, text)
+            method = 'Manual checkout evidence' if p.Projection(record, state, relative).manual else 'Retained checkout evidence'
+            self.assertIn(method, text)
+            hrefs = {n.props['href'] for n in p.descendants(proof[0]) if 'href' in n.props}
+            self.assertTrue({record['record_url'], record['evidence_url'], '/how-we-verify/', '/verification-archive/',
+                             '/about-the-desk/', '/editorial-policy/', '/disclaimer/', '/corrections-log/'} <= hrefs)
+            self.assertNotIn('Endotoxin testing on every current batch', html)
+            self.assertNotIn('Automated checkout observed', html)
+
+    def test_one_current_module_and_role_specific_metadata(self):
+        descriptions = set()
+        for relative in p.BASE_PAGES:
+            html = (ROOT / 'public' / relative).read_text()
+            all_nodes = nodes(html)
+            self.assertEqual(len([n for n in all_nodes if n.props.get('id') == 'current-record']), 1, relative)
+            d = [n.props['content'] for n in all_nodes if n.tag == 'meta' and n.props.get('name') == 'description']
+            self.assertEqual(len(d), 1)
+            self.assertNotIn(d[0], descriptions)
+            descriptions.add(d[0])
+            for value in [record['product_name'], record['total_cad'], p.Projection(record, state, relative).date]:
+                self.assertIn(value, d[0])
+            publication = [n.props['content'] for n in all_nodes if n.tag == 'meta' and n.props.get('name') == 'verification:publication-date']
+            self.assertEqual(publication, [record['published_at']])
+
+    def test_heading_schema_and_evergreen_daily_wording(self):
+        for relative in ['index.html', 'vip10/index.html', 'does-vip10-work/index.html', 'how-we-verify/index.html']:
+            html = (ROOT / 'public' / relative).read_text()
+            h1 = [p.plain(n) for n in nodes(html) if n.tag == 'h1']
+            self.assertEqual(len(h1), 1)
+            if relative == 'index.html':
+                self.assertEqual(h1, [p.HOME_HEADING])
+            else:
+                graphs = [json.loads(p.plain(n)) for n in nodes(html) if n.tag == 'script' and n.props.get('type') == 'application/ld+json']
+                article = [g for g in graphs if g.get('@type') == 'Article']
+                self.assertEqual([g['headline'] for g in article], h1)
+
+    def test_same_record_rerun_and_rollover_are_idempotent(self):
+        for relative in p.routes(ROOT / 'public'):
+            original = (ROOT / 'public' / relative).read_text()
+            first = p.Projection(record, state, relative).html(original)
+            self.assertEqual(first, p.Projection(record, state, relative).html(first), relative)
+        fixture = dict(record, observed_at='2027-01-01T01:26:00.000Z')
+        projection = p.Projection(fixture, state, 'index.html')
+        self.assertEqual(projection.date, 'January 1, 2027')  # legacy VIP UTC date preserved
+        self.assertIn('December 31, 2026 at 8:26 p.m. EST', projection.time)
+        self.assertEqual(fixture['observed_at'], '2027-01-01T01:26:00.000Z')
+
+    def test_identity_source_no_hydration_and_clear_owner(self):
+        for relative in p.IDENTITY_PAGES:
+            html = (ROOT / 'public' / relative).read_text()
+            self.assertNotIn('__next_f', html)
+            self.assertNotRegex(html, r'<script[^>]*src=["\x27]/_next/')
+            self.assertIn('Harry Sandhar', html)
+            self.assertIn('share publisher ownership', html)
+            self.assertIn('commercial/affiliate', html)
+            self.assertNotIn('Independent editorial reference · Canada', html)
+
+    def test_current_copy_no_previous_unscoped_amounts(self):
+        html = (ROOT / 'public/growth-guys-discount-code/index.html').read_text()
+        if record['subtotal_cad'] != '55.00':
+            self.assertNotIn('VIP10 saved CAD 5.50', html)
+            self.assertNotIn('CAD 55.00 item subtotal', html)
+        self.assertNotIn('No minimum order requirement is documented for VIP10', html)
+        publisher = (ROOT / 'scripts/owner-checkout-publish.mjs').read_text()
+        self.assertNotIn('price_cad: candidate.subtotal', publisher)
+        self.assertIn('line_items: [{ name: candidate.product, quantity: candidate.quantity ?? 1 }]', publisher)
+
+    def test_prepared_tree_preserves_commercial_facts_without_flight(self):
+        root = ROOT / '.pages-deploy'
+        self.assertTrue(root.is_dir(), 'Run node scripts/prepare-pages-tree.mjs public .pages-deploy first')
+        for file in root.rglob('*.html'):
+            html = file.read_text()
+            self.assertNotIn('__next_f', html, str(file))
+            self.assertNotRegex(html, r'<script[^>]*src=["\x27]/_next/', str(file))
+        for relative in ['index.html', 'vip10/index.html']:
+            html = (root / relative).read_text()
+            self.assertIn('Bitcoin savings are also a separate payment-method condition', html)
+            self.assertIn('Manual checkout evidence' if p.Projection(record, state, relative).manual else 'Retained checkout evidence', html)
+            self.assertIn('Interac e-Transfer', html)
+        current = json.loads((root / 'api/current-record.json').read_text())
+        self.assertEqual(current['observed_at'], record['observed_at'])
+        self.assertEqual(current['record_reference'], record['record_reference'])
+
+    def test_immutable_originals_and_lane_paths(self):
+        if record['record_reference'] != 'vip10-checkout-20261216052600-49727167244':
+            self.skipTest('Base-specific remediation audit is not a gate against later legitimate acceptance')
+        base = 'd53a1c6f8d8baa9415240a45239d6c65fccc22b7'
+        files = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', base], cwd=ROOT, text=True).splitlines()
+        checked = 0
+        for relative in files:
+            protected = (relative.startswith(('tools/independent-runner/', 'operations/', 'owner-uploads/', 'evidence/',
+                                             'public/evidence/', 'public/owner-records/', 'public/observations/', 'public/verification-archive/'))
+                         and relative != 'public/verification-archive/index.html')
+            protected = protected or (relative.startswith('public/') and (relative.endswith('.json') or relative in ['public/api/current-record', 'public/feed.xml']))
+            if protected:
+                original = subprocess.check_output(['git', 'show', base + ':' + relative], cwd=ROOT)
+                self.assertEqual((ROOT / relative).read_bytes(), original, relative)
+                checked += 1
+        self.assertGreater(checked, 200)
+        import hashlib
+        jpeg = ROOT / 'public' / record['evidence_url'].lstrip('/')
+        self.assertEqual(hashlib.sha256(jpeg.read_bytes()).hexdigest(), '4f81b9254f2702dc4e0f5f3dedf59855e85a110a289dd147326e53bf0a10ee78')
+        print(f'Immutable original files compared to base: {checked}; current original JPEG hash unchanged')
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

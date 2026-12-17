@@ -30,7 +30,7 @@ function sanitizePublicText(value) {
     .replace(/verified at checkout record/gi, 'Verified at checkout')
     .replace(/automated checkout verification/gi, 'Verified at checkout')
     .replace(/verified checkout record/gi, 'Verified at checkout')
-    .replace(/Documented manual record/gi, 'Documented checkout record')
+    .replace(/Documented manual record/gi, 'Manual evidence record')
     .replace(/Browser verified at checkout verification/gi, 'Verified at checkout record')
     .replace(/\boperator\b/gi, 'reviewer')
     .replace(/connected[- ]laptop(?:\s+My Browser)?/gi, 'checkout')
@@ -98,6 +98,12 @@ function sanitizeHtmlTree(directory) {
     else if (entry.isFile() && file.endsWith('.html')) {
       const original = fs.readFileSync(file, 'utf8');
       const cleaned = original
+        // These snapshots have no reproducible application hydration build.
+        // Keep complete rendered archive bodies, schema, native enhancement and
+        // redirect scripts; never expose stale operational Flight state.
+        .replace(/<script\b([^>]*)>([\s\S]*?)(?:<\/script>|$)/gi, (tag, attrs, body) =>
+          /\bsrc=["']/i.test(attrs) && /\/_next\//i.test(attrs) || /__next_f/.test(body) ? '' : tag)
+        .replace(/<link\b(?=[^>]*\bas=["']script["'])(?=[^>]*\bhref=["']\/_next\/)[^>]*>/gi, '')
         .replace(/data-owner-current-record/gi, 'data-current-record')
         .replace(/OWNER_RECORD_START|OWNER_RECORD_END/g, 'PUBLIC_RECORD_MARKER')
         .replace(/Harry[’']s connected laptop \/ My Browser/gi, '')
@@ -109,7 +115,6 @@ function sanitizeHtmlTree(directory) {
         .replace(/No payment method was selected or changed during the observation\.?/gi, '')
         .replace(/Payment method state changed during the observation\.?/gi, '')
         .replace(/Bitcoin Discount \(20%\) was visible; no payment method was selected\.?/gi, 'An additional checkout adjustment was recorded separately.')
-        .replace(/>([^<>]*)Bitcoin([^<>]*)</gi, '>$1additional checkout adjustment$2<')
         .replace(/>([^<>]*)owner-reviewed([^<>]*)</gi, '>$1accepted$2<')
         .replace(/\bworkflow\b/gi, 'process')
         .replace(/owner-supplied date/gi, 'promotion end date')
