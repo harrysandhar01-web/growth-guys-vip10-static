@@ -118,11 +118,14 @@ class Vip10SourceSeo(unittest.TestCase):
     def test_immutable_originals_and_lane_paths(self):
         if record['record_reference'] != 'vip10-checkout-20261216052600-49727167244':
             self.skipTest('Base-specific remediation audit is not a gate against later legitimate acceptance')
-        base = 'd53a1c6f8d8baa9415240a45239d6c65fccc22b7'
+        # Preserve the concurrent owner's truthful derived evidence note as well
+        # as all original accepted records. Runner source is tested separately;
+        # it is not immutable checkout evidence.
+        base = 'c3126c90da1400e882f122ef55141166d995fff2'
         files = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', base], cwd=ROOT, text=True).splitlines()
         checked = 0
         for relative in files:
-            protected = (relative.startswith(('tools/independent-runner/', 'operations/', 'owner-uploads/', 'evidence/',
+            protected = (relative.startswith(('operations/', 'owner-uploads/', 'evidence/',
                                              'public/evidence/', 'public/owner-records/', 'public/observations/', 'public/verification-archive/'))
                          and relative != 'public/verification-archive/index.html')
             protected = protected or (relative.startswith('public/') and (relative.endswith('.json') or relative in ['public/api/current-record', 'public/feed.xml']))

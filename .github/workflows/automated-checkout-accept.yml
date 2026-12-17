@@ -18,7 +18,7 @@ on:
         type: choice
         required: true
         default: preflight
-        options: [preflight, rehearsal, existing-record, live]
+        options: [preflight, rehearsal, existing-record, recovery-diagnostic, live]
 permissions:
   contents: read
   actions: write
@@ -45,9 +45,12 @@ jobs:
       - id: timing
         env:
           GH_TOKEN: ${{ github.token }}
+          DIAGNOSTIC_MODE: ${{ inputs.mode }}
         run: |
           if test "$GITHUB_EVENT_NAME" = schedule; then
             node tools/independent-runner/scripts/github-site-recovery.mjs
+          elif test "$DIAGNOSTIC_MODE" = recovery-diagnostic; then
+            node tools/independent-runner/scripts/diagnose-site-recovery.mjs
           else
             node tools/independent-runner/scripts/resolve-run-timing.mjs
           fi

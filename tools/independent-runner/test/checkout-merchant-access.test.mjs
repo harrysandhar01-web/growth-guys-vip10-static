@@ -4,8 +4,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { merchantAccess, RETAINED_MERCHANT_STOP } from '../lib/checkout-merchant-access.mjs';
 
+const diagnosticScript = fileURLToPath(new URL('../scripts/check-merchant-access.mjs', import.meta.url));
 const at = new Date('2026-12-16T23:00:00Z');
 function setup(profile = 'vip10') {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'merchant-approval-test-'));
@@ -62,11 +64,11 @@ for (const profile of ['vip10', 'growth10']) test('IND-016 catalog diagnostic de
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'catalog-denied-'));
   try {
     const env = { PATH: process.env.PATH, RUNNER_PROFILE: profile, RUNNER_OUTPUT: root };
-    const result = spawnSync(process.execPath, ['systems/v3/scripts/check-merchant-access.mjs'], { env, encoding: 'utf8', timeout: 5000 });
+    const result = spawnSync(process.execPath, [diagnosticScript], { env, encoding: 'utf8', timeout: 5000 });
     assert.equal(result.status, 2, result.stderr);
     const file = path.join(root, 'catalog-access-receipt.json'); const bytes = fs.readFileSync(file), timestamp = fs.statSync(file).mtimeMs;
     const receipt = JSON.parse(bytes); assert.equal(receipt.merchantContact, false); assert.equal(receipt.attempts.length, 0); assert.equal(receipt.retainedMerchantStop.runId, '49898646532');
-    const repeated = spawnSync(process.execPath, ['systems/v3/scripts/check-merchant-access.mjs'], { env, encoding: 'utf8', timeout: 5000 });
+    const repeated = spawnSync(process.execPath, [diagnosticScript], { env, encoding: 'utf8', timeout: 5000 });
     assert.equal(repeated.status, 1); assert.match(repeated.stderr, /catalog_original_output_already_used/); assert.deepEqual(fs.readFileSync(file), bytes); assert.equal(fs.statSync(file).mtimeMs, timestamp);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });

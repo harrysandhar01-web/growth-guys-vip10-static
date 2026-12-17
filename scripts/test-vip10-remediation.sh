@@ -11,7 +11,7 @@ run node scripts/prepare-pages-tree.mjs public .pages-deploy
 run node scripts/validate-canonical-snapshot.mjs .pages-deploy
 run node scripts/validate-seo-snapshot.mjs .pages-deploy
 run node scripts/validate-current-record-projection.mjs .pages-deploy
-run node scripts/validate-current-facing-projection.mjs public d53a1c6f8d8baa9415240a45239d6c65fccc22b7
+run node scripts/validate-current-facing-projection.mjs public c3126c90da1400e882f122ef55141166d995fff2
 run node scripts/validate-current-facing-projection.mjs .pages-deploy
 run node scripts/test-pages-sanitizer.mjs
 run node --test scripts/test-public-projection-contract.mjs
