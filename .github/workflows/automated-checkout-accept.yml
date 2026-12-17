@@ -176,6 +176,8 @@ jobs:
         if: (github.event_name == 'schedule' || inputs.mode == 'live')
         env:
           RUNNER_LIVE: 'true'
+          # The fallback image used for diagnostics never establishes permission.
+          APPROVED_RUNNER_IMAGE: ${{ needs.timing.outputs.access_ready == 'true' && runner.environment == 'github-hosted' && fromJSON(needs.timing.outputs.runs_on)[0] || '' }}
         run: node tools/independent-runner/scripts/execute-checkout-with-recovery.mjs
       # Exact durable post-capture stages only: validator infrastructure retries
       # are bounded; acceptance executes once. Publisher remains independent.
