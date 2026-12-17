@@ -10,14 +10,19 @@ import { installSafety } from '../lib/checkout-runner-safety.mjs';
 import { auditCheckout, cleanCartAudit } from '../lib/checkout-runner-audit.mjs';
 import { RunnerFailure, classifyBrowserFailure, observeBrowserHealth, waitPageReady } from '../lib/checkout-browser-health.mjs';
 import { planProductRotation } from '../lib/checkout-observation-policy.mjs';
+import { merchantAccess } from '../lib/checkout-merchant-access.mjs';
 
 const now = () => new Date().toISOString();
 const limit = (value, ceiling) => { const n=Number(value ?? ceiling); if (!Number.isInteger(n) || n<1) throw Error('runner_attempt_limit_invalid'); return Math.min(n,ceiling); };
-async function loadSource(env, key) {
+async function loadSource(env, key, profileId) {
   const file=env[key+'_PATH']; const url=env[key+'_URL'];
   if (file) return readJson(path.resolve(file));
   if (!url) throw Error(key.toLowerCase()+'_source_required');
-  const response=await fetch(url,{cache:'no-store',headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(15000)});
+  const source=new URL(url), fixture=env.RUNNER_FIXTURE==='true';
+  const allowed=fixture ? source.protocol==='http:' && ['127.0.0.1','localhost','[::1]'].includes(source.hostname)
+    : source.origin===`https://growthguys${profileId}.ca` && /^\/api\/[a-z0-9-]+\.json$/.test(source.pathname);
+  if(!allowed || source.username || source.password || source.search || source.hash) throw new RunnerFailure(key.toLowerCase()+'_source_origin_or_route_mismatch','record_source',false);
+  const response=await fetch(url,{cache:'no-store',redirect:'error',headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(15000)});
   if (!response.ok) throw Error(key.toLowerCase()+'_http_'+response.status);
   return response.json();
 }
@@ -64,7 +69,7 @@ export async function runCheckout(env=process.env) {
   let page;
   try {
     // Current accepted guard always precedes browser import/launch and attempt reservation.
-    const currentRows=recordRows(await loadSource(env,'CURRENT_RECORD'));
+    const currentRows=recordRows(await loadSource(env,'CURRENT_RECORD',profileId));
     verifyLaneRows(currentRows,profileId,profile.requiredCode);
     if(currentRows.some(r=>recordAccepted(r,profile.requiredCode,dateKey))) {
       ledger.terminal=true;ledger.terminalReason='same_date_accepted_record';ledger.stage='accepted';state.save();
@@ -85,21 +90,36 @@ export async function runCheckout(env=process.env) {
       ledger.terminal=true;ledger.stage='terminal';ledger.terminalReason='interrupted_capture_original_observation_requires_review';state.save();
       return {exitCode:2,...receipt('terminal_stop',{reason:ledger.terminalReason,handoffEligible:false})};
     }
+    const storageFile=path.join(state.directory,'browser-storage.json');
+    const resumable=['product_selected','cart_ready','cart_coupon_applied','checkout_ready','checkout_coupon_applied'].includes(ledger.stage);
+    if(resumable) {
+      if(!ledger.productUrl) throw new RunnerFailure('durable_product_state_required','durable_resume',false);
+      if(!fs.existsSync(storageFile)) throw new RunnerFailure('durable_browser_storage_required','durable_resume',false);
+      let stored;
+      try { stored=readJson(storageFile); } catch { throw new RunnerFailure('durable_browser_storage_invalid','durable_resume',false); }
+      if(!Array.isArray(stored?.cookies) || !Array.isArray(stored?.origins)) throw new RunnerFailure('durable_browser_storage_invalid','durable_resume',false);
+    }
     config=runnerConfig(env,profileId);
     let historyRows=[];
-    if(env.HISTORY_RECORD_URL || env.HISTORY_RECORD_PATH) { historyRows=recordRows(await loadSource(env,'HISTORY_RECORD'));verifyLaneRows(historyRows,profileId,profile.requiredCode); }
+    if(env.HISTORY_RECORD_URL || env.HISTORY_RECORD_PATH) { historyRows=recordRows(await loadSource(env,'HISTORY_RECORD',profileId));verifyLaneRows(historyRows,profileId,profile.requiredCode); }
     if(ledger.productUrl && !config.products.some(p=>p.url===ledger.productUrl)) {
       const saved=new URL(ledger.productUrl);
       if(saved.origin!==config.merchantOrigin || !/^\/shop\/[a-z0-9-]+\/$/i.test(saved.pathname) || saved.username || saved.password) throw Error('durable_product_origin_or_route_mismatch');
       config.products.push({url:ledger.productUrl});
     }
     let candidates=rotationOrder(config.products,[...currentRows,...historyRows]);
-    const storageFile=path.join(state.directory,'browser-storage.json');
-    const resumable=['product_selected','cart_ready','cart_coupon_applied','checkout_ready','checkout_coupon_applied'].includes(ledger.stage)
-      && fs.existsSync(storageFile) && ledger.productUrl;
     if(!resumable) {
       const gate=siteAttemptAllowed(ledger,profileId,dateKey);
       if(!gate.allowed || gate.attemptNumber>maxSiteAttempts) {ledger.terminal=true;ledger.stage='terminal';ledger.terminalReason='site_attempt_budget_exhausted';state.save();return {exitCode:2,...receipt('terminal_stop',{reason:ledger.terminalReason})};}
+    }
+    if(!config.fixture) {
+      const access=merchantAccess(env,profileId,config.merchantOrigin);
+      if(!access.authorized) return {exitCode:2,...receipt('merchant_access_not_authorized',{...access,handoffEligible:false})};
+      log('merchant_access_authorized',{approvalSha256:access.approvalSha256,executionHost:access.executionHost});
+      config.merchantAccess=access;
+    }
+    if(!resumable) {
+      const gate=siteAttemptAllowed(ledger,profileId,dateKey);
       ledger.attempts.push({attempt:gate.attemptNumber,startedAt:now(),stage:'attempt_started'});
       ledger.stage='attempt_started';ledger.captureAttempts=0;ledger.productUrl=null;ledger.productSourceHtml=null;state.save();
     }
@@ -271,6 +291,7 @@ export async function runCheckout(env=process.env) {
       payment_method_selected:safetyAudit.payment_method_selected,payment_method:safetyAudit.payment_method,gateway:safetyAudit.gateway,payment_method_changed:paymentChanged,
       code_application:ledger.code_application,fixture:config.fixture,
       provenance:{source:'browser-runner',observationContext:config.fixture?'LOCALHOST CONTROLLED MERCHANT FIXTURE — NOT PRODUCTION':'GitHub Actions isolated anonymous Playwright context',fixture:config.fixture,
+        ...(config.merchantAccess ? {merchantAccess:config.merchantAccess} : {}),
         anonymous:true,isolatedContext:true,githubActions:!config.fixture && env.GITHUB_ACTIONS==='true',repository:!config.fixture ? env.GITHUB_REPOSITORY || null : null,
         workflow:!config.fixture ? env.GITHUB_WORKFLOW_REF?.split('@')[0]?.replace(/^.*\/\.github\//,'.github/') || null : null,runId:!config.fixture ? env.GITHUB_RUN_ID || null : null,runAttempt:!config.fixture ? env.GITHUB_RUN_ATTEMPT || null : null,sourceRevision:!config.fixture ? env.GITHUB_SHA || null : null},
       publication:{state:'handoff_required',noOrderOrPayment:true,accepted:false,publicationEligible:false}};
@@ -282,7 +303,8 @@ export async function runCheckout(env=process.env) {
     const reason=classified?.code || String(error.message || error);
     const failureStage=classified?.failureStage || operationStage;
     log('run_failed',{stage:ledger.stage,failureStage,error:reason,retryable:classified?.retryable ?? null});
-    const terminal=(classified && !classified.retryable) || /security_or_access_challenge|site_mismatch|origin_or_route_mismatch|durable_handoff_integrity|exact_coupon_discount_unconfirmed|facts_incomplete|state_changed_during_capture|personal_payment_form_not_blank|independent_clean_cart_unconfirmed|original_screenshot_collision|original_product_source_collision/.test(reason);
+    const captureInterrupted=ledger.stage==='capture_in_progress';
+    const terminal=captureInterrupted || (classified && !classified.retryable) || /security_or_access_challenge|site_mismatch|origin_or_route_mismatch|durable_handoff_integrity|exact_coupon_discount_unconfirmed|facts_incomplete|state_changed_during_capture|personal_payment_form_not_blank|independent_clean_cart_unconfirmed|original_screenshot_collision|original_product_source_collision/.test(reason);
     if(terminal){ledger.terminal=true;ledger.stage='terminal';ledger.terminalReason=reason;}
     else if(['add_in_progress','attempt_started'].includes(ledger.stage)){ledger.stage='retryable';ledger.lastFailure=reason;}
     if(classified?.retryable && !terminal) {
@@ -290,7 +312,7 @@ export async function runCheckout(env=process.env) {
       if(ledger.browserRecoveries>=6){ledger.terminal=true;ledger.stage='terminal';ledger.terminalReason='browser_recovery_budget_exhausted';}
     }
     if(ledger.terminal && !terminal){ledger.lastFailure=reason;state.save();return {exitCode:2,...receipt('terminal_stop',{reason:ledger.terminalReason,failureStage,errorCode:classified?.code,escalationRequired:true,handoffEligible:false})};}
-    ledger.lastFailure=reason;ledger.failureStage=failureStage;state.save();return {exitCode:terminal?2:1,...receipt(terminal?'terminal_stop':'resume_required',{reason,failureStage,...(classified?{retryable:classified.retryable,errorCode:classified.code}:{}),handoffEligible:false})};
+    ledger.lastFailure=reason;ledger.failureStage=failureStage;state.save();return {exitCode:terminal?2:1,...receipt(terminal?'terminal_stop':'resume_required',{reason,failureStage,...(classified?{retryable:terminal?false:classified.retryable,errorCode:classified.code}:{}),...(captureInterrupted?{originalObservationRequiresReview:true}:{}),handoffEligible:false})};
   } finally {health?.cleanup();await context?.close().catch(()=>{});await browser?.close().catch(()=>{});state.close();}
 }
 if(process.argv[1] && path.resolve(process.argv[1])===path.resolve(new URL(import.meta.url).pathname)) {

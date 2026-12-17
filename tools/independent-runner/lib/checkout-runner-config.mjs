@@ -12,7 +12,7 @@ export function runnerConfig(env, profile) {
   if (!Array.isArray(products) || !products.length || products.length > 30 || products.some(p => typeof p?.url !== 'string')) throw Error('merchant_products_invalid');
   const merchantOrigin = new URL(products[0].url).origin;
   if (!fixture && merchantOrigin !== 'https://growthguys.com') throw Error('unsupported_merchant_origin');
-  if (fixture && !['127.0.0.1', 'localhost', '[::1]'].includes(new URL(merchantOrigin).hostname)) throw Error('fixture_must_be_localhost');
+  if (fixture && (new URL(merchantOrigin).protocol !== 'http:' || !['127.0.0.1', 'localhost', '[::1]'].includes(new URL(merchantOrigin).hostname))) throw Error('fixture_must_be_localhost');
   const cartUrl = get('MERCHANT_CART_URL') || merchantOrigin + '/cart/';
   const checkoutUrl = get('MERCHANT_CHECKOUT_URL') || merchantOrigin + '/checkout/';
   const catalogUrls = JSON.parse(get('MERCHANT_CATALOG_URLS_JSON') || (fixture ? '[]' : JSON.stringify([merchantOrigin + '/'])));
