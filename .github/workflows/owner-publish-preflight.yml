@@ -1,5 +1,6 @@
 name: Test owner manual publishing without touching production
 on:
+  workflow_dispatch:
   push:
     paths:
       - 'scripts/owner-manual-publish.mjs'
@@ -12,6 +13,9 @@ on:
       - 'scripts/confirm-live-publication.mjs'
       - 'scripts/confirm-public-record-indexes.mjs'
       - 'scripts/test-pages-sanitizer.mjs'
+      - 'scripts/project-existing-current-record.py'
+      - 'scripts/repair-static-root-runtime.py'
+      - 'scripts/vip10_reader_content.py'
       - '.github/workflows/deploy-pages.yml'
       - '.github/workflows/owner-manual-publish.yml'
       - '.github/workflows/owner-publish-preflight.yml'
@@ -27,6 +31,9 @@ on:
       - 'scripts/confirm-live-publication.mjs'
       - 'scripts/confirm-public-record-indexes.mjs'
       - 'scripts/test-pages-sanitizer.mjs'
+      - 'scripts/project-existing-current-record.py'
+      - 'scripts/repair-static-root-runtime.py'
+      - 'scripts/vip10_reader_content.py'
       - '.github/workflows/deploy-pages.yml'
       - '.github/workflows/owner-manual-publish.yml'
       - '.github/workflows/owner-publish-preflight.yml'
