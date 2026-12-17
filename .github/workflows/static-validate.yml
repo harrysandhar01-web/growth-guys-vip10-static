@@ -33,6 +33,8 @@ jobs:
         run: node --test scripts/test-indexnow.mjs
       - name: Test fail-closed publisher workflow and private diagnostic receipts
         run: python3 -B scripts/test-publisher-workflows.py
+      - name: Test four-route byte-preserving analytics cleanup and Pages integration
+        run: python3 -B scripts/test-current-manus-analytics.py
       - name: Validate required static files and manifest
         run: |
           test -s public/index.html

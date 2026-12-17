@@ -1,11 +1,21 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const source = path.resolve(process.argv[2] || 'public');
 const destination = path.resolve(process.argv[3] || '.pages-deploy');
 if (!fs.existsSync(source)) throw new Error('pages_source_missing');
 fs.rmSync(destination, { recursive: true, force: true });
 fs.cpSync(source, destination, { recursive: true });
+
+// Only the four explicit current VIP10 routes lose the two exact known loaders.
+// This byte-preserving correction never walks archives/evidence or alters source.
+// Missing/symlink current routes fail closed before any analytics write.
+const currentAnalytics = JSON.parse(execFileSync('python3', [
+  '-B', fileURLToPath(new URL('./remove-current-manus-analytics.py', import.meta.url)),
+  '--site', 'vip10', '--public-dir', destination
+], { encoding: 'utf8' }));
 
 // Keep provenance in the accepted source records, but never ship operational IDs
 // or source fingerprints in public JSON projections.
@@ -301,6 +311,7 @@ if (fs.existsSync(evidenceRoot)) {
 }
 const report = {
   status: 'sanitized_pages_tree',
+  current_route_analytics: currentAnalytics,
   canonical_origin: fs.existsSync(path.join(source, 'CNAME')) ? 'https://' + fs.readFileSync(path.join(source, 'CNAME'), 'utf8').trim() : null,
   redacted_projection_fields: Object.fromEntries(Object.entries(redactedProjectionFields).sort()),
   retained_evidence_folder_count: referencedFolders.size,

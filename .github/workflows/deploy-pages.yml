@@ -45,6 +45,7 @@ jobs:
           node --test scripts/test-indexnow.mjs
           node --test scripts/test-public-projection-contract.mjs
           python3 -B scripts/test-search-presentation.py
+          python3 -B scripts/test-current-manus-analytics.py
       - name: Reproject accepted current record and synchronize aliases
         run: |
           python3 scripts/project-existing-current-record.py
