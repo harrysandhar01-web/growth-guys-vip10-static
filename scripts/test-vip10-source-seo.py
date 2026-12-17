@@ -128,12 +128,22 @@ class Vip10SourceSeo(unittest.TestCase):
         base = 'c3126c90da1400e882f122ef55141166d995fff2'
         files = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', base], cwd=ROOT, text=True).splitlines()
         checked = 0
+        # Owner acceptance eff43ab/0a5e5e3 legitimately regenerated these.
+        # They are mutable indexes/configuration, never original records or
+        # screenshots. Font regressions separately prove their current bytes
+        # survive transformation, without repinning this historical source.
+        generated_outputs = {
+            'operations/indexnow/config.json', 'public/api/verification-feed.json',
+            'public/deployment-manifest.json', 'public/feed.xml', 'public/sitemap.xml',
+            'public/static-route-map.json', 'public/verification-archive/index.html',
+            'public/verification-feed.json',
+        }
         for relative in files:
             protected = (relative.startswith(('operations/', 'owner-uploads/', 'evidence/',
                                              'public/evidence/', 'public/owner-records/', 'public/observations/', 'public/verification-archive/'))
                          and relative != 'public/verification-archive/index.html')
             protected = protected or (relative.startswith('public/') and (relative.endswith('.json') or relative in ['public/api/current-record', 'public/feed.xml']))
-            if protected:
+            if protected and relative not in generated_outputs:
                 original = subprocess.check_output(['git', 'show', base + ':' + relative], cwd=ROOT)
                 self.assertEqual((ROOT / relative).read_bytes(), original, relative)
                 checked += 1
