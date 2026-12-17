@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { bindRecoveryExecution, collectSite } from '../lib/github-watchdog-collector.mjs';
 import { SITES, OWNER } from '../lib/github-watchdog.mjs';
-const sha = 'a'.repeat(40), dateKey = '2026-12-16', now = '2026-12-17T04:05:00Z';
+// UTC fixture timestamps are retained observations/queue times, not a winter UTC-08 policy.
+// Actual Vancouver is UTC-07 after March 8, 2026; see docs/vancouver-official-time-20261217.md.
+const sha = 'a'.repeat(40), dateKey = '2026-12-16', now = '2026-12-17T05:05:00Z';
 function fixture(profile = 'vip10') {
   const run = { id: 999, sourceAuthenticated: true, head_sha: sha, event: 'schedule', path: '.github/workflows/automated-checkout-accept.yml', created_at: now, status: 'completed' };
   const artifact = { id: 77, name: 'automated-run-timing-999', expired: false, workflow_run: { id: 999, head_sha: sha, head_branch: 'main' } };
@@ -73,7 +75,7 @@ test('pagination refuses duplicate identities even if accumulated count equals t
 });
 test('current attempt retained failure cannot borrow stale earlier-attempt diagnostics', async () => {
   const { retainedStageFailure, privateDiagnosticArtifactName } = await import('../lib/github-watchdog-collector.mjs');
-  const run = { id: 123, run_attempt: 2, sourceAuthenticated: true, head_sha: sha, created_at: '2026-12-17T04:01:00Z' };
+  const run = { id: 123, run_attempt: 2, sourceAuthenticated: true, head_sha: sha, created_at: '2026-12-17T05:01:00Z' };
   const artifact = { name: privateDiagnosticArtifactName('vip10', run), expired: false, workflow_run: { id: 123, head_sha: sha } };
   const files = { 'private-results/vip10/123/runner-receipt.json': Buffer.from(JSON.stringify({ profileId: 'vip10', code: 'VIP10', dateKey, status: 'terminal_stop', reason: 'screenshot_capture_attempt_limit' })) };
   assert.equal(artifact.name, 'automated-checkout-private-vip10-123-attempt-2');

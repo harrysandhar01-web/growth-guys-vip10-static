@@ -108,7 +108,7 @@ test('rotation avoids previous product ahead of older/unseen candidate; amounts 
   const candidates=[{url:'https://growthguys.com/shop/old/'},{url:'https://growthguys.com/shop/new/'}];
   assert.equal(rotationOrder(candidates,[{code:'VIP10',status:'accepted',checkedAt:'2026-12-15T20:00:00Z',productUrl:candidates[0].url}])[0].url,candidates[1].url);
   assert.equal(visibleAmount('Total CAD $54.00'),54);assert.equal(visibleAmount('Tax unknown'),null);assert.equal(visibleAmount('$54.00 $60.00'),null);
-  assert.equal(localDate('2026-12-17T07:30:00Z'),'2026-12-17');
+  assert.equal(localDate('2026-12-17T07:30:00Z'),'2026-12-17'); // Actual Vancouver midnight is 07:00 UTC after March 2026.
 });
 test('structured-only package and mismatched acceptance receipt cannot become accepted',()=>{
   assert.equal(eligiblePackage({checkoutVerified:true,handoffEligible:true,evidence:{kind:'structured-observation'}},'/tmp'),false);

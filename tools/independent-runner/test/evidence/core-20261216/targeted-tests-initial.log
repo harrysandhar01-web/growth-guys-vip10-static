@@ -1,0 +1,428 @@
+TAP version 13
+# {"event":"controlled_recovery","call":1,"startedAt":"2026-12-16T22:14:17.384Z","completedAt":"2026-12-16T22:14:17.384Z","status":"resume_required","stage":null,"exitCode":1,"reason":"browser_process_crash","attemptsUsed":null}
+# {"event":"controlled_recovery","call":2,"startedAt":"2026-12-16T22:14:17.386Z","completedAt":"2026-12-16T22:14:17.386Z","status":"resume_required","stage":null,"exitCode":1,"reason":"browser_process_crash","attemptsUsed":null}
+# {"event":"controlled_recovery","call":3,"startedAt":"2026-12-16T22:14:17.387Z","completedAt":"2026-12-16T22:14:17.387Z","status":"handoff_ready","stage":null,"exitCode":0,"reason":null,"attemptsUsed":null}
+# Subtest: EVD-014/016 PNG decodes actual pixels with filter 0
+ok 1 - EVD-014/016 PNG decodes actual pixels with filter 0
+  ---
+  duration_ms: 8.095102
+  type: 'test'
+  ...
+# Subtest: EVD-014/016 PNG decodes actual pixels with filter 1
+ok 2 - EVD-014/016 PNG decodes actual pixels with filter 1
+  ---
+  duration_ms: 2.956177
+  type: 'test'
+  ...
+# Subtest: EVD-014/016 PNG decodes actual pixels with filter 2
+ok 3 - EVD-014/016 PNG decodes actual pixels with filter 2
+  ---
+  duration_ms: 3.01331
+  type: 'test'
+  ...
+# Subtest: EVD-014/016 PNG decodes actual pixels with filter 3
+ok 4 - EVD-014/016 PNG decodes actual pixels with filter 3
+  ---
+  duration_ms: 2.944181
+  type: 'test'
+  ...
+# Subtest: EVD-014/016 PNG decodes actual pixels with filter 4
+ok 5 - EVD-014/016 PNG decodes actual pixels with filter 4
+  ---
+  duration_ms: 6.153022
+  type: 'test'
+  ...
+# Subtest: EVD-015/016/017 zero, truncated, CRC-corrupt and blank images are rejected
+ok 6 - EVD-015/016/017 zero, truncated, CRC-corrupt and blank images are rejected
+  ---
+  duration_ms: 7.625174
+  type: 'test'
+  ...
+# Subtest: EVD-020/022/035 capture retries preserve failed originals and successful original unchanged
+ok 7 - EVD-020/022/035 capture retries preserve failed originals and successful original unchanged
+  ---
+  duration_ms: 11.802506
+  type: 'test'
+  ...
+# Subtest: EVD-018/021 state change stops capture without repeated attempts or mutated original
+ok 8 - EVD-018/021 state change stops capture without repeated attempts or mutated original
+  ---
+  duration_ms: 3.402638
+  type: 'test'
+  ...
+# Subtest: BRW/RDY machine-readable failure: browser_process_crash
+ok 9 - BRW/RDY machine-readable failure: browser_process_crash
+  ---
+  duration_ms: 1.973982
+  type: 'test'
+  ...
+# Subtest: BRW/RDY machine-readable failure: browser_disconnected
+ok 10 - BRW/RDY machine-readable failure: browser_disconnected
+  ---
+  duration_ms: 1.520506
+  type: 'test'
+  ...
+# Subtest: BRW/RDY machine-readable failure: browser_page_closed
+ok 11 - BRW/RDY machine-readable failure: browser_page_closed
+  ---
+  duration_ms: 0.820651
+  type: 'test'
+  ...
+# Subtest: BRW/RDY machine-readable failure: merchant_dns_failure
+ok 12 - BRW/RDY machine-readable failure: merchant_dns_failure
+  ---
+  duration_ms: 0.453288
+  type: 'test'
+  ...
+# Subtest: BRW/RDY machine-readable failure: merchant_tls_failure
+ok 13 - BRW/RDY machine-readable failure: merchant_tls_failure
+  ---
+  duration_ms: 0.471881
+  type: 'test'
+  ...
+# Subtest: BRW/RDY machine-readable failure: merchant_navigation_timeout
+ok 14 - BRW/RDY machine-readable failure: merchant_navigation_timeout
+  ---
+  duration_ms: 0.406395
+  type: 'test'
+  ...
+# Subtest: BRW/RDY machine-readable failure: browser_dependency_unavailable
+ok 15 - BRW/RDY machine-readable failure: browser_dependency_unavailable
+  ---
+  duration_ms: 0.556584
+  type: 'test'
+  ...
+# Subtest: BRW-010/013 isolated health event disconnected and cleanup
+ok 16 - BRW-010/013 isolated health event disconnected and cleanup
+  ---
+  duration_ms: 0.799178
+  type: 'test'
+  ...
+# Subtest: BRW-010/013 isolated health event close and cleanup
+ok 17 - BRW-010/013 isolated health event close and cleanup
+  ---
+  duration_ms: 0.291703
+  type: 'test'
+  ...
+# Subtest: BRW-010/013 isolated health event close and cleanup
+ok 18 - BRW-010/013 isolated health event close and cleanup
+  ---
+  duration_ms: 0.679916
+  type: 'test'
+  ...
+# Subtest: BRW-010/013 isolated health event crash and cleanup
+ok 19 - BRW-010/013 isolated health event crash and cleanup
+  ---
+  duration_ms: 0.211735
+  type: 'test'
+  ...
+# Subtest: RDY-003/006/007 blank, wrong HTTPS host and wrong route fail separately
+ok 20 - RDY-003/006/007 blank, wrong HTTPS host and wrong route fail separately
+  ---
+  duration_ms: 0.572124
+  type: 'test'
+  ...
+# Subtest: RDY-010/013 delayed hydration is bounded without browser reset
+ok 21 - RDY-010/013 delayed hydration is bounded without browser reset
+  ---
+  duration_ms: 1.609622
+  type: 'test'
+  ...
+# Subtest: IND-052 classified browser crash recovers same environment with bounded backoff
+ok 22 - IND-052 classified browser crash recovers same environment with bounded backoff
+  ---
+  duration_ms: 5.122088
+  type: 'test'
+  ...
+# Subtest: PRD-002/005/008/009 rotation filters eligibility, randomizes ties and records forced exception
+ok 23 - PRD-002/005/008/009 rotation filters eligibility, randomizes ties and records forced exception
+  ---
+  duration_ms: 1.983616
+  type: 'test'
+  ...
+# Subtest: DSC-022/026 optional payment targets never fabricate availability or create a cart
+ok 24 - DSC-022/026 optional payment targets never fabricate availability or create a cart
+  ---
+  duration_ms: 0.80534
+  type: 'test'
+  ...
+# Subtest: DSC-022/025 rolling distribution deduplicates observed runs and ignores unobserved methods
+ok 25 - DSC-022/025 rolling distribution deduplicates observed runs and ignores unobserved methods
+  ---
+  duration_ms: 0.672974
+  type: 'test'
+  ...
+# {"event":"controlled_recovery","call":1,"startedAt":"2026-12-16T22:14:17.323Z","completedAt":"2026-12-16T22:14:17.324Z","status":"resume_required","stage":"checkout_ready","exitCode":1,"reason":"checkout_coupon_control_missing","attemptsUsed":1}
+# {"event":"controlled_recovery","call":2,"startedAt":"2026-12-16T22:14:17.327Z","completedAt":"2026-12-16T22:14:17.327Z","status":"handoff_ready","stage":null,"exitCode":0,"reason":null,"attemptsUsed":1}
+# {"event":"controlled_recovery","call":1,"startedAt":"2026-12-16T22:14:17.330Z","completedAt":"2026-12-16T22:14:17.330Z","status":"resume_required","stage":null,"exitCode":1,"reason":"merchant_security_or_access_challenge","attemptsUsed":null}
+# {"event":"controlled_recovery","call":1,"startedAt":"2026-12-16T22:14:17.332Z","completedAt":"2026-12-16T22:14:17.332Z","status":"resume_required","stage":null,"exitCode":1,"reason":"merchant_route_http_403","attemptsUsed":null}
+# {"event":"controlled_recovery","call":1,"startedAt":"2026-12-16T22:14:17.333Z","completedAt":"2026-12-16T22:14:17.333Z","status":"resume_required","stage":null,"exitCode":1,"reason":"merchant_route_http_404","attemptsUsed":null}
+# {"event":"controlled_recovery","call":1,"startedAt":"2026-12-16T22:14:17.334Z","completedAt":"2026-12-16T22:14:17.334Z","status":"resume_required","stage":null,"exitCode":1,"reason":"final_checkout_facts_incomplete:total","attemptsUsed":null}
+# {"event":"controlled_recovery","call":1,"startedAt":"2026-12-16T22:14:17.335Z","completedAt":"2026-12-16T22:14:17.335Z","status":"resume_required","stage":null,"exitCode":1,"reason":"personal_payment_form_not_blank","attemptsUsed":null}
+# {"event":"controlled_recovery","call":1,"startedAt":"2026-12-16T22:14:17.336Z","completedAt":"2026-12-16T22:14:17.336Z","status":"resume_required","stage":null,"exitCode":1,"reason":"durable_handoff_integrity_failed","attemptsUsed":null}
+# {"event":"controlled_recovery","call":1,"startedAt":"2026-12-16T22:14:17.337Z","completedAt":"2026-12-16T22:14:17.337Z","status":"resume_required","stage":null,"exitCode":1,"reason":"Cannot find package playwright","attemptsUsed":null}
+# {"event":"controlled_recovery","call":1,"startedAt":"2026-12-16T22:14:17.339Z","completedAt":"2026-12-16T22:14:17.340Z","status":"resume_required","stage":null,"exitCode":1,"reason":"navigation timeout","attemptsUsed":null}
+# {"event":"controlled_recovery","call":2,"startedAt":"2026-12-16T22:14:17.340Z","completedAt":"2026-12-16T22:14:17.340Z","status":"resume_required","stage":null,"exitCode":1,"reason":"navigation timeout","attemptsUsed":null}
+# {"event":"controlled_recovery","call":3,"startedAt":"2026-12-16T22:14:17.340Z","completedAt":"2026-12-16T22:14:17.341Z","status":"resume_required","stage":null,"exitCode":1,"reason":"navigation timeout","attemptsUsed":null}
+# {"event":"controlled_recovery","call":4,"startedAt":"2026-12-16T22:14:17.341Z","completedAt":"2026-12-16T22:14:17.341Z","status":"resume_required","stage":null,"exitCode":1,"reason":"navigation timeout","attemptsUsed":null}
+# {"event":"controlled_recovery","call":5,"startedAt":"2026-12-16T22:14:17.341Z","completedAt":"2026-12-16T22:14:17.341Z","status":"resume_required","stage":null,"exitCode":1,"reason":"navigation timeout","attemptsUsed":null}
+# {"event":"controlled_recovery","call":6,"startedAt":"2026-12-16T22:14:17.342Z","completedAt":"2026-12-16T22:14:17.342Z","status":"resume_required","stage":null,"exitCode":1,"reason":"navigation timeout","attemptsUsed":null}
+# Subtest: retry resumes exact environment and retains original failure before successful handoff
+ok 26 - retry resumes exact environment and retains original failure before successful handoff
+  ---
+  duration_ms: 7.04482
+  type: 'test'
+  ...
+# Subtest: nonretryable stop: merchant_security_or_access_challenge
+ok 27 - nonretryable stop: merchant_security_or_access_challenge
+  ---
+  duration_ms: 1.594533
+  type: 'test'
+  ...
+# Subtest: nonretryable stop: merchant_route_http_403
+ok 28 - nonretryable stop: merchant_route_http_403
+  ---
+  duration_ms: 1.016042
+  type: 'test'
+  ...
+# Subtest: nonretryable stop: merchant_route_http_404
+ok 29 - nonretryable stop: merchant_route_http_404
+  ---
+  duration_ms: 0.876537
+  type: 'test'
+  ...
+# Subtest: nonretryable stop: final_checkout_facts_incomplete:total
+ok 30 - nonretryable stop: final_checkout_facts_incomplete:total
+  ---
+  duration_ms: 0.980595
+  type: 'test'
+  ...
+# Subtest: nonretryable stop: personal_payment_form_not_blank
+ok 31 - nonretryable stop: personal_payment_form_not_blank
+  ---
+  duration_ms: 1.106364
+  type: 'test'
+  ...
+# Subtest: nonretryable stop: durable_handoff_integrity_failed
+ok 32 - nonretryable stop: durable_handoff_integrity_failed
+  ---
+  duration_ms: 1.011447
+  type: 'test'
+  ...
+# Subtest: nonretryable stop: Cannot find package playwright
+ok 33 - nonretryable stop: Cannot find package playwright
+  ---
+  duration_ms: 1.683239
+  type: 'test'
+  ...
+# Subtest: retry limit persists six receipts without unlimited continuation
+ok 34 - retry limit persists six receipts without unlimited continuation
+  ---
+  duration_ms: 4.013106
+  type: 'test'
+  ...
+# {"at":"2026-12-16T22:14:18.103Z","profile":"vip10","dateKey":"2026-12-16","event":"browser_opened","resumed":false,"browserVersion":"141.0.7390.37","platform":"linux","nodeVersion":"v22.23.4","githubActions":false}
+# {"at":"2026-12-16T22:14:18.878Z","profile":"vip10","dateKey":"2026-12-16","event":"product_selected","productUrl":"http://127.0.0.1:46595/shop/alternative/","rotationExceptions":[],"eligibleCandidateLimit":2}
+# {"at":"2026-12-16T22:14:18.885Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"product_selected"}
+# {"at":"2026-12-16T22:14:18.902Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"add_in_progress"}
+# {"at":"2026-12-16T22:14:19.658Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_ready"}
+# {"at":"2026-12-16T22:14:20.073Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_coupon_applied"}
+# {"at":"2026-12-16T22:14:20.096Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"unknown_or_checkout_action_blocked","method":"POST","pathname":"/"}
+# {"at":"2026-12-16T22:14:20.099Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"order_payment_endpoint_blocked","method":"POST","pathname":"/payment"}
+# {"at":"2026-12-16T22:14:20.427Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_ready"}
+# {"at":"2026-12-16T22:14:20.858Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_coupon_applied"}
+# {"at":"2026-12-16T22:14:21.200Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"capture_in_progress"}
+# {"at":"2026-12-16T22:14:21.432Z","profile":"vip10","dateKey":"2026-12-16","event":"evidence_capture_succeeded","attempt":1,"sha256":"18a7d3e99ec32a2d5a26963aec1dc4f394b822e7a0e4086db120ed70b95a4410","imageInspection":{"decoded":true,"width":1280,"height":720,"colorType":2,"contrast":254.99999999999997,"differentPixelFraction":0.03425238715277778,"blank":false}}
+# {"at":"2026-12-16T22:14:21.483Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"handoff_ready"}
+# {"at":"2026-12-16T22:14:21.483Z","profile":"vip10","dateKey":"2026-12-16","event":"evidence_retained_publication_handoff","checkoutVerified":true,"packageSha256":"151cfc57f7c314c3b27702966b3fd59e342c2d66ba73580bff911f4c8e555d02","screenshotSha256":"18a7d3e99ec32a2d5a26963aec1dc4f394b822e7a0e4086db120ed70b95a4410"}
+# {"at":"2026-12-16T22:14:21.520Z","profile":"vip10","dateKey":"2026-12-16","event":"durable_handoff_resumed_without_browser"}
+# Subtest: controlled localhost checkout captures original, rotates previous, reapplies coupon and blocks actual order/payment requests
+ok 35 - controlled localhost checkout captures original, rotates previous, reapplies coupon and blocks actual order/payment requests
+  ---
+  duration_ms: 4151.951279
+  type: 'test'
+  ...
+# {"at":"2026-12-16T22:14:21.663Z","profile":"growth10","dateKey":"2026-12-16","event":"browser_opened","resumed":false,"browserVersion":"141.0.7390.37","platform":"linux","nodeVersion":"v22.23.4","githubActions":false}
+# {"at":"2026-12-16T22:14:22.387Z","profile":"growth10","dateKey":"2026-12-16","event":"product_selected","productUrl":"http://127.0.0.1:34667/shop/alternative/","rotationExceptions":[],"eligibleCandidateLimit":2}
+# {"at":"2026-12-16T22:14:22.393Z","profile":"growth10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"product_selected"}
+# {"at":"2026-12-16T22:14:22.409Z","profile":"growth10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"add_in_progress"}
+# {"at":"2026-12-16T22:14:23.144Z","profile":"growth10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_ready"}
+# {"at":"2026-12-16T22:14:23.542Z","profile":"growth10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_coupon_applied"}
+# {"at":"2026-12-16T22:14:23.557Z","profile":"growth10","dateKey":"2026-12-16","event":"request_blocked","reason":"unknown_or_checkout_action_blocked","method":"POST","pathname":"/"}
+# {"at":"2026-12-16T22:14:23.558Z","profile":"growth10","dateKey":"2026-12-16","event":"request_blocked","reason":"order_payment_endpoint_blocked","method":"POST","pathname":"/payment"}
+# {"at":"2026-12-16T22:14:23.886Z","profile":"growth10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_ready"}
+# {"at":"2026-12-16T22:14:24.303Z","profile":"growth10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_coupon_applied"}
+# {"at":"2026-12-16T22:14:24.634Z","profile":"growth10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"capture_in_progress"}
+# {"at":"2026-12-16T22:14:24.829Z","profile":"growth10","dateKey":"2026-12-16","event":"evidence_capture_succeeded","attempt":1,"sha256":"bff05fc04e6546cc66f2599e81ed24530e8b1ef2f2b025278087310b5cf78cf1","imageInspection":{"decoded":true,"width":1280,"height":720,"colorType":2,"contrast":254.99999999999997,"differentPixelFraction":0.03492404513888889,"blank":false}}
+# {"at":"2026-12-16T22:14:24.872Z","profile":"growth10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"handoff_ready"}
+# {"at":"2026-12-16T22:14:24.872Z","profile":"growth10","dateKey":"2026-12-16","event":"evidence_retained_publication_handoff","checkoutVerified":true,"packageSha256":"420ebd5ffb3afaf49504ee0668fe409ab66fa00a89ed6c3f0a75a91abfb7ef6e","screenshotSha256":"bff05fc04e6546cc66f2599e81ed24530e8b1ef2f2b025278087310b5cf78cf1"}
+# Subtest: GROWTH10 fixture is independent and never applies VIP10
+ok 36 - GROWTH10 fixture is independent and never applies VIP10
+  ---
+  duration_ms: 3365.780119
+  type: 'test'
+  ...
+# {"at":"2026-12-16T22:14:25.008Z","profile":"vip10","dateKey":"2026-12-16","event":"browser_opened","resumed":false,"browserVersion":"141.0.7390.37","platform":"linux","nodeVersion":"v22.23.4","githubActions":false}
+# {"at":"2026-12-16T22:14:25.726Z","profile":"vip10","dateKey":"2026-12-16","event":"product_selected","productUrl":"http://127.0.0.1:42137/shop/alternative/","rotationExceptions":[],"eligibleCandidateLimit":2}
+# {"at":"2026-12-16T22:14:25.730Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"product_selected"}
+# {"at":"2026-12-16T22:14:25.742Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"add_in_progress"}
+# {"at":"2026-12-16T22:14:26.467Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_ready"}
+# {"at":"2026-12-16T22:14:26.870Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_coupon_applied"}
+# {"at":"2026-12-16T22:14:26.885Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"unknown_or_checkout_action_blocked","method":"POST","pathname":"/"}
+# {"at":"2026-12-16T22:14:26.886Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"order_payment_endpoint_blocked","method":"POST","pathname":"/payment"}
+# {"at":"2026-12-16T22:14:27.214Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_ready"}
+# {"at":"2026-12-16T22:14:27.624Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_coupon_applied"}
+# {"at":"2026-12-16T22:14:27.659Z","profile":"vip10","dateKey":"2026-12-16","event":"run_failed","stage":"checkout_coupon_applied","failureStage":"checkout_code_application","error":"final_checkout_facts_incomplete:total,explicit_merchant_amounts","retryable":null}
+# Subtest: missing final merchant total cannot create eligible handoff even with valid coupon
+ok 37 - missing final merchant total cannot create eligible handoff even with valid coupon
+  ---
+  duration_ms: 2787.82839
+  type: 'test'
+  ...
+# {"at":"2026-12-16T22:14:27.840Z","profile":"vip10","dateKey":"2026-12-16","event":"browser_opened","resumed":false,"browserVersion":"141.0.7390.37","platform":"linux","nodeVersion":"v22.23.4","githubActions":false}
+# {"at":"2026-12-16T22:14:28.243Z","profile":"vip10","dateKey":"2026-12-16","event":"run_failed","stage":"attempt_started","failureStage":"authorized_navigation","error":"merchant_security_or_access_challenge","retryable":null}
+# Subtest: merchant challenge is terminal with no coupon/order and no retry after state restore
+ok 38 - merchant challenge is terminal with no coupon/order and no retry after state restore
+  ---
+  duration_ms: 593.039519
+  type: 'test'
+  ...
+# {"at":"2026-12-16T22:14:28.391Z","profile":"vip10","dateKey":"2026-12-16","event":"browser_opened","resumed":false,"browserVersion":"141.0.7390.37","platform":"linux","nodeVersion":"v22.23.4","githubActions":false}
+# {"at":"2026-12-16T22:14:29.104Z","profile":"vip10","dateKey":"2026-12-16","event":"product_selected","productUrl":"http://127.0.0.1:43273/shop/alternative/","rotationExceptions":[],"eligibleCandidateLimit":2}
+# {"at":"2026-12-16T22:14:29.108Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"product_selected"}
+# {"at":"2026-12-16T22:14:29.121Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"add_in_progress"}
+# {"at":"2026-12-16T22:14:29.843Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_ready"}
+# {"at":"2026-12-16T22:14:30.245Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_coupon_applied"}
+# {"at":"2026-12-16T22:14:30.272Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"unknown_or_checkout_action_blocked","method":"POST","pathname":"/"}
+# {"at":"2026-12-16T22:14:30.273Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"order_payment_endpoint_blocked","method":"POST","pathname":"/payment"}
+# {"at":"2026-12-16T22:14:30.602Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_ready"}
+# {"at":"2026-12-16T22:14:31.005Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_coupon_applied"}
+# {"at":"2026-12-16T22:14:31.344Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"capture_in_progress"}
+# {"at":"2026-12-16T22:14:31.529Z","profile":"vip10","dateKey":"2026-12-16","event":"evidence_capture_succeeded","attempt":1,"sha256":"18a7d3e99ec32a2d5a26963aec1dc4f394b822e7a0e4086db120ed70b95a4410","imageInspection":{"decoded":true,"width":1280,"height":720,"colorType":2,"contrast":254.99999999999997,"differentPixelFraction":0.03425238715277778,"blank":false}}
+# {"at":"2026-12-16T22:14:31.570Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"handoff_ready"}
+# {"at":"2026-12-16T22:14:31.571Z","profile":"vip10","dateKey":"2026-12-16","event":"evidence_retained_publication_handoff","checkoutVerified":true,"packageSha256":"379022d293029df751485329de692b65bca05596a63a2e644c0e033dd1c4cd31","screenshotSha256":"18a7d3e99ec32a2d5a26963aec1dc4f394b822e7a0e4086db120ed70b95a4410"}
+# {"at":"2026-12-16T22:14:31.721Z","profile":"vip10","dateKey":"2026-12-16","event":"browser_opened","resumed":"http://127.0.0.1:43273/shop/alternative/","browserVersion":"141.0.7390.37","platform":"linux","nodeVersion":"v22.23.4","githubActions":false}
+# {"at":"2026-12-16T22:14:31.738Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"unknown_or_checkout_action_blocked","method":"POST","pathname":"/"}
+# {"at":"2026-12-16T22:14:31.740Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"order_payment_endpoint_blocked","method":"POST","pathname":"/payment"}
+# {"at":"2026-12-16T22:14:32.488Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_coupon_applied"}
+# {"at":"2026-12-16T22:14:32.502Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"unknown_or_checkout_action_blocked","method":"POST","pathname":"/"}
+# {"at":"2026-12-16T22:14:32.504Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"order_payment_endpoint_blocked","method":"POST","pathname":"/payment"}
+# {"at":"2026-12-16T22:14:33.542Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"capture_in_progress"}
+# {"at":"2026-12-16T22:14:33.543Z","profile":"vip10","dateKey":"2026-12-16","event":"run_failed","stage":"capture_in_progress","failureStage":"original_screenshot_capture","error":"original_screenshot_collision","retryable":null}
+# {"at":"2026-12-16T22:14:33.570Z","profile":"vip10","dateKey":"2026-12-16","event":"duplicate_prevented_accepted_record"}
+# {"at":"2026-12-16T22:14:33.574Z","profile":"vip10","dateKey":"2026-12-16","event":"run_failed","stage":"ready","failureStage":"initialization","error":"current_record_site_mismatch","retryable":null}
+# Subtest: checkout-ready durable checkpoint resumes guest cart without another add or site attempt
+not ok 39 - checkout-ready durable checkpoint resumes guest cart without another add or site attempt
+  ---
+  duration_ms: 5293.795399
+  type: 'test'
+  location: '/home/ubuntu/master-remediation-20261216/worktrees/core/systems/v3/test/checkout-runner-integration.test.mjs:62:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    {"exitCode":2,"schemaVersion":2,"profileId":"vip10","code":"VIP10","dateKey":"2026-12-16","status":"terminal_stop","stage":"terminal","ledgerPath":"/tmp/runner-integration-IfmUKJ/state/vip10/2026-12-16/attempt-ledger.json","stateDirectory":"/tmp/runner-integration-IfmUKJ/state/vip10/2026-12-16","attemptsUsed":1,"maxSiteAttempts":6,"publicationEligible":false,"accepted":false,"noOrderOrPayment":true,"reason":"original_screenshot_collision","failureStage":"original_screenshot_capture","handoffEligible":false}
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///home/ubuntu/master-remediation-20261216/worktrees/core/systems/v3/test/checkout-runner-integration.test.mjs:66:93)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: same-date accepted guard runs before browser import, attempts and merchant contact
+ok 40 - same-date accepted guard runs before browser import, attempts and merchant contact
+  ---
+  duration_ms: 3.336735
+  type: 'test'
+  ...
+# Subtest: wrong lane current record fails closed before attempts/browser
+ok 41 - wrong lane current record fails closed before attempts/browser
+  ---
+  duration_ms: 2.447217
+  type: 'test'
+  ...
+# Subtest: durable sixth attempt prevents a seventh despite a changed output directory
+ok 42 - durable sixth attempt prevents a seventh despite a changed output directory
+  ---
+  duration_ms: 2.901589
+  type: 'test'
+  ...
+# Subtest: stable state lock rejects overlapping same-lane/day but allows peer lane
+ok 43 - stable state lock rejects overlapping same-lane/day but allows peer lane
+  ---
+  duration_ms: 2.055255
+  type: 'test'
+  ...
+# Subtest: request guard permits guest coupon/cart/update Ajax and denies checkout, payment, private data and other coupon
+ok 44 - request guard permits guest coupon/cart/update Ajax and denies checkout, payment, private data and other coupon
+  ---
+  duration_ms: 1.569844
+  type: 'test'
+  ...
+# Subtest: rotation avoids previous product ahead of older/unseen candidate; amounts remain explicit
+ok 45 - rotation avoids previous product ahead of older/unseen candidate; amounts remain explicit
+  ---
+  duration_ms: 0.355449
+  type: 'test'
+  ...
+# Subtest: structured-only package and mismatched acceptance receipt cannot become accepted
+ok 46 - structured-only package and mismatched acceptance receipt cannot become accepted
+  ---
+  duration_ms: 0.261574
+  type: 'test'
+  ...
+# Subtest: Vancouver date crosses UTC midnight without allowing another same-day record
+ok 47 - Vancouver date crosses UTC midnight without allowing another same-day record
+  ---
+  duration_ms: 1.567554
+  type: 'test'
+  ...
+# Subtest: a coupon mention, zero reduction, wrong code, or rejection is not acceptance
+ok 48 - a coupon mention, zero reduction, wrong code, or rejection is not acceptance
+  ---
+  duration_ms: 1.042118
+  type: 'test'
+  ...
+# Subtest: merchant restrictions are terminal signals
+ok 49 - merchant restrictions are terminal signals
+  ---
+  duration_ms: 2.036678
+  type: 'test'
+  ...
+# Subtest: five screenshot failures do not create evidence or return a bogus path
+ok 50 - five screenshot failures do not create evidence or return a bogus path
+  ---
+  duration_ms: 3.380928
+  type: 'test'
+  ...
+# Subtest: same-page retry retains a valid original and hash plus unqualified failed originals
+ok 51 - same-page retry retains a valid original and hash plus unqualified failed originals
+  ---
+  duration_ms: 8.022436
+  type: 'test'
+  ...
+# Subtest: both real runner preflights exit successfully without any configured network
+ok 52 - both real runner preflights exit successfully without any configured network
+  ---
+  duration_ms: 165.785673
+  type: 'test'
+  ...
+# Subtest: visible checkout fields retain merchant text and leave missing amounts unknown
+ok 53 - visible checkout fields retain merchant text and leave missing amounts unknown
+  ---
+  duration_ms: 4.60621
+  type: 'test'
+  ...
+1..53
+# tests 53
+# suites 0
+# pass 52
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 16421.410049

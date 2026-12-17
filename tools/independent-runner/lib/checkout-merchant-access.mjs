@@ -32,20 +32,26 @@ export function merchantAccess(env, profileId, merchantOrigin, at = new Date()) 
     || Date.parse(approval.approvedAt) > time || Date.parse(approval.expiresAt) <= time
     || Date.parse(approval.approvedAt) >= Date.parse(approval.expiresAt)) return deny('merchant_approval_not_current');
   const recovery = approval.securityStopResolution;
-  if (recovery?.priorRunId !== RETAINED_MERCHANT_STOP.runId || recovery.change !== 'merchant_allowlisted_execution_host'
+  const hosted = approval.executionHost?.kind === 'github_hosted';
+  const resolutionChange = hosted ? 'merchant_authorized_github_hosted' : 'merchant_allowlisted_execution_host';
+  if (recovery?.priorRunId !== RETAINED_MERCHANT_STOP.runId || recovery.change !== resolutionChange
     || !identifier(recovery.merchantConfirmationReference) || !instant(recovery.confirmedAt)
     || Date.parse(recovery.confirmedAt) <= Date.parse(RETAINED_MERCHANT_STOP.detectedAt)
     || Date.parse(recovery.confirmedAt) > Date.parse(approval.approvedAt)) return deny('merchant_security_stop_not_resolved');
   const host = approval.executionHost;
   const repositories = ['harrysandhar01-web/growth-guys-supervisor', `harrysandhar01-web/growth-guys-${profileId}-static`];
-  if (env.GITHUB_ACTIONS !== 'true' || env.RUNNER_ENVIRONMENT !== 'self-hosted'
-    || host?.kind !== 'github_self_hosted' || !identifier(host.runnerName)
-    || host.runnerName !== env.RUNNER_NAME || !repositories.includes(host.repository)
+  const actualHostMatches = hosted
+    ? env.RUNNER_ENVIRONMENT === 'github-hosted' && env.RUNNER_OS === 'Linux' && env.RUNNER_ARCH === 'X64'
+      && host.runnerImage === 'ubuntu-24.04' && env.APPROVED_RUNNER_IMAGE === host.runnerImage
+      && typeof env.RUNNER_NAME === 'string' && env.RUNNER_NAME.length > 0
+    : env.RUNNER_ENVIRONMENT === 'self-hosted' && host?.kind === 'github_self_hosted'
+      && identifier(host.runnerName) && host.runnerName === env.RUNNER_NAME;
+  if (env.GITHUB_ACTIONS !== 'true' || !actualHostMatches || !repositories.includes(host.repository)
     || host.repository !== env.GITHUB_REPOSITORY || host.workflowRef !== env.GITHUB_WORKFLOW_REF
     || !String(host.workflowRef).startsWith(host.repository + '/.github/workflows/')
     || !String(host.workflowRef).endsWith('@refs/heads/main')) return deny('merchant_approved_execution_host_mismatch');
   return { authorized: true, merchantNetworkEnabled: true, transport: approval.transport,
     approvalSha256: crypto.createHash('sha256').update(bytes).digest('hex'),
-    approvalReference: approval.approvalReference, executionHost: { kind: host.kind, runnerName: host.runnerName },
+    approvalReference: approval.approvalReference, executionHost: { kind: host.kind, runnerName: env.RUNNER_NAME, ...(hosted ? { runnerImage: host.runnerImage } : {}) },
     retainedMerchantStop: RETAINED_MERCHANT_STOP };
 }

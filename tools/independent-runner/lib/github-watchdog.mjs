@@ -1,4 +1,9 @@
 import { createHash } from 'node:crypto';
+import { SEASONAL_CHECKPOINTS as CHECKPOINTS, vancouverLocalTime as localTime, validBusinessDate as validDateKey, seasonalCheckpointTiming as checkpointTiming, scheduledBusinessDateForRun as scheduledBusinessDate, vancouverScheduledAt } from './supervisor-window.mjs';
+
+// Central collection and site recovery share actual Vancouver timing.
+// The helper discloses the official B.C. rule when hosted ICU data is obsolete.
+export { CHECKPOINTS, localTime, validDateKey, checkpointTiming, scheduledBusinessDate };
 
 export const OWNER = 'harrysandhar01-web';
 export const SUPERVISOR = `${OWNER}/growth-guys-supervisor`;
@@ -7,30 +12,9 @@ export const SITES = Object.freeze({
   vip10: Object.freeze({ code: 'VIP10', repository: `${OWNER}/growth-guys-vip10-static`, origin: 'https://growthguysvip10.ca' }),
   growth10: Object.freeze({ code: 'GROWTH10', repository: `${OWNER}/growth-guys-growth10-static`, origin: 'https://growthguysgrowth10.ca' }),
 });
-export const CHECKPOINTS = Object.freeze({ '45 3 * * *': 'preflight', '55 3 * * *': 'readiness', '4 4 * * *': 'missed-start', '5 4 * * *': 'material-failure', '10 4 * * *': 'persistent-failure', '15 4 * * *': 'window-outcome', '25 4 * * *': 'continued-recovery' });
 export const PROTECTED_RECORDS = Object.freeze({ vip10: 'vip10-checkout-20261216052600-49727167244', growth10: 'growth10-checkout-20261216052300-49726806857' });
 export const MERCHANT_STOP = Object.freeze({ runId: '49898646532', detectedAt: '2026-12-16T20:36:17.147Z', reason: 'HTTP403_Just_a_moment', cleared: false });
 const iso = value => { const date = new Date(value); if (!Number.isFinite(date.getTime())) throw Error('invalid_timestamp'); return date.toISOString(); };
-export function localTime(value) {
-  const shifted = new Date(new Date(iso(value)).getTime() - 7 * 3600000);
-  return { dateKey: shifted.toISOString().slice(0, 10), local: `${shifted.toISOString().slice(0, 19)}-07:00`, timezone: 'America/Vancouver', offsetPolicy: 'owner_fixed_UTC_minus_07' };
-}
-export function validDateKey(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '') || iso(`${value}T12:00:00Z`).slice(0, 10) !== value) throw Error('invalid_business_date');
-  return value;
-}
-export function checkpointTiming({ schedule, runCreatedAt, executionAt }) {
-  if (!CHECKPOINTS[schedule]) throw Error('unsupported_checkpoint_cron');
-  const [minute, hour] = schedule.split(' ').map(Number);
-  const nominal = new Date(iso(runCreatedAt)); nominal.setUTCHours(hour, minute, 0, 0);
-  if (nominal > new Date(runCreatedAt)) nominal.setUTCDate(nominal.getUTCDate() - 1);
-  return { checkpoint: CHECKPOINTS[schedule], ...localTime(nominal), inferredNominalAt: nominal.toISOString(), nominalBasis: 'most_recent_tick_before_authenticated_run_created_at', runCreatedAt: iso(runCreatedAt), executionAt: iso(executionAt), delaySeconds: Math.max(0, (new Date(executionAt) - nominal) / 1000), precisionGuaranteed: false };
-}
-export function scheduledBusinessDate(run) {
-  const nominal = new Date(iso(run.created_at)); nominal.setUTCHours(4, 1, 0, 0);
-  if (nominal > new Date(run.created_at)) nominal.setUTCDate(nominal.getUTCDate() - 1);
-  return localTime(nominal).dateKey;
-}
 export function authenticateRun(profile, run, workflow, commit) {
   const site = SITES[profile];
   if (!site || run.repository?.full_name !== site.repository || run.head_repository?.full_name !== site.repository || run.repository?.owner?.login !== OWNER) throw Error('site_run_repository_mismatch');
@@ -60,7 +44,7 @@ export function classifySite({ profile, dateKey, checkpoint, run, jobs = [], job
   if (!workflowActive) return classified('schedule', 'disabled-workflow', 'site_workflow_not_active');
   if (['preflight', 'readiness'].includes(checkpoint) && preflight?.merchantConnectivity === 'BLOCKED_known_HTTP403_no_repeat') return classified('merchant-authorization', 'blocked', 'known_HTTP403_Just_a_moment_no_connectivity_repeat_authorized');
   if (['preflight', 'readiness'].includes(checkpoint) && !run) return classified('preflight', 'readiness-unconfirmed', 'no_due_checkout_expected_before_21_01', { material: false });
-  if (!run && new Date(now) < new Date(`${dateKey}T21:01:00-07:00`)) return classified('schedule', 'not-due', 'before_intended_business_date_21_01', { material: false });
+  if (!run && new Date(now) < new Date(vancouverScheduledAt(dateKey))) return classified('schedule', 'not-due', 'before_intended_business_date_21_01', { material: false });
   if (!run) return classified('schedule', 'missing', 'no_authenticated_due_scheduled_run');
   if (!run.sourceAuthenticated) return classified('authentication', 'untrusted-run', 'run_not_independently_authenticated');
   if (scheduledBusinessDate(run) !== dateKey) return classified('schedule', 'wrong-business-date', 'run_does_not_belong_to_intended_date');
@@ -123,7 +107,25 @@ export function retainRecoveryExecutions(state, executions = []) {
   }
   return next;
 }
-export function incidentTransition(state, { profile, dateKey, result, source, now, checkpoint }) {
+export function ownerAlertDecision({ result, profile, dateKey, source, recoveryOutcomes = [] }) {
+  const deny = reason => ({ eligible: false, reason });
+  if (result.healthy || result.material === false) return deny('healthy_or_nonmaterial_internal_only');
+  if (['in-progress', 'queued', 'stalled', 'partial-status', 'partial', 'status-unavailable', 'untrusted-run', 'wrong-business-date', 'not-due'].includes(result.condition) || ['authentication', 'authentication-or-storage'].includes(result.stage)) return deny('current_execution_or_status_unconfirmed_internal_only');
+  // Only independently authenticated, current same-source site decisions qualify.
+  // Attempts/POST acknowledgements alone cannot prove exhausted recovery.
+  const relevant = recoveryOutcomes.filter(item => item.outcomeAuthenticated === true && item.sourceAuthenticated === true && item.dateKey === dateKey && (source ? item.sourceRunId === source.runId && item.sourceSha === source.sourceSha : !item.sourceRunId && !item.sourceSha));
+  relevant.sort((a, b) => Number(b.artifactId) - Number(a.artifactId));
+  const latest = relevant[0];
+  const outcome = latest?.outcome;
+  if (!outcome || outcome.allAuthorizedMethodsExhausted !== true || outcome.recoveryVerified === true || outcome.status !== 'blocked_external_authorization_required') return deny('authorized_recovery_pending_or_internal_only');
+  const action = outcome.ownerAction;
+  if (action?.code !== 'merchant_authorization' || action.evidence !== 'retained_HTTP403_security_stop_no_retry' || typeof action.action !== 'string' || action.action.length < 20 || action.action.length > 600) return deny('specific_external_owner_action_required');
+  // One consolidated authorization request across dates, sources, stages and
+  // checkpoints for the same site/retained external blocker. Internal recurrence
+  // and recovery are still retained but do not reopen issues.
+  return { eligible: true, profile, action, fingerprint: createHash('sha256').update(JSON.stringify(['owner-action-v2', profile, action.code, action.evidence])).digest('hex') };
+}
+export function incidentTransition(state, { profile, dateKey, result, source, now, checkpoint, recoveryOutcomes = [] }) {
   validDateKey(dateKey); iso(now);
   if (state && (state.schemaVersion !== 1 || state.profile !== profile || !state.incidents || !Array.isArray(state.notifications))) throw Error('durable_state_identity_invalid');
   const next = structuredClone(state || { schemaVersion: 1, profile, incidents: {}, notifications: [], recurringFailures: {} });
@@ -146,10 +148,18 @@ export function incidentTransition(state, { profile, dateKey, result, source, no
     }
     incident.lastSeenAt = iso(now); incident.condition = result.condition; incident.reason = result.reason;
   }
+  for (const item of Object.values(next.incidents)) {
+    if (result.healthy && item.dateKey === dateKey && item.resolvedAt && item.resolvedBySourceRunId === source?.runId && !item.sourceRunId && item.stage === 'schedule') item.recoveryConfirmation = { status: 'independent_source_deployment_readback_verified', verifiedAt: iso(now), sourceRunId: source.runId, sourceSha: source.sourceSha, recordReference: result.recordReference, executionConfirmed: true, recoveryVerified: true };
+    if (item.dateKey !== dateKey || item.sourceRunId !== (source?.runId || null) || item.sourceSha !== (source?.sourceSha || null)) continue;
+    item.recoveryOutcomes ||= [];
+    for (const outcome of recoveryOutcomes.filter(value => value.outcomeAuthenticated === true && value.dateKey === item.dateKey && value.sourceRunId === item.sourceRunId && value.sourceSha === item.sourceSha)) if (!item.recoveryOutcomes.some(value => value.artifactId === outcome.artifactId && value.checkpointRunId === outcome.checkpointRunId)) item.recoveryOutcomes.push(structuredClone(outcome));
+    if (result.healthy && item.resolvedAt) item.recoveryConfirmation = { status: 'independent_source_deployment_readback_verified', verifiedAt: iso(now), sourceRunId: source.runId, sourceSha: source.sourceSha, recordReference: result.recordReference, executionConfirmed: true, recoveryVerified: true };
+  }
   next.updatedAt = iso(now);
-  const fingerprint = createHash('sha256').update(JSON.stringify([profile, dateKey, source?.runId, result.healthy ? resolved.sort() : incident?.id || null, result.stage, result.condition, incident?.recovery?.status || null, !result.healthy && ['persistent-failure', 'window-outcome'].includes(checkpoint) ? checkpoint : null])).digest('hex');
-  const notify = result.material !== false && (!result.healthy || resolved.length > 0) && notificationDue(next.notifications.find(item => item.fingerprint === fingerprint), now);
-  return { state: next, incident, key, fingerprint, notify, resolvedIncidentIds: resolved };
+  const ownerAlert = ownerAlertDecision({ result, profile, dateKey, source, recoveryOutcomes });
+  const fingerprint = ownerAlert.fingerprint || createHash('sha256').update(JSON.stringify(['internal-only', profile, dateKey, source?.runId, incident?.id, result.stage, result.condition])).digest('hex');
+  const notify = ownerAlert.eligible && notificationDue(next.notifications.find(item => item.fingerprint === fingerprint), now);
+  return { state: next, incident, key, fingerprint, notify, ownerAlert, resolvedIncidentIds: resolved };
 }
 export function reserveRecovery(state, key, plan, now, requestingRunId) {
   if (!plan.allowed || !state.incidents[key] || state.incidents[key].recovery?.dispatchCount >= 1) throw Error('unsafe_or_duplicate_recovery');
@@ -158,7 +168,8 @@ export function reserveRecovery(state, key, plan, now, requestingRunId) {
   next.incidents[key].recovery = { dispatchCount: 1, status: 'reserved', reservedAt: iso(now), requestingRunId: String(requestingRunId), sourceRunId: plan.sourceRunId, sourceSha: plan.sourceSha, action: plan.action, result: null };
   return next;
 }
-export function notificationBody({ profile, dateKey, result, incident, checkpoint, now, diagnosticUrl }) {
+export function notificationBody({ profile, dateKey, result, incident, checkpoint, now, diagnosticUrl, ownerAction }) {
   if (!/^https:\/\/github\.com\/harrysandhar01-web\/growth-guys-supervisor\/actions\/runs\/\d+$/.test(diagnosticUrl || '')) throw Error('private_diagnostic_link_required');
-  return `@${OWNER}\n\n${SITES[profile].code} • ${dateKey} • ${checkpoint}\n\nDetected: ${iso(now)} (${localTime(now).local}, America/Vancouver fixed UTC−07).\nStage: ${result.stage}. Condition: ${result.condition}. Reason: ${result.reason}.\nIncident: ${incident?.id || 'none'}. Original source run: ${incident?.sourceRunId || 'not available'}.\nRecovery: ${incident?.recovery?.status || 'not dispatched; no merchant recapture'}. Manual intervention: ${result.healthy ? 'not required for this verified source' : 'required if the retained-stage adapter or authorization is unavailable'}.\n\nPrivate diagnostics: ${diagnosticUrl}\n\nExecution success ≠ checkout acceptance ≠ publication ≠ public readback. GitHub issue API acceptance is not proof of owner receipt. No email delivery is claimed.`;
+  const detected = localTime(now);
+  return `@${OWNER}\n\n${SITES[profile].code} • external authorization required\n\nDetected: ${iso(now)} (${detected.local}). Business date: ${dateKey}; checkpoint: ${checkpoint}.\nTiming: ${detected.timezone}; actual Vancouver policy ${detected.offsetPolicy}; rule source ${detected.timezoneRuleSource}. Official B.C. source: ${detected.officialTimeSource}.\nStage: ${result.stage}. Condition: ${result.condition}. Reason: ${result.reason}.\nIncident: ${incident?.id || 'none'}. Original source run: ${incident?.sourceRunId || 'not available'}.\nAll authorized safe recovery methods for this external blocker are exhausted; no security bypass or recapture is authorized.\nRequired owner action: ${ownerAction?.action || 'Specific external action must be confirmed before sending.'}\nRoutine failures, duplicate checkpoints and recovered incidents remain internal.\n\nPrivate diagnostics: ${diagnosticUrl}\n\nExecution success ≠ checkout acceptance ≠ publication ≠ public readback. GitHub issue API acceptance is not proof of owner receipt. No email delivery is claimed.`;
 }

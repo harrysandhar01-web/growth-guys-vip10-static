@@ -1,16 +1,25 @@
 name: Automated checkout acceptance (nonpublishing)
 on:
   schedule:
-    # Existing engine, not a second merchant scheduler; UTC−07 permanent Vancouver.
+    # Existing engine: owner-required 21:01 Vancouver seasonal UTC−08/UTC−07 policy.
+    # Both UTC candidates are registered; the helper rejects the inactive seasonal tick.
     # All GitHub ticks are best effort; nominal time does not imply wall-clock execution.
     - cron: '1 4 * * *'
+    - cron: '1 5 * * *'
     - cron: '45 3 * * *'
+    - cron: '45 4 * * *'
     - cron: '55 3 * * *'
+    - cron: '55 4 * * *'
     - cron: '4 4 * * *'
+    - cron: '4 5 * * *'
     - cron: '5 4 * * *'
+    - cron: '5 5 * * *'
     - cron: '10 4 * * *'
+    - cron: '10 5 * * *'
     - cron: '15 4 * * *'
+    - cron: '15 5 * * *'
     - cron: '25 4 * * *'
+    - cron: '25 5 * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -22,9 +31,7 @@ on:
 permissions:
   contents: read
   actions: write
-concurrency:
-  group: automated-checkout-vip10
-  cancel-in-progress: false
+# Timing checkpoints must not queue behind a stalled capture.
 jobs:
   timing:
     runs-on: ubuntu-24.04
@@ -38,6 +45,7 @@ jobs:
       should_run: ${{ steps.timing.outputs.should_run }}
       date_key: ${{ steps.timing.outputs.date_key }}
       scheduled_at: ${{ steps.timing.outputs.scheduled_at }}
+      recovery_ref: ${{ steps.timing.outputs.recovery_ref }}
       runs_on: ${{ steps.execution.outputs.runs_on }}
       approval_path: ${{ steps.execution.outputs.approval_path }}
       access_ready: ${{ steps.execution.outputs.access_ready }}
@@ -56,6 +64,12 @@ jobs:
           DIAGNOSTIC_MODE: ${{ inputs.mode }}
         run: |
           if test "$GITHUB_EVENT_NAME" = schedule; then
+            # Failed-job retries reuse successful attempt-1 timing; a full rerun
+            # must not reclassify its source or replace the bound timing receipt.
+            if test "$GITHUB_RUN_ATTEMPT" != 1; then
+              echo '::error::Full scheduled rerun cannot reset original timing; resume only failed jobs of the exact source.'
+              exit 2
+            fi
             node tools/independent-runner/scripts/github-site-recovery.mjs
           elif test "$DIAGNOSTIC_MODE" = recovery-diagnostic; then
             node tools/independent-runner/scripts/diagnose-site-recovery.mjs
@@ -77,6 +91,9 @@ jobs:
     if: needs.timing.outputs.should_run == 'true' && github.actor == 'harrysandhar01-web' && github.ref == 'refs/heads/main'
     runs-on: ${{ fromJSON(needs.timing.outputs.runs_on) }}
     timeout-minutes: 25
+    concurrency:
+      group: automated-checkout-vip10-${{ needs.timing.outputs.date_key }}
+      cancel-in-progress: false
     env:
       SITE_PROFILE: vip10
       RUNNER_PROFILE: vip10
@@ -84,6 +101,8 @@ jobs:
       RUNNER_STATE_DIR: private-state/vip10
       RUNNER_DATE: ${{ needs.timing.outputs.date_key }}
       SCHEDULED_AT: ${{ needs.timing.outputs.scheduled_at }}
+      RECOVERY_REF: ${{ needs.timing.outputs.recovery_ref }}
+      RECOVERY_RECEIPT: private-results/site-recovery.json
       SCREENSHOT_RETRIES: '5'
       SITE_ATTEMPT_LIMIT: '6'
       MERCHANT_APPROVAL_PATH: ${{ needs.timing.outputs.approval_path }}
@@ -113,49 +132,65 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'rehearsal'
         env:
           SITE_SOURCE_ROOT: .
+          REHEARSAL_OUTPUT: ${{ runner.temp }}/independent-pipeline-${{ env.RUNNER_PROFILE }}-${{ github.run_id }}-attempt-${{ github.run_attempt }}
         run: |
           node tools/independent-runner/scripts/controlled-pipeline-rehearsal.mjs
-      - name: Restore durable original state before any merchant observation
-        if: github.event_name == 'schedule' || inputs.mode == 'live'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node tools/independent-runner/scripts/restore-runner-state.mjs
-      - name: Recover an immutable older capture through its authenticated original source
-        id: recovery
-        if: github.event_name == 'schedule' || inputs.mode == 'live'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node tools/independent-runner/scripts/recover-original-capture-source.mjs
-      - name: Fail closed before network when merchant authorization is unprovisioned
-        if: (github.event_name == 'schedule' || inputs.mode == 'live') && steps.recovery.outputs.recovery_skip_capture != 'true' && needs.timing.outputs.access_ready != 'true'
+      - name: Fail closed before browser or merchant network when authorization is unprovisioned
+        if: ((github.event_name == 'schedule' && github.run_attempt == 1) || inputs.mode == 'live') && needs.timing.outputs.access_ready != 'true'
         run: |
           echo '::error::Merchant authorization and an existing independently hosted approved execution host are required. No merchant contacted; no checkout accepted or published.'
           exit 2
+      - name: Download exact initial scheduled timing reservation (same run and attempt)
+        if: github.event_name == 'schedule' && github.run_attempt == 1
+        uses: actions/download-artifact@v4
+        with:
+          name: automated-run-timing-${{ github.run_id }}${{ github.run_attempt > 1 && format('-attempt-{0}', github.run_attempt) || '' }}
+          path: private-results
+      - name: Verify original site date SHA and durable reservation before restore or capture
+        if: github.event_name == 'schedule' && github.run_attempt == 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/independent-runner/scripts/assert-site-recovery-guard.mjs
+      - name: Block unfinished manual-live exact reservation adapter before restore or capture
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'live'
+        run: |
+          echo '::error::Manual-live post-capture identity adapter is unfinished. No replacement scheduled identity, restore, merchant capture or acceptance is permitted.'
+          exit 2
+      - name: Restore only immediate previous attempt of this exact original source
+        id: exact_state
+        if: github.event_name == 'schedule' || inputs.mode == 'live'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/independent-runner/scripts/restore-exact-site-runner-state.mjs
+      - name: Fail closed on retries unless an exact retained handoff needs no merchant
+        if: (github.event_name == 'schedule' || inputs.mode == 'live') && needs.timing.outputs.access_ready != 'true' && steps.exact_state.outputs.handoff_only != 'true'
+        run: |
+          echo '::error::No current merchant permission. Only an authenticated exact original handoff may resume without a browser; no new merchant request is permitted.'
+          exit 2
       - name: Install independently hosted anonymous browser
-        if: (github.event_name == 'schedule' || inputs.mode == 'live') && steps.recovery.outputs.recovery_skip_capture != 'true'
+        if: (github.event_name == 'schedule' || inputs.mode == 'live') && steps.exact_state.outputs.handoff_only != 'true'
         run: |
           npm ci --ignore-scripts --no-audit --no-fund --prefix tools/independent-runner
           npm exec --prefix tools/independent-runner -- playwright install --with-deps chromium
       - name: Capture exact-code checkout safely with same-day guard
-        if: (github.event_name == 'schedule' || inputs.mode == 'live') && steps.recovery.outputs.recovery_skip_capture != 'true'
+        if: (github.event_name == 'schedule' || inputs.mode == 'live')
         env:
           RUNNER_LIVE: 'true'
         run: node tools/independent-runner/scripts/execute-checkout-with-recovery.mjs
+      # Exact durable post-capture stages only: validator infrastructure retries
+      # are bounded; acceptance executes once. Publisher remains independent.
       - name: Prepare exact site-specific private handoff
         id: handoff
-        if: (github.event_name == 'schedule' || inputs.mode == 'live') && steps.recovery.outputs.recovery_skip_capture != 'true'
+        if: (github.event_name == 'schedule' || inputs.mode == 'live')
         env:
           CAPTURE_PACKAGE: ${{ env.RUNNER_OUTPUT }}/checkout-package.json
           SITE_SOURCE_ROOT: .
           HANDOFF_OUTPUT: private-handoff
-        run: |
-          if test -s "$CAPTURE_PACKAGE"; then
-            node tools/independent-runner/scripts/prepare-checkout-handoff.mjs
-          fi
-          node tools/independent-runner/scripts/stage-automated-acceptance.mjs
+        run: node tools/independent-runner/scripts/execute-checkout-stage-with-recovery.mjs handoff
       - name: Accept validated package without publishing
         if: steps.handoff.outputs.candidate == 'true'
         env:
+          SITE_SOURCE_ROOT: .
           EVIDENCE_PACKAGE: ${{ steps.handoff.outputs.evidence_package }}
           VALIDATION_RECEIPT: ${{ steps.handoff.outputs.validation_receipt }}
           PRIVATE_CAPTURE_ROOT: ${{ steps.handoff.outputs.private_capture_root }}
@@ -166,7 +201,7 @@ jobs:
           ACCEPTANCE_WORKFLOW_NAME: Automated checkout acceptance (nonpublishing)
           ACCEPTANCE_ARTIFACT_NAME: automated-checkout-acceptance
           ACCEPTANCE_SOURCE_REVISION: ${{ github.sha }}
-        run: node scripts/accept-checkout-evidence.mjs
+        run: node tools/independent-runner/scripts/execute-checkout-stage-with-recovery.mjs acceptance
       - name: Retain the original accepted package and official receipt privately
         if: steps.handoff.outputs.candidate == 'true' && success()
         uses: actions/upload-artifact@v4
@@ -186,45 +221,10 @@ jobs:
           path: |
             private-results/
             private-handoff/
+            ${{ runner.temp }}/independent-pipeline-${{ env.RUNNER_PROFILE }}-${{ github.run_id }}-attempt-${{ github.run_attempt }}/
           retention-days: 30
           if-no-files-found: warn
       - name: Preserve same-lane state even on failure
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: checkout-state-vip10-${{ github.run_id }}${{ github.run_attempt > 1 && format('-attempt-{0}', github.run_attempt) || '' }}
-          path: private-state/vip10/
-          retention-days: 90
-          if-no-files-found: warn
-  recover-original-only:
-    needs: timing
-    if: github.event_name == 'schedule' && needs.timing.outputs.should_run != 'true' && github.actor == 'harrysandhar01-web' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    env:
-      SITE_PROFILE: vip10
-      RUNNER_PROFILE: vip10
-      RUNNER_DATE: ${{ needs.timing.outputs.date_key }}
-      RUNNER_STATE_DIR: private-state/vip10
-      RUNNER_OUTPUT: private-results/original-recovery/vip10/${{ github.run_id }}
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: {node-version: 22}
-      - name: Restore authenticated original same-lane state (no browser or merchant)
-        run: node tools/independent-runner/scripts/restore-runner-state.mjs
-      - name: Resume only valid immutable original source through its original workflow
-        run: node tools/independent-runner/scripts/recover-original-capture-source.mjs
-      - name: Retain original recovery receipt privately
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: original-capture-recovery-vip10-${{ github.run_id }}-attempt-${{ github.run_attempt }}
-          path: private-results/
-          retention-days: 30
-          if-no-files-found: warn
-      - name: Persist same-lane recovery reservation even on failure
         if: always()
         uses: actions/upload-artifact@v4
         with:

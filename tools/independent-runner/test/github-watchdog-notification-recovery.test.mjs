@@ -6,9 +6,12 @@ import path from 'node:path';
 import { notifyIssue, SafeApiError } from '../lib/github-watchdog-storage.mjs';
 import { OWNER, SUPERVISOR } from '../lib/github-watchdog.mjs';
 import { watchdogMain } from '../scripts/github-watchdog.mjs';
-const now = '2026-12-17T04:05:00Z';
+// UTC fixture timestamps are retained observations/queue times, not a winter UTC-08 policy.
+// Actual Vancouver is UTC-07 after March 8, 2026; see docs/vancouver-official-time-20261217.md.
+const now = '2026-12-17T05:05:00Z';
 const state = () => ({ schemaVersion: 1, profile: 'vip10', incidents: {}, recurringFailures: {}, notifications: [] });
 const options = () => ({ store: { write: async () => {} }, state: state(), fingerprint: 'isolated-test', body: 'safe private body', title: 'safe private title', now });
+const exhaustedOutcomes = async ({ dateKey }) => [{ dateKey, sourceRunId: null, sourceSha: null, checkpointRunId: '998', artifactId: 88, sourceAuthenticated: true, outcomeAuthenticated: true, outcome: { status: 'blocked_external_authorization_required', allAuthorizedMethodsExhausted: true, recoveryVerified: false, ownerAction: { code: 'merchant_authorization', evidence: 'retained_HTTP403_security_stop_no_retry', action: 'Obtain merchant confirmation resolving the retained security stop and provision current approved host access.' } } }];
 test('crash after committed issue POST reconciles exact marker without replaying POST', async () => {
   let durable, writes = 0, posts = 0, marker;
   const x = options();
@@ -29,20 +32,20 @@ test('explicit 429 refusal waits ten minutes and uses original retained payload 
   const x = options(), api = async (_e, opts) => { posts++; posted = opts.body; if (posts === 1) throw new SafeApiError(429, 'POST'); return { number: 1, html_url: `https://github.com/${SUPERVISOR}/issues/1` }; };
   const a = await notifyIssue({ ...x, api });
   assert.equal(a.status, 'temporary_refusal_not_delivered');
-  await notifyIssue({ ...x, state: a.state, api, now: '2026-12-17T04:14:00Z' }); assert.equal(posts, 1);
-  const b = await notifyIssue({ ...x, state: a.state, api, title: 'must not replace original', body: 'must not replace original', now: '2026-12-17T04:15:00Z' });
+  await notifyIssue({ ...x, state: a.state, api, now: '2026-12-17T05:14:00Z' }); assert.equal(posts, 1);
+  const b = await notifyIssue({ ...x, state: a.state, api, title: 'must not replace original', body: 'must not replace original', now: '2026-12-17T05:15:00Z' });
   assert.equal(posts, 2); assert.equal(posted.title, x.title); assert.match(posted.body, /safe private body/);
   assert.equal(b.state.notifications[0].attempts, 2);
 });
 test('explicit refusal cannot retry beyond three durably reserved attempts', async () => {
   let posts = 0, current = state(); const x = options(), api = async () => { posts++; throw new SafeApiError(429, 'POST'); };
-  for (const at of ['04:05', '04:15', '04:25', '04:35']) current = (await notifyIssue({ ...x, state: current, api, now: `2026-12-17T${at}:00Z` })).state;
+  for (const at of ['05:05', '05:15', '05:25', '05:35']) current = (await notifyIssue({ ...x, state: current, api, now: `2026-12-17T${at}:00Z` })).state;
   assert.equal(posts, 3); assert.equal(current.notifications[0].attempts, 3);
 });
 for (const status of [502, 503, 504, null]) test(`HTTP ${status} remains uncertain and cannot authorize a second create`, async () => {
   let posts = 0; const x = options(); const api = async (_e, opts) => { if (!opts) return []; posts++; throw new SafeApiError(status, 'POST'); };
   const a = await notifyIssue({ ...x, api }); assert.equal(a.status, 'failed_or_uncertain_no_duplicate');
-  await notifyIssue({ ...x, state: a.state, api, now: '2026-12-17T04:25:00Z' }); assert.equal(posts, 1);
+  await notifyIssue({ ...x, state: a.state, api, now: '2026-12-17T05:25:00Z' }); assert.equal(posts, 1);
 });
 test('notification reconciliation ignores pull requests and lookalike issue URLs', async () => {
   const x = options(); x.state.notifications.push({ fingerprint: x.fingerprint, status: 'reserved' });
@@ -60,6 +63,7 @@ test('notification persistence failure preserves original collection result, sen
   const result = await watchdogMain(env, {
     clock: () => now,
     collect: async ({ profile, dateKey, includeRecoveryExecutions }) => { assert.equal(includeRecoveryExecutions, true); return { profile, dateKey, workflowActive: true, run: null }; },
+    collectOutcomes: exhaustedOutcomes,
     apiOverride: async (e, opts) => { assert.equal(opts.method, 'POST'); assert.ok(e.endsWith('/issues')); posts.push(e); return { number: posts.length, html_url: `https://github.com/${SUPERVISOR}/issues/${posts.length}` }; },
     storeOverride: {
       read: async p => states.get(p) || null,
@@ -88,6 +92,7 @@ test('old ambiguous issue receipt read failure does not suppress a newly reserve
   const x = await watchdogMain(env, {
     clock: () => now,
     collect: async ({ profile, dateKey }) => ({ profile, dateKey, run: null }),
+    collectOutcomes: exhaustedOutcomes,
     storeOverride: { read: async p => structuredClone(states.get(p)), write: async (p, s) => { states.set(p, structuredClone(s)); return {}; } },
     apiOverride: async (_e, options) => { if (!options) throw new SafeApiError(403, 'GET'); posts++; return { number: posts, html_url: `https://github.com/${SUPERVISOR}/issues/${posts}` }; },
   });
@@ -96,7 +101,7 @@ test('old ambiguous issue receipt read failure does not suppress a newly reserve
   assert.equal(x.receipt.sites.vip10.notification.issueApiAccepted, true);
 }));
 test('scheduled monitor rejects a forged self-run identity before collecting or writing', async () => monitor(async env => {
-  const event = path.join(path.dirname(env.WATCHDOG_OUTPUT), 'event.json'); fs.writeFileSync(event, JSON.stringify({ schedule: '5 4 * * *' }));
+  const event = path.join(path.dirname(env.WATCHDOG_OUTPUT), 'event.json'); fs.writeFileSync(event, JSON.stringify({ schedule: '5 5 * * *' }));
   let collections = 0, writes = 0;
   await assert.rejects(watchdogMain({ ...env, GITHUB_EVENT_NAME: 'schedule', GITHUB_EVENT_PATH: event, GITHUB_SHA: 'a'.repeat(40) }, {
     clock: () => now,

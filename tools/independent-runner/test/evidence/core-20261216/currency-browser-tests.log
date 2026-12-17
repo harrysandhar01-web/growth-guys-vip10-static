@@ -1,0 +1,278 @@
+TAP version 13
+# {"at":"2026-12-16T22:21:26.870Z","profile":"vip10","dateKey":"2026-12-16","event":"browser_opened","resumed":false,"browserVersion":"141.0.7390.37","platform":"linux","nodeVersion":"v22.23.4","githubActions":false}
+# {"at":"2026-12-16T22:21:27.613Z","profile":"vip10","dateKey":"2026-12-16","event":"product_selected","productUrl":"http://127.0.0.1:33385/shop/alternative/","rotationExceptions":[],"eligibleCandidateLimit":2}
+# {"at":"2026-12-16T22:21:27.620Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"product_selected"}
+# {"at":"2026-12-16T22:21:27.636Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"add_in_progress"}
+# {"at":"2026-12-16T22:21:28.365Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_ready"}
+# {"at":"2026-12-16T22:21:28.785Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_coupon_applied"}
+# {"at":"2026-12-16T22:21:28.803Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"unknown_or_checkout_action_blocked","method":"POST","pathname":"/"}
+# {"at":"2026-12-16T22:21:28.805Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"order_payment_endpoint_blocked","method":"POST","pathname":"/payment"}
+# {"at":"2026-12-16T22:21:29.133Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_ready"}
+# {"at":"2026-12-16T22:21:29.543Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_coupon_applied"}
+# {"at":"2026-12-16T22:21:29.876Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"capture_in_progress"}
+# {"at":"2026-12-16T22:21:30.089Z","profile":"vip10","dateKey":"2026-12-16","event":"evidence_capture_succeeded","attempt":1,"sha256":"18a7d3e99ec32a2d5a26963aec1dc4f394b822e7a0e4086db120ed70b95a4410","imageInspection":{"decoded":true,"width":1280,"height":720,"colorType":2,"contrast":254.99999999999997,"differentPixelFraction":0.03425238715277778,"blank":false}}
+# {"at":"2026-12-16T22:21:30.133Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"handoff_ready"}
+# {"at":"2026-12-16T22:21:30.134Z","profile":"vip10","dateKey":"2026-12-16","event":"evidence_retained_publication_handoff","checkoutVerified":true,"packageSha256":"9d2945c3279afbaec1e0b27d9e6ac43c3f02eb316abf01df389b20d65a36cd1c","screenshotSha256":"18a7d3e99ec32a2d5a26963aec1dc4f394b822e7a0e4086db120ed70b95a4410"}
+# {"at":"2026-12-16T22:21:30.167Z","profile":"vip10","dateKey":"2026-12-16","event":"durable_handoff_resumed_without_browser"}
+# Subtest: controlled localhost checkout captures original, rotates previous, reapplies coupon and blocks actual order/payment requests
+ok 1 - controlled localhost checkout captures original, rotates previous, reapplies coupon and blocks actual order/payment requests
+  ---
+  duration_ms: 4001.83619
+  type: 'test'
+  ...
+# {"at":"2026-12-16T22:21:30.306Z","profile":"growth10","dateKey":"2026-12-16","event":"browser_opened","resumed":false,"browserVersion":"141.0.7390.37","platform":"linux","nodeVersion":"v22.23.4","githubActions":false}
+# {"at":"2026-12-16T22:21:31.017Z","profile":"growth10","dateKey":"2026-12-16","event":"product_selected","productUrl":"http://127.0.0.1:43743/shop/alternative/","rotationExceptions":[],"eligibleCandidateLimit":2}
+# {"at":"2026-12-16T22:21:31.022Z","profile":"growth10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"product_selected"}
+# {"at":"2026-12-16T22:21:31.038Z","profile":"growth10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"add_in_progress"}
+# {"at":"2026-12-16T22:21:31.751Z","profile":"growth10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_ready"}
+# {"at":"2026-12-16T22:21:32.161Z","profile":"growth10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_coupon_applied"}
+# {"at":"2026-12-16T22:21:32.177Z","profile":"growth10","dateKey":"2026-12-16","event":"request_blocked","reason":"unknown_or_checkout_action_blocked","method":"POST","pathname":"/"}
+# {"at":"2026-12-16T22:21:32.178Z","profile":"growth10","dateKey":"2026-12-16","event":"request_blocked","reason":"order_payment_endpoint_blocked","method":"POST","pathname":"/payment"}
+# {"at":"2026-12-16T22:21:32.504Z","profile":"growth10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_ready"}
+# {"at":"2026-12-16T22:21:32.926Z","profile":"growth10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_coupon_applied"}
+# {"at":"2026-12-16T22:21:33.257Z","profile":"growth10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"capture_in_progress"}
+# {"at":"2026-12-16T22:21:33.444Z","profile":"growth10","dateKey":"2026-12-16","event":"evidence_capture_succeeded","attempt":1,"sha256":"bff05fc04e6546cc66f2599e81ed24530e8b1ef2f2b025278087310b5cf78cf1","imageInspection":{"decoded":true,"width":1280,"height":720,"colorType":2,"contrast":254.99999999999997,"differentPixelFraction":0.03492404513888889,"blank":false}}
+# {"at":"2026-12-16T22:21:33.485Z","profile":"growth10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"handoff_ready"}
+# {"at":"2026-12-16T22:21:33.485Z","profile":"growth10","dateKey":"2026-12-16","event":"evidence_retained_publication_handoff","checkoutVerified":true,"packageSha256":"af018f75cc7b20b1e09dc00a0b0dd6e8cd332c3d7a971f27674fb3f08b8cd349","screenshotSha256":"bff05fc04e6546cc66f2599e81ed24530e8b1ef2f2b025278087310b5cf78cf1"}
+# Subtest: GROWTH10 fixture is independent and never applies VIP10
+ok 2 - GROWTH10 fixture is independent and never applies VIP10
+  ---
+  duration_ms: 3349.090184
+  type: 'test'
+  ...
+# {"at":"2026-12-16T22:21:33.643Z","profile":"vip10","dateKey":"2026-12-16","event":"browser_opened","resumed":false,"browserVersion":"141.0.7390.37","platform":"linux","nodeVersion":"v22.23.4","githubActions":false}
+# {"at":"2026-12-16T22:21:34.369Z","profile":"vip10","dateKey":"2026-12-16","event":"product_selected","productUrl":"http://127.0.0.1:35393/shop/alternative/","rotationExceptions":[],"eligibleCandidateLimit":2}
+# {"at":"2026-12-16T22:21:34.373Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"product_selected"}
+# {"at":"2026-12-16T22:21:34.389Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"add_in_progress"}
+# {"at":"2026-12-16T22:21:35.099Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_ready"}
+# {"at":"2026-12-16T22:21:35.495Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_coupon_applied"}
+# {"at":"2026-12-16T22:21:35.510Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"unknown_or_checkout_action_blocked","method":"POST","pathname":"/"}
+# {"at":"2026-12-16T22:21:35.511Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"order_payment_endpoint_blocked","method":"POST","pathname":"/payment"}
+# {"at":"2026-12-16T22:21:35.838Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_ready"}
+# {"at":"2026-12-16T22:21:36.241Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_coupon_applied"}
+# {"at":"2026-12-16T22:21:36.282Z","profile":"vip10","dateKey":"2026-12-16","event":"run_failed","stage":"checkout_coupon_applied","failureStage":"checkout_code_application","error":"final_checkout_facts_incomplete:total,explicit_merchant_amounts","retryable":null}
+# Subtest: missing final merchant total cannot create eligible handoff even with valid coupon
+ok 3 - missing final merchant total cannot create eligible handoff even with valid coupon
+  ---
+  duration_ms: 2790.114855
+  type: 'test'
+  ...
+# {"at":"2026-12-16T22:21:36.441Z","profile":"vip10","dateKey":"2026-12-16","event":"browser_opened","resumed":false,"browserVersion":"141.0.7390.37","platform":"linux","nodeVersion":"v22.23.4","githubActions":false}
+# {"at":"2026-12-16T22:21:36.838Z","profile":"vip10","dateKey":"2026-12-16","event":"run_failed","stage":"attempt_started","failureStage":"authorized_navigation","error":"merchant_security_or_access_challenge","retryable":null}
+# Subtest: merchant challenge is terminal with no coupon/order and no retry after state restore
+ok 4 - merchant challenge is terminal with no coupon/order and no retry after state restore
+  ---
+  duration_ms: 548.758919
+  type: 'test'
+  ...
+# {"at":"2026-12-16T22:21:36.981Z","profile":"vip10","dateKey":"2026-12-16","event":"browser_opened","resumed":false,"browserVersion":"141.0.7390.37","platform":"linux","nodeVersion":"v22.23.4","githubActions":false}
+# {"at":"2026-12-16T22:21:37.709Z","profile":"vip10","dateKey":"2026-12-16","event":"product_selected","productUrl":"http://127.0.0.1:33815/shop/alternative/","rotationExceptions":[],"eligibleCandidateLimit":2}
+# {"at":"2026-12-16T22:21:37.714Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"product_selected"}
+# {"at":"2026-12-16T22:21:37.736Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"add_in_progress"}
+# {"at":"2026-12-16T22:21:38.457Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_ready"}
+# {"at":"2026-12-16T22:21:38.855Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_coupon_applied"}
+# {"at":"2026-12-16T22:21:38.870Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"unknown_or_checkout_action_blocked","method":"POST","pathname":"/"}
+# {"at":"2026-12-16T22:21:38.871Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"order_payment_endpoint_blocked","method":"POST","pathname":"/payment"}
+# {"at":"2026-12-16T22:21:39.199Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_ready"}
+# {"at":"2026-12-16T22:21:39.609Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_coupon_applied"}
+# {"at":"2026-12-16T22:21:39.944Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"capture_in_progress"}
+# {"at":"2026-12-16T22:21:40.151Z","profile":"vip10","dateKey":"2026-12-16","event":"evidence_capture_succeeded","attempt":1,"sha256":"18a7d3e99ec32a2d5a26963aec1dc4f394b822e7a0e4086db120ed70b95a4410","imageInspection":{"decoded":true,"width":1280,"height":720,"colorType":2,"contrast":254.99999999999997,"differentPixelFraction":0.03425238715277778,"blank":false}}
+# {"at":"2026-12-16T22:21:40.200Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"handoff_ready"}
+# {"at":"2026-12-16T22:21:40.200Z","profile":"vip10","dateKey":"2026-12-16","event":"evidence_retained_publication_handoff","checkoutVerified":true,"packageSha256":"5cc22d3bca5f5ae5c0a4ace85aaf3917a8cbbed00fc28e0cc7b465b9ece03084","screenshotSha256":"18a7d3e99ec32a2d5a26963aec1dc4f394b822e7a0e4086db120ed70b95a4410"}
+# {"at":"2026-12-16T22:21:40.414Z","profile":"vip10","dateKey":"2026-12-16","event":"browser_opened","resumed":"http://127.0.0.1:33815/shop/alternative/","browserVersion":"141.0.7390.37","platform":"linux","nodeVersion":"v22.23.4","githubActions":false}
+# {"at":"2026-12-16T22:21:40.447Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"unknown_or_checkout_action_blocked","method":"POST","pathname":"/"}
+# {"at":"2026-12-16T22:21:40.448Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"order_payment_endpoint_blocked","method":"POST","pathname":"/payment"}
+# {"at":"2026-12-16T22:21:41.210Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_coupon_applied"}
+# {"at":"2026-12-16T22:21:41.224Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"unknown_or_checkout_action_blocked","method":"POST","pathname":"/"}
+# {"at":"2026-12-16T22:21:41.226Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"order_payment_endpoint_blocked","method":"POST","pathname":"/payment"}
+# {"at":"2026-12-16T22:21:42.267Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"capture_in_progress"}
+# {"at":"2026-12-16T22:21:42.443Z","profile":"vip10","dateKey":"2026-12-16","event":"evidence_capture_succeeded","attempt":2,"sha256":"18a7d3e99ec32a2d5a26963aec1dc4f394b822e7a0e4086db120ed70b95a4410","imageInspection":{"decoded":true,"width":1280,"height":720,"colorType":2,"contrast":254.99999999999997,"differentPixelFraction":0.03425238715277778,"blank":false}}
+# {"at":"2026-12-16T22:21:42.487Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"handoff_ready"}
+# {"at":"2026-12-16T22:21:42.487Z","profile":"vip10","dateKey":"2026-12-16","event":"evidence_retained_publication_handoff","checkoutVerified":true,"packageSha256":"cc6678c3c3143b1f181c258d7c6c16d139c383a3e442da03abfc718ee073ade1","screenshotSha256":"18a7d3e99ec32a2d5a26963aec1dc4f394b822e7a0e4086db120ed70b95a4410"}
+# {"at":"2026-12-16T22:21:42.523Z","profile":"vip10","dateKey":"2026-12-16","event":"duplicate_prevented_accepted_record"}
+# {"at":"2026-12-16T22:21:42.526Z","profile":"vip10","dateKey":"2026-12-16","event":"run_failed","stage":"ready","failureStage":"initialization","error":"current_record_site_mismatch","retryable":null}
+# Subtest: checkout-ready durable checkpoint resumes guest cart without another add or site attempt
+ok 5 - checkout-ready durable checkpoint resumes guest cart without another add or site attempt
+  ---
+  duration_ms: 5658.724975
+  type: 'test'
+  ...
+# Subtest: same-date accepted guard runs before browser import, attempts and merchant contact
+ok 6 - same-date accepted guard runs before browser import, attempts and merchant contact
+  ---
+  duration_ms: 2.542661
+  type: 'test'
+  ...
+# Subtest: wrong lane current record fails closed before attempts/browser
+ok 7 - wrong lane current record fails closed before attempts/browser
+  ---
+  duration_ms: 2.681582
+  type: 'test'
+  ...
+# Subtest: durable sixth attempt prevents a seventh despite a changed output directory
+ok 8 - durable sixth attempt prevents a seventh despite a changed output directory
+  ---
+  duration_ms: 3.333493
+  type: 'test'
+  ...
+# Subtest: stable state lock rejects overlapping same-lane/day but allows peer lane
+ok 9 - stable state lock rejects overlapping same-lane/day but allows peer lane
+  ---
+  duration_ms: 2.146645
+  type: 'test'
+  ...
+# Subtest: request guard permits guest coupon/cart/update Ajax and denies checkout, payment, private data and other coupon
+ok 10 - request guard permits guest coupon/cart/update Ajax and denies checkout, payment, private data and other coupon
+  ---
+  duration_ms: 1.732135
+  type: 'test'
+  ...
+# Subtest: rotation avoids previous product ahead of older/unseen candidate; amounts remain explicit
+ok 11 - rotation avoids previous product ahead of older/unseen candidate; amounts remain explicit
+  ---
+  duration_ms: 0.38347
+  type: 'test'
+  ...
+# Subtest: structured-only package and mismatched acceptance receipt cannot become accepted
+ok 12 - structured-only package and mismatched acceptance receipt cannot become accepted
+  ---
+  duration_ms: 0.287814
+  type: 'test'
+  ...
+# {"at":"2026-12-16T22:21:42.658Z","profile":"vip10","dateKey":"2026-12-16","event":"browser_opened","resumed":false,"browserVersion":"141.0.7390.37","platform":"linux","nodeVersion":"v22.23.4","githubActions":false}
+# {"at":"2026-12-16T22:21:42.661Z","profile":"vip10","dateKey":"2026-12-16","event":"browser_health_failure","code":"browser_page_closed"}
+# {"at":"2026-12-16T22:21:42.663Z","profile":"vip10","dateKey":"2026-12-16","event":"run_failed","stage":"attempt_started","failureStage":"authorized_navigation","error":"browser_page_closed","retryable":true}
+# {"event":"controlled_recovery","call":1,"startedAt":"2026-12-16T22:21:42.537Z","completedAt":"2026-12-16T22:21:42.676Z","status":"resume_required","stage":"retryable","exitCode":1,"reason":"browser_page_closed","attemptsUsed":1}
+# {"at":"2026-12-16T22:21:42.790Z","profile":"vip10","dateKey":"2026-12-16","event":"browser_opened","resumed":false,"browserVersion":"141.0.7390.37","platform":"linux","nodeVersion":"v22.23.4","githubActions":false}
+# {"at":"2026-12-16T22:21:43.497Z","profile":"vip10","dateKey":"2026-12-16","event":"product_selected","productUrl":"http://127.0.0.1:36131/shop/alternative/","rotationExceptions":[],"eligibleCandidateLimit":2}
+# {"at":"2026-12-16T22:21:43.502Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"product_selected"}
+# {"at":"2026-12-16T22:21:43.513Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"add_in_progress"}
+# {"at":"2026-12-16T22:21:44.230Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_ready"}
+# {"at":"2026-12-16T22:21:44.628Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_coupon_applied"}
+# {"at":"2026-12-16T22:21:44.644Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"unknown_or_checkout_action_blocked","method":"POST","pathname":"/"}
+# {"at":"2026-12-16T22:21:44.645Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"order_payment_endpoint_blocked","method":"POST","pathname":"/payment"}
+# {"at":"2026-12-16T22:21:44.972Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_ready"}
+# {"at":"2026-12-16T22:21:45.383Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_coupon_applied"}
+# {"at":"2026-12-16T22:21:45.715Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"capture_in_progress"}
+# {"at":"2026-12-16T22:21:45.917Z","profile":"vip10","dateKey":"2026-12-16","event":"evidence_capture_succeeded","attempt":1,"sha256":"18a7d3e99ec32a2d5a26963aec1dc4f394b822e7a0e4086db120ed70b95a4410","imageInspection":{"decoded":true,"width":1280,"height":720,"colorType":2,"contrast":254.99999999999997,"differentPixelFraction":0.03425238715277778,"blank":false}}
+# {"at":"2026-12-16T22:21:45.963Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"handoff_ready"}
+# {"at":"2026-12-16T22:21:45.963Z","profile":"vip10","dateKey":"2026-12-16","event":"evidence_retained_publication_handoff","checkoutVerified":true,"packageSha256":"73b08aafba62e2ab49c69475e8468c2aa657843382807573dda6b6a964467ddd","screenshotSha256":"18a7d3e99ec32a2d5a26963aec1dc4f394b822e7a0e4086db120ed70b95a4410"}
+# {"event":"controlled_recovery","call":2,"startedAt":"2026-12-16T22:21:42.677Z","completedAt":"2026-12-16T22:21:45.986Z","status":"handoff_ready","stage":"handoff_ready","exitCode":0,"reason":null,"attemptsUsed":2}
+# Subtest: IND-052/053 actual isolated browser recovers page-close without duplicate cart
+ok 13 - IND-052/053 actual isolated browser recovers page-close without duplicate cart
+  ---
+  duration_ms: 3451.702014
+  type: 'test'
+  ...
+# {"at":"2026-12-16T22:21:46.115Z","profile":"vip10","dateKey":"2026-12-16","event":"browser_opened","resumed":false,"browserVersion":"141.0.7390.37","platform":"linux","nodeVersion":"v22.23.4","githubActions":false}
+# {"at":"2026-12-16T22:21:46.839Z","profile":"vip10","dateKey":"2026-12-16","event":"product_selected","productUrl":"http://127.0.0.1:42473/shop/alternative/","rotationExceptions":[],"eligibleCandidateLimit":2}
+# {"at":"2026-12-16T22:21:46.843Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"product_selected"}
+# {"at":"2026-12-16T22:21:46.855Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"add_in_progress"}
+# {"at":"2026-12-16T22:21:47.569Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_ready"}
+# {"at":"2026-12-16T22:21:47.967Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_coupon_applied"}
+# {"at":"2026-12-16T22:21:47.982Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"unknown_or_checkout_action_blocked","method":"POST","pathname":"/"}
+# {"at":"2026-12-16T22:21:47.983Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"order_payment_endpoint_blocked","method":"POST","pathname":"/payment"}
+# {"at":"2026-12-16T22:21:48.312Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_ready"}
+# {"at":"2026-12-16T22:21:48.712Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_coupon_applied"}
+# {"at":"2026-12-16T22:21:49.035Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"capture_in_progress"}
+# {"at":"2026-12-16T22:21:49.071Z","profile":"vip10","dateKey":"2026-12-16","event":"evidence_capture_retry","attempt":1,"error":"transient screenshot timeout","originalPreserved":true}
+# {"at":"2026-12-16T22:21:49.563Z","profile":"vip10","dateKey":"2026-12-16","event":"evidence_capture_succeeded","attempt":2,"sha256":"18a7d3e99ec32a2d5a26963aec1dc4f394b822e7a0e4086db120ed70b95a4410","imageInspection":{"decoded":true,"width":1280,"height":720,"colorType":2,"contrast":254.99999999999997,"differentPixelFraction":0.03425238715277778,"blank":false}}
+# {"at":"2026-12-16T22:21:49.602Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"handoff_ready"}
+# {"at":"2026-12-16T22:21:49.602Z","profile":"vip10","dateKey":"2026-12-16","event":"evidence_retained_publication_handoff","checkoutVerified":true,"packageSha256":"94b3d2894a05e4ddffb8d560785a9565518fd8c0975490404590d7cd313ca09f","screenshotSha256":"18a7d3e99ec32a2d5a26963aec1dc4f394b822e7a0e4086db120ed70b95a4410"}
+# {"event":"controlled_recovery","call":1,"startedAt":"2026-12-16T22:21:45.988Z","completedAt":"2026-12-16T22:21:49.709Z","status":"handoff_ready","stage":"handoff_ready","exitCode":0,"reason":null,"attemptsUsed":1}
+# Subtest: IND-052/053 actual isolated browser recovers screenshot-failure without duplicate cart
+ok 14 - IND-052/053 actual isolated browser recovers screenshot-failure without duplicate cart
+  ---
+  duration_ms: 3723.348693
+  type: 'test'
+  ...
+# {"at":"2026-12-16T22:21:49.826Z","profile":"vip10","dateKey":"2026-12-16","event":"browser_opened","resumed":false,"browserVersion":"141.0.7390.37","platform":"linux","nodeVersion":"v22.23.4","githubActions":false}
+# {"at":"2026-12-16T22:21:50.529Z","profile":"vip10","dateKey":"2026-12-16","event":"inventory_skip","productUrl":"http://127.0.0.1:42615/shop/alternative/","reason":"out_of_stock"}
+# {"at":"2026-12-16T22:21:50.875Z","profile":"vip10","dateKey":"2026-12-16","event":"product_selected","productUrl":"http://127.0.0.1:42615/shop/previous/","rotationExceptions":["previous_product_reused_no_usable_alternative"],"eligibleCandidateLimit":2}
+# {"at":"2026-12-16T22:21:50.879Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"product_selected"}
+# {"at":"2026-12-16T22:21:50.889Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"add_in_progress"}
+# {"at":"2026-12-16T22:21:51.599Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_ready"}
+# {"at":"2026-12-16T22:21:52.001Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_coupon_applied"}
+# {"at":"2026-12-16T22:21:52.016Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"unknown_or_checkout_action_blocked","method":"POST","pathname":"/"}
+# {"at":"2026-12-16T22:21:52.017Z","profile":"vip10","dateKey":"2026-12-16","event":"request_blocked","reason":"order_payment_endpoint_blocked","method":"POST","pathname":"/payment"}
+# {"at":"2026-12-16T22:21:52.343Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_ready"}
+# {"at":"2026-12-16T22:21:52.750Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"checkout_coupon_applied"}
+# {"at":"2026-12-16T22:21:53.073Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"capture_in_progress"}
+# {"at":"2026-12-16T22:21:53.254Z","profile":"vip10","dateKey":"2026-12-16","event":"evidence_capture_succeeded","attempt":1,"sha256":"18a7d3e99ec32a2d5a26963aec1dc4f394b822e7a0e4086db120ed70b95a4410","imageInspection":{"decoded":true,"width":1280,"height":720,"colorType":2,"contrast":254.99999999999997,"differentPixelFraction":0.03425238715277778,"blank":false}}
+# {"at":"2026-12-16T22:21:53.293Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"handoff_ready"}
+# {"at":"2026-12-16T22:21:53.293Z","profile":"vip10","dateKey":"2026-12-16","event":"evidence_retained_publication_handoff","checkoutVerified":true,"packageSha256":"3adce7adf0af1562ec8f46b4821ae4d1ce32dd83140f41d8a74d3be120be2aaf","screenshotSha256":"18a7d3e99ec32a2d5a26963aec1dc4f394b822e7a0e4086db120ed70b95a4410"}
+# Subtest: PRD-024 unavailable alternative falls back once and records repetition exception
+ok 15 - PRD-024 unavailable alternative falls back once and records repetition exception
+  ---
+  duration_ms: 3603.989998
+  type: 'test'
+  ...
+# {"at":"2026-12-16T22:21:53.440Z","profile":"vip10","dateKey":"2026-12-16","event":"browser_opened","resumed":false,"browserVersion":"141.0.7390.37","platform":"linux","nodeVersion":"v22.23.4","githubActions":false}
+# {"at":"2026-12-16T22:21:54.142Z","profile":"vip10","dateKey":"2026-12-16","event":"product_selected","productUrl":"http://127.0.0.1:44401/shop/alternative/","rotationExceptions":[],"eligibleCandidateLimit":2}
+# {"at":"2026-12-16T22:21:54.147Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"product_selected"}
+# {"at":"2026-12-16T22:21:54.158Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"add_in_progress"}
+# {"at":"2026-12-16T22:21:54.893Z","profile":"vip10","dateKey":"2026-12-16","event":"stage_checkpoint","stage":"cart_ready"}
+# {"at":"2026-12-16T22:21:55.276Z","profile":"vip10","dateKey":"2026-12-16","event":"run_failed","stage":"cart_ready","failureStage":"cart_code_application","error":"cart_exact_coupon_discount_unconfirmed","retryable":null}
+# Subtest: CHK-031 rejected exact coupon stops without checkout or payment
+ok 16 - CHK-031 rejected exact coupon stops without checkout or payment
+  ---
+  duration_ms: 1983.006039
+  type: 'test'
+  ...
+# Subtest: Vancouver date crosses UTC midnight without allowing another same-day record
+ok 17 - Vancouver date crosses UTC midnight without allowing another same-day record
+  ---
+  duration_ms: 3.011997
+  type: 'test'
+  ...
+# Subtest: a coupon mention, zero reduction, wrong code, or rejection is not acceptance
+ok 18 - a coupon mention, zero reduction, wrong code, or rejection is not acceptance
+  ---
+  duration_ms: 1.083801
+  type: 'test'
+  ...
+# Subtest: merchant restrictions are terminal signals
+ok 19 - merchant restrictions are terminal signals
+  ---
+  duration_ms: 0.544382
+  type: 'test'
+  ...
+# Subtest: five screenshot failures do not create evidence or return a bogus path
+ok 20 - five screenshot failures do not create evidence or return a bogus path
+  ---
+  duration_ms: 3.418951
+  type: 'test'
+  ...
+# Subtest: same-page retry retains a valid original and hash plus unqualified failed originals
+ok 21 - same-page retry retains a valid original and hash plus unqualified failed originals
+  ---
+  duration_ms: 7.770333
+  type: 'test'
+  ...
+# Subtest: both real runner preflights exit successfully without any configured network
+ok 22 - both real runner preflights exit successfully without any configured network
+  ---
+  duration_ms: 159.482949
+  type: 'test'
+  ...
+# Subtest: visible checkout fields retain merchant text and leave missing amounts unknown
+ok 23 - visible checkout fields retain merchant text and leave missing amounts unknown
+  ---
+  duration_ms: 3.525143
+  type: 'test'
+  ...
+# Subtest: PRD-018 unknown or conflicting currency remains unknown instead of assumed CAD
+ok 24 - PRD-018 unknown or conflicting currency remains unknown instead of assumed CAD
+  ---
+  duration_ms: 2.103452
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 29325.363961

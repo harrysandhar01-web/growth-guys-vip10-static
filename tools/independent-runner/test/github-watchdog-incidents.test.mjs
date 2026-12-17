@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SITES, incidentTransition, reserveRecovery, retainRecoveryExecutions, recoveryPlan, notificationDue } from '../lib/github-watchdog.mjs';
-const sha = 'a'.repeat(40), dateKey = '2026-12-16', now = '2026-12-17T04:05:00Z';
+// UTC fixture timestamps are retained observations/queue times, not a winter UTC-08 policy.
+// Actual Vancouver is UTC-07 after March 8, 2026; see docs/vancouver-official-time-20261217.md.
+const sha = 'a'.repeat(40), dateKey = '2026-12-16', now = '2026-12-17T05:05:00Z';
 const source = { profile: 'vip10', repository: SITES.vip10.repository, runId: '123', sourceSha: sha, sourceAuthenticated: true };
 const failure = { profile: 'vip10', dateKey, source, now, checkpoint: 'material-failure', result: { stage: 'publication', condition: 'failed', healthy: false, reason: 'retained_original' } };
 const healthy = { ...failure, result: { stage: 'readback', condition: 'verified', healthy: true, recordReference: 'original-published' } };
@@ -10,16 +12,16 @@ test('first healthy observation does not open an issue', () => {
   const x = incidentTransition(null, healthy);
   assert.equal(x.notify, false); assert.deepEqual(x.state.incidents, {});
 });
-test('repeated healthy observation sends only the first actual incident resolution', () => {
+test('repeated healthy observation records resolution internally without notifying owner', () => {
   const x = incidentTransition(null, failure), y = incidentTransition(x.state, healthy);
-  assert.equal(y.notify, true); assert.deepEqual(y.resolvedIncidentIds, [x.incident.id]);
+  assert.equal(y.notify, false); assert.deepEqual(y.resolvedIncidentIds, [x.incident.id]);
   assert.equal(incidentTransition(y.state, healthy).notify, false);
 });
 test('recurrence archives old incident and cannot reset original one-shot reservation', () => {
   const x = incidentTransition(null, failure);
   const reserved = reserveRecovery(x.state, x.key, plan, now, '999');
   const resolved = incidentTransition(reserved, healthy);
-  const recurrent = incidentTransition(resolved.state, { ...failure, now: '2026-12-17T04:15:00Z' });
+  const recurrent = incidentTransition(resolved.state, { ...failure, now: '2026-12-17T05:15:00Z' });
   const archived = Object.values(recurrent.state.incidents).find(i => i.id === x.incident.id);
   assert.ok(archived.resolvedAt); assert.equal(archived.recovery.dispatchCount, 1);
   assert.equal(recurrent.incident.recurrence, 2);
@@ -53,15 +55,15 @@ test('only exact source/date acknowledgements attach; repeats deduplicate and do
   assert.equal(y.incidents[x.key].status, 'open');
   assert.equal(y.incidents[x.key].siteRecoveryExecutions[0].recoveryVerified, false);
 });
-const acceptedReceipt = { validated: true, profile: 'vip10', sourceRunId: '123', sourceSha: sha, recordReference: 'vip10-original', observedAt: '2026-12-17T04:03:00Z' };
+const acceptedReceipt = { validated: true, profile: 'vip10', sourceRunId: '123', sourceSha: sha, recordReference: 'vip10-original', observedAt: '2026-12-17T05:03:00Z' };
 const recovery = { profile: 'vip10', source, incident: { stage: 'readback', sourceRunId: '123', sourceSha: sha }, acceptedReceipt };
 test('healthy readback result never proposes publication recovery', () => assert.equal(recoveryPlan({ ...recovery, result: { healthy: true } }).reason, 'verified_readback_requires_no_recovery'));
 test('invalid existing observation time cannot be overwritten', () => assert.equal(recoveryPlan({ ...recovery, currentRecord: { record_reference: 'manual', observed_at: 'invalid' } }).allowed, false));
 test('invalid accepted observation time cannot authorize recovery', () => assert.equal(recoveryPlan({ ...recovery, acceptedReceipt: { ...acceptedReceipt, observedAt: 'invalid' } }).allowed, false));
 test('429 is retried only after delay and with bounded attempts, never gateway ambiguity', () => {
-  const entry = { status: 'temporary_refusal_not_delivered', error: 'github_API_429_POST', attempts: 1, nextAttemptAt: '2026-12-17T04:15:00Z', title: 'safe', body: 'safe' };
+  const entry = { status: 'temporary_refusal_not_delivered', error: 'github_API_429_POST', attempts: 1, nextAttemptAt: '2026-12-17T05:15:00Z', title: 'safe', body: 'safe' };
   assert.equal(notificationDue(entry, now), false);
-  assert.equal(notificationDue(entry, '2026-12-17T04:15:00Z'), true);
-  assert.equal(notificationDue({ ...entry, attempts: 3 }, '2026-12-17T04:15:00Z'), false);
-  assert.equal(notificationDue({ ...entry, error: 'github_API_503_POST' }, '2026-12-17T04:15:00Z'), false);
+  assert.equal(notificationDue(entry, '2026-12-17T05:15:00Z'), true);
+  assert.equal(notificationDue({ ...entry, attempts: 3 }, '2026-12-17T05:15:00Z'), false);
+  assert.equal(notificationDue({ ...entry, error: 'github_API_503_POST' }, '2026-12-17T05:15:00Z'), false);
 });

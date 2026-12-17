@@ -1,0 +1,163 @@
+TAP version 13
+# {"event":"controlled_recovery","call":1,"startedAt":"2026-12-16T22:19:17.265Z","completedAt":"2026-12-16T22:19:17.265Z","status":"resume_required","stage":null,"exitCode":1,"reason":"browser_process_crash","attemptsUsed":null}
+# {"event":"controlled_recovery","call":2,"startedAt":"2026-12-16T22:19:17.267Z","completedAt":"2026-12-16T22:19:17.267Z","status":"resume_required","stage":null,"exitCode":1,"reason":"browser_process_crash","attemptsUsed":null}
+# {"event":"controlled_recovery","call":3,"startedAt":"2026-12-16T22:19:17.267Z","completedAt":"2026-12-16T22:19:17.267Z","status":"handoff_ready","stage":null,"exitCode":0,"reason":null,"attemptsUsed":null}
+# Subtest: EVD-014/016 PNG decodes actual pixels with filter 0
+ok 1 - EVD-014/016 PNG decodes actual pixels with filter 0
+  ---
+  duration_ms: 6.906859
+  type: 'test'
+  ...
+# Subtest: EVD-014/016 PNG decodes actual pixels with filter 1
+ok 2 - EVD-014/016 PNG decodes actual pixels with filter 1
+  ---
+  duration_ms: 2.938824
+  type: 'test'
+  ...
+# Subtest: EVD-014/016 PNG decodes actual pixels with filter 2
+ok 3 - EVD-014/016 PNG decodes actual pixels with filter 2
+  ---
+  duration_ms: 3.200914
+  type: 'test'
+  ...
+# Subtest: EVD-014/016 PNG decodes actual pixels with filter 3
+ok 4 - EVD-014/016 PNG decodes actual pixels with filter 3
+  ---
+  duration_ms: 2.89651
+  type: 'test'
+  ...
+# Subtest: EVD-014/016 PNG decodes actual pixels with filter 4
+ok 5 - EVD-014/016 PNG decodes actual pixels with filter 4
+  ---
+  duration_ms: 5.256465
+  type: 'test'
+  ...
+# Subtest: EVD-015/016/017 zero, truncated, CRC-corrupt and blank images are rejected
+ok 6 - EVD-015/016/017 zero, truncated, CRC-corrupt and blank images are rejected
+  ---
+  duration_ms: 6.236412
+  type: 'test'
+  ...
+# Subtest: EVD-020/022/035 capture retries preserve failed originals and successful original unchanged
+ok 7 - EVD-020/022/035 capture retries preserve failed originals and successful original unchanged
+  ---
+  duration_ms: 8.370224
+  type: 'test'
+  ...
+# Subtest: EVD-018/021 state change stops capture without repeated attempts or mutated original
+ok 8 - EVD-018/021 state change stops capture without repeated attempts or mutated original
+  ---
+  duration_ms: 3.54349
+  type: 'test'
+  ...
+# Subtest: BRW/RDY machine-readable failure: browser_process_crash
+ok 9 - BRW/RDY machine-readable failure: browser_process_crash
+  ---
+  duration_ms: 1.294346
+  type: 'test'
+  ...
+# Subtest: BRW/RDY machine-readable failure: browser_disconnected
+ok 10 - BRW/RDY machine-readable failure: browser_disconnected
+  ---
+  duration_ms: 0.986388
+  type: 'test'
+  ...
+# Subtest: BRW/RDY machine-readable failure: browser_page_closed
+ok 11 - BRW/RDY machine-readable failure: browser_page_closed
+  ---
+  duration_ms: 0.652715
+  type: 'test'
+  ...
+# Subtest: BRW/RDY machine-readable failure: merchant_dns_failure
+ok 12 - BRW/RDY machine-readable failure: merchant_dns_failure
+  ---
+  duration_ms: 0.309623
+  type: 'test'
+  ...
+# Subtest: BRW/RDY machine-readable failure: merchant_tls_failure
+ok 13 - BRW/RDY machine-readable failure: merchant_tls_failure
+  ---
+  duration_ms: 0.317582
+  type: 'test'
+  ...
+# Subtest: BRW/RDY machine-readable failure: merchant_navigation_timeout
+ok 14 - BRW/RDY machine-readable failure: merchant_navigation_timeout
+  ---
+  duration_ms: 0.26145
+  type: 'test'
+  ...
+# Subtest: BRW/RDY machine-readable failure: browser_dependency_unavailable
+ok 15 - BRW/RDY machine-readable failure: browser_dependency_unavailable
+  ---
+  duration_ms: 0.387039
+  type: 'test'
+  ...
+# Subtest: BRW-010/013 isolated health event disconnected and cleanup
+ok 16 - BRW-010/013 isolated health event disconnected and cleanup
+  ---
+  duration_ms: 0.568062
+  type: 'test'
+  ...
+# Subtest: BRW-010/013 isolated health event close and cleanup
+ok 17 - BRW-010/013 isolated health event close and cleanup
+  ---
+  duration_ms: 0.182033
+  type: 'test'
+  ...
+# Subtest: BRW-010/013 isolated health event close and cleanup
+ok 18 - BRW-010/013 isolated health event close and cleanup
+  ---
+  duration_ms: 0.481924
+  type: 'test'
+  ...
+# Subtest: BRW-010/013 isolated health event crash and cleanup
+ok 19 - BRW-010/013 isolated health event crash and cleanup
+  ---
+  duration_ms: 0.179234
+  type: 'test'
+  ...
+# Subtest: RDY-003/006/007 blank, wrong HTTPS host and wrong route fail separately
+ok 20 - RDY-003/006/007 blank, wrong HTTPS host and wrong route fail separately
+  ---
+  duration_ms: 0.33995
+  type: 'test'
+  ...
+# Subtest: RDY-010/013 delayed hydration is bounded without browser reset
+ok 21 - RDY-010/013 delayed hydration is bounded without browser reset
+  ---
+  duration_ms: 0.958598
+  type: 'test'
+  ...
+# Subtest: IND-052 classified browser crash recovers same environment with bounded backoff
+ok 22 - IND-052 classified browser crash recovers same environment with bounded backoff
+  ---
+  duration_ms: 3.191454
+  type: 'test'
+  ...
+# Subtest: PRD-002/005/008/009 rotation filters eligibility, randomizes ties and records forced exception
+ok 23 - PRD-002/005/008/009 rotation filters eligibility, randomizes ties and records forced exception
+  ---
+  duration_ms: 1.471578
+  type: 'test'
+  ...
+# Subtest: DSC-022/026 optional payment targets never fabricate availability or create a cart
+ok 24 - DSC-022/026 optional payment targets never fabricate availability or create a cart
+  ---
+  duration_ms: 0.431946
+  type: 'test'
+  ...
+# Subtest: DSC-022/025 rolling distribution deduplicates observed runs and ignores unobserved methods
+ok 25 - DSC-022/025 rolling distribution deduplicates observed runs and ignores unobserved methods
+  ---
+  duration_ms: 0.448898
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 202.038803

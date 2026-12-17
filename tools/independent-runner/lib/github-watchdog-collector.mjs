@@ -5,6 +5,28 @@ import { bindPublication, bindDeployment, verifyOwnerSiteSnapshot, publicationAr
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 export const privateDiagnosticArtifactName = (profile, run) => `automated-checkout-private-${profile}-${run.id}${Number(run.run_attempt || 1) > 1 ? `-attempt-${run.run_attempt}` : ''}`;
 export const timingArtifactName = run => `automated-run-timing-${run.id}${Number(run.run_attempt || 1) > 1 ? `-attempt-${run.run_attempt}` : ''}`;
+export const originalCaptureRecoveryArtifactName = (profile, run) => `original-capture-recovery-${profile}-${run.id}-attempt-${run.run_attempt}`;
+export function bindOriginalCaptureRecovery(profile, run, artifact, files) {
+  const site = SITES[profile];
+  if (!site || !run.sourceAuthenticated || run.event !== 'schedule' || run.path !== '.github/workflows/automated-checkout-accept.yml' || run.status !== 'completed' || !/^[1-9]\d*$/.test(String(run.run_attempt || '')) || artifact.expired !== false || !Number.isSafeInteger(artifact.id) || artifact.id <= 0 || artifact.name !== originalCaptureRecoveryArtifactName(profile, run) || String(artifact.workflow_run?.id) !== String(run.id) || artifact.workflow_run?.head_sha !== run.head_sha || artifact.workflow_run?.head_branch !== 'main') throw Error('exact_original_recovery_artifact_required');
+  // This job uploads private-results/ alone, so Actions strips that directory.
+  const relative = `original-recovery/${profile}/${run.id}/original-source-recovery-receipt.json`;
+  const names = Object.keys(files).filter(name => name.endsWith('original-source-recovery-receipt.json'));
+  if (names.length !== 1 || ![relative, `private-results/${relative}`].includes(names[0])) throw Error('unique_exact_original_recovery_receipt_required');
+  const receipt = jsonFile(files, names[0]);
+  const statuses = ['no_handoff_ready', 'already_accepted', 'original_run_context_proceed', 'original_capture_superseded_nonpublishing', 'original_publication_recovery_already_requested', 'original_publication_recovery_request_failed_or_uncertain', 'original_publication_recovery_dispatched', 'original_source_recovery_already_requested', 'original_source_rerun_request_failed_or_uncertain', 'original_source_rerun_dispatched', 'original_source_recovery_rejected'];
+  const requested = ['original_publication_recovery_dispatched', 'original_source_rerun_dispatched'].includes(receipt.status);
+  const authenticated = ['original_publication_recovery_already_requested', 'original_publication_recovery_request_failed_or_uncertain', 'original_publication_recovery_dispatched', 'original_source_recovery_already_requested', 'original_source_rerun_request_failed_or_uncertain', 'original_source_rerun_dispatched'].includes(receipt.status);
+  if (receipt.schemaVersion !== 1 || receipt.profile !== profile || receipt.dateKey !== scheduledBusinessDate(run) || receipt.currentRunId !== String(run.id) || !statuses.includes(receipt.status) || receipt.recovery_state !== receipt.status || receipt.originalBytesPreserved !== true || receipt.merchantContacted !== false || receipt.acceptancePerformed !== false || receipt.publicationPerformed !== false || receipt.provenanceRewritten !== false || ![0, 1].includes(receipt.exitCode) || ['recovery_dispatched', 'publication_recovery_dispatched', 'original_source_acceptance_available', 'recovery_skip_capture'].some(key => typeof receipt[key] !== 'boolean')) throw Error('original_recovery_receipt_identity_mismatch');
+  const checkedAt = Date.parse(receipt.checkedAt), startedAt = Date.parse(run.run_started_at || run.created_at);
+  // GitHub artifact timestamps have second precision; the local receipt includes milliseconds.
+  if (!Number.isFinite(checkedAt) || !Number.isFinite(startedAt) || checkedAt < startedAt || artifact.created_at && (!Number.isFinite(Date.parse(artifact.created_at)) || checkedAt >= Date.parse(artifact.created_at) + 1000)) throw Error('original_recovery_receipt_stale');
+  const hasSource = receipt.original_source_run_id !== '' || receipt.original_source_revision !== '';
+  if (hasSource && (!/^[1-9]\d*$/.test(receipt.original_source_run_id || '') || !/^[a-f0-9]{40}$/.test(receipt.original_source_revision || '')) || authenticated && (!hasSource || receipt.sourceAuthenticated !== true || receipt.original_source_run_id === String(run.id))) throw Error('original_recovery_source_mismatch');
+  if (receipt.recovery_dispatched !== (receipt.status === 'original_source_rerun_dispatched') || receipt.publication_recovery_dispatched !== (receipt.status === 'original_publication_recovery_dispatched') || authenticated && !receipt.recovery_skip_capture || receipt.status.startsWith('original_publication_recovery_') && receipt.publicationRequested !== true) throw Error('original_recovery_request_binding_mismatch');
+  // The helper can acknowledge a POST or a consumed reservation, never its execution/result.
+  return { checkpointRunId: String(run.id), checkpointRunAttempt: Number(run.run_attempt), checkpointSourceSha: run.head_sha, dateKey: receipt.dateKey, artifactId: artifact.id, artifactName: artifact.name, sourceRunId: receipt.sourceAuthenticated === true && hasSource ? receipt.original_source_run_id : null, sourceSha: receipt.sourceAuthenticated === true && hasSource ? receipt.original_source_revision : null, status: receipt.status, requestAcknowledged: requested, executionConfirmed: false, recoveryVerified: false, merchantContacted: false };
+}
 export function bindRecoveryExecution(profile, run, artifact, files) {
   const site = SITES[profile];
   if (!site || !run.sourceAuthenticated || run.event !== 'schedule' || run.path !== '.github/workflows/automated-checkout-accept.yml' || run.status !== 'completed' || artifact.expired || artifact.name !== timingArtifactName(run) || String(artifact.workflow_run?.id) !== String(run.id) || artifact.workflow_run?.head_sha !== run.head_sha || artifact.workflow_run?.head_branch !== 'main') throw Error('exact_site_checkpoint_artifact_required');
@@ -91,6 +113,7 @@ export async function collectSite({ api, profile, dateKey, now, excludeRunId, in
   if (!listed.complete) throw Error('due_run_inventory_incomplete');
   const candidates = [];
   const recoveryExecutions = []; const checkpointDiagnostics = [];
+  const originalSources = new Map();
   let checkpointCount = 0;
   for (const listedRun of listed.rows.filter(run => scheduledBusinessDate(run) === dateKey && String(run.id) !== String(excludeRunId)).sort((a,b) => new Date(b.created_at) - new Date(a.created_at))) {
     const run = await api(`${root}/actions/runs/${listedRun.id}`);
@@ -101,12 +124,32 @@ export async function collectSite({ api, profile, dateKey, now, excludeRunId, in
       const lane = laneJobs.rows.find(job => /capture-and-accept/.test(job.name));
       if (lane?.conclusion === 'skipped') {
         if (includeRecoveryExecutions && checkpointCount++ < 10) {
+          let retained;
           try {
-            const retained = await inventory(api, `${root}/actions/runs/${run.id}/artifacts`, 'artifacts');
+            retained = await inventory(api, `${root}/actions/runs/${run.id}/artifacts`, 'artifacts');
             const matches = retained.rows.filter(a => a.name === timingArtifactName(run) && !a.expired);
             if (!retained.complete || matches.length !== 1) throw Error('complete_unique_checkpoint_artifact_required');
             recoveryExecutions.push(bindRecoveryExecution(profile, { ...run, sourceAuthenticated: true }, matches[0], archiveFiles(await api(`${root}/actions/artifacts/${matches[0].id}/zip`, { raw: true }))));
           } catch (error) { checkpointDiagnostics.push({ checkpointRunId: String(run.id), status: 'acknowledgement_unavailable', reason: /^[a-zA-Z0-9_:.-]+$/.test(error.message) ? error.message : 'checkpoint_receipt_invalid' }); }
+          const originalJobs = laneJobs.rows.filter(job => job.name === 'recover-original-only' && job.conclusion !== 'skipped');
+          if (originalJobs.length) {
+            try {
+              const matches = retained?.rows.filter(a => a.name === originalCaptureRecoveryArtifactName(profile, run)) || [];
+              if (originalJobs.length !== 1 || !retained?.complete || matches.length !== 1) throw Error('complete_unique_original_recovery_artifact_required');
+              const bound = bindOriginalCaptureRecovery(profile, { ...run, sourceAuthenticated: true }, matches[0], archiveFiles(await api(`${root}/actions/artifacts/${matches[0].id}/zip`, { raw: true })));
+              if (bound.sourceRunId) {
+                // Cache exact source identities across checkpoint receipts; never add a checkpoint as a capture.
+                const key = `${bound.sourceRunId}:${bound.sourceSha}`;
+                if (!originalSources.has(key)) {
+                  const original = await api(`${root}/actions/runs/${bound.sourceRunId}`);
+                  const source = authenticateRun(profile, original, workflow, await api(`${root}/commits/${original.head_sha}`));
+                  if (source.runId !== bound.sourceRunId || source.sourceSha !== bound.sourceSha || !['schedule', 'workflow_dispatch'].includes(original.event)) throw Error('original_recovery_authenticated_source_mismatch');
+                  originalSources.set(key, source);
+                }
+              }
+              recoveryExecutions.push(bound);
+            } catch (error) { checkpointDiagnostics.push({ checkpointRunId: String(run.id), checkpointRunAttempt: run.run_attempt, status: 'original_recovery_acknowledgement_unavailable', reason: /^[a-zA-Z0-9_:.-]+$/.test(error.message) ? error.message : 'original_recovery_receipt_invalid' }); }
+          }
         }
         continue;
       }

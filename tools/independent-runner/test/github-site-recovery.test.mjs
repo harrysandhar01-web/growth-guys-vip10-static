@@ -7,12 +7,12 @@ import { reserveSiteRecovery, missedRunDecision } from '../lib/github-site-recov
 import { siteRecoveryMain } from '../scripts/github-site-recovery.mjs';
 import { recoveryPlan, SITES } from '../lib/github-watchdog.mjs';
 import { SafeApiError } from '../lib/github-watchdog-storage.mjs';
-const now = '2026-12-17T04:05:00.000Z', sha = 'a'.repeat(40), dateKey = '2026-12-16';
+const now = '2026-12-17T05:05:00.000Z', sha = 'a'.repeat(40), dateKey = '2026-12-16';
 const base = { profile: 'vip10', dateKey, schedule: '5 4 * * *', now, runs: [], inventoryComplete: true, currentRecord: { code: 'VIP10', status: 'Verified at checkout', observed_at: '2026-12-16T05:26:00Z' }, merchantStop: { cleared: true } };
 test('missed original tick can run only the existing same-date engine after authenticated security clearance', () => { const x = missedRunDecision(base); assert.equal(x.shouldRun, true); assert.equal(x.scheduledAt, '2026-12-17T04:01:00.000Z'); assert.equal(x.precisionGuaranteed, false); });
 for (const [label, patch, reason] of [
   ['known403', { merchantStop: { cleared: false } }, 'known_HTTP403_security_stop_no_retry'],
-  ['accepted same date', { currentRecord: { ...base.currentRecord, observed_at: '2026-12-17T04:02:00Z' } }, 'accepted_same_date_no_repeat'],
+  ['accepted same date', { currentRecord: { ...base.currentRecord, observed_at: '2026-12-17T05:02:00Z' } }, 'accepted_same_date_no_repeat'],
   ['active original', { runs: [{ id: 1, status: 'queued' }] }, 'due_run_exists_no_full_run_retry'],
   ['failed original', { runs: [{ id: 1, status: 'completed', conclusion: 'failure' }] }, 'due_run_exists_no_full_run_retry'],
   ['partial inventory', { inventoryComplete: false }, 'complete_due_run_inventory_required'],
@@ -41,7 +41,7 @@ function context(profile = 'vip10') {
 }
 function publicationObservation(profile) {
   const source = { profile, repository: SITES[profile].repository, runId: '123', sourceSha: sha, sourceAuthenticated: true };
-  return { profile, dateKey, workflowActive: true, source, run: { id: 123, sourceAuthenticated: true, head_sha: sha, created_at: '2026-12-17T04:01:00Z', status: 'completed', conclusion: 'success' }, jobs: [{ name: 'capture-and-accept', conclusion: 'success' }], artifacts: [{ name: 'automated-checkout-acceptance', expired: false }], receipts: [], publicRecord: { ...base.currentRecord, code: SITES[profile].code }, acceptedReceipt: { validated: true, profile, sourceRunId: '123', sourceSha: sha, recordReference: `${profile}-event`, observedAt: '2026-12-17T04:03:00Z', screenshotSha256: 'b'.repeat(64) }, captureRuns: [{ id: 123 }], captureInventoryComplete: true, publisherInventoryComplete: true, publisherActive: false };
+  return { profile, dateKey, workflowActive: true, source, run: { id: 123, sourceAuthenticated: true, head_sha: sha, created_at: '2026-12-17T05:01:00Z', status: 'completed', conclusion: 'success' }, jobs: [{ name: 'capture-and-accept', conclusion: 'success' }], artifacts: [{ name: 'automated-checkout-acceptance', expired: false }], receipts: [], publicRecord: { ...base.currentRecord, code: SITES[profile].code }, acceptedReceipt: { validated: true, profile, sourceRunId: '123', sourceSha: sha, recordReference: `${profile}-event`, observedAt: '2026-12-17T05:03:00Z', screenshotSha256: 'b'.repeat(64) }, captureRuns: [{ id: 123 }], captureInventoryComplete: true, publisherInventoryComplete: true, publisherActive: false };
 }
 for (const profile of ['vip10', 'growth10']) test(`${profile} CLI reserves before authenticated exact publisher dispatch without merchant capture`, async () => {
   const { dir, env, self } = context(profile); const calls = [];
@@ -72,7 +72,7 @@ test('actual collector ignores completed skipped checkpoint and selects authenti
   const { collectSite } = await import('../lib/github-watchdog-collector.mjs');
   const repo = SITES.vip10.repository, root = `repos/${repo}`;
   const workflow = { id: 7, path: '.github/workflows/automated-checkout-accept.yml', state: 'active' };
-  const run = id => ({ id, workflow_id: 7, path: workflow.path, head_sha: sha, head_branch: 'main', actor: {login:'harrysandhar01-web'}, triggering_actor:{login:'harrysandhar01-web'}, repository:{full_name:repo,owner:{login:'harrysandhar01-web'}},head_repository:{full_name:repo},created_at: id===999 ? now : '2026-12-17T04:01:00Z',status:'completed',conclusion:'failure',event:'schedule' });
+  const run = id => ({ id, workflow_id: 7, path: workflow.path, head_sha: sha, head_branch: 'main', actor: {login:'harrysandhar01-web'}, triggering_actor:{login:'harrysandhar01-web'}, repository:{full_name:repo,owner:{login:'harrysandhar01-web'}},head_repository:{full_name:repo},created_at: id===999 ? now : '2026-12-17T05:01:00Z',status:'completed',conclusion:'failure',event:'schedule' });
   let publicRequests = 0;
   const api = async e => {
     if(e===`${root}/actions/workflows/automated-checkout-accept.yml`) return workflow;

@@ -9,7 +9,7 @@ for x in rows:
  if x.filename in names or p.is_absolute() or '..' in p.parts or '\\\\' in x.filename or stat.S_ISLNK(x.external_attr>>16): raise ValueError('unsafe_state_artifact_path')
  names.add(x.filename)
 for x in rows:
- if '.runner-lock' in pathlib.PurePosixPath(x.filename).parts: omitted.append(x.filename); continue
+ if {'.runner-lock','.controlled-recovery-lock'}.intersection(pathlib.PurePosixPath(x.filename).parts): omitted.append(x.filename); continue
  z.extract(x,sys.argv[2])
 print(json.dumps({'omittedCompletedProcessLocks':omitted,'originalEvidenceUnchanged':True}))`, archive, destination], { encoding: 'utf8' });
   return JSON.parse(output);
