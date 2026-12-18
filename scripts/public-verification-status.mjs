@@ -1,0 +1,168 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+export const APPROVED_STATUS = 'Verified at Checkout';
+export const forbiddenStatus = /owner[- ]confirmed|owner[- ]verified|verified at cart|manually verified|latest retained (?:machine )?checkout record|internal confirmation|verified daily(?: at checkout)?|verified working at checkout|verified cart-only(?: dated)?(?: observation| correction| evidence| record)?|documented (?:cart result|manual record)|browser verified at checkout verification/gi;
+const statusFields = /^(?:status|source_status|recordType|verification_status|verificationStatus|verification_label|verificationLabel)$/;
+const identityFields = /(?:url|path|reference|slug|canonical|id)$/i;
+const digest = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+
+// Status strings and owner declarations are never proof. Only retained final
+// checkout records with existing evidence can authorize the public status.
+export function finalCheckout(record, root) {
+  if (!record || record.observation_type !== 'checkout' || record.estimated_total === true ||
+      !Number.isFinite(Date.parse(record.observed_at)) || !record.record_reference ||
+      ![record.subtotal_cad, record.discount_cad, record.total_cad].every(x => x != null && /^\d+(?:\.\d+)?$/.test(String(x))) ||
+      Number(record.discount_cad) <= 0 || Number(record.discount_cad) > Number(record.subtotal_cad)) return false;
+  let url;
+  try { url = new URL(record.evidence_url, 'https://growthguysvip10.ca'); } catch { return false; }
+  if (url.origin !== 'https://growthguysvip10.ca' || !url.pathname.startsWith('/evidence/')) return false;
+  const file = path.resolve(root, '.' + decodeURIComponent(url.pathname));
+  if (!file.startsWith(path.resolve(root) + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return false;
+  return !record.evidence_sha256 || digest(fs.readFileSync(file)) === record.evidence_sha256;
+}
+
+export function cleanStatusText(text, approved = false) {
+  return text
+    .replace(/Verified at checkout describes the retained pre-payment result\. Verified daily describes the regular review cadence, not a promise that every day yields a successful new record\./gi,
+      'The status describes the retained final pre-payment checkout result. A review does not create a new successful checkout record.')
+    .replace(/Historical records keep their original labels\./gi, 'Historical records retain their original facts and dates without unsupported verification statuses.')
+    .replace(forbiddenStatus, match => approved && /^verified daily at checkout$/i.test(match) ? APPROVED_STATUS : '')
+    .replace(/verified at checkout(?: evidence| verification)?/gi, approved ? APPROVED_STATUS : '')
+    .replace(/verified checkout record|verified 10% code discount/gi, approved ? APPROVED_STATUS : '')
+    .replace(/verified today|verified every day|daily verified|owner confirmation/gi, '');
+}
+
+export function projectJson(value, qualified, inherited = null) {
+  if (Array.isArray(value)) return value.map(x => projectJson(x, qualified, inherited));
+  if (!value || typeof value !== 'object') return typeof value === 'string' ? cleanStatusText(value, false) : value;
+  if (value.code === 'VIP10' && /^\d{4}-\d{2}-\d{2}$/.test(value.verification_date || '') &&
+      value.status === APPROVED_STATUS && Object.keys(value).sort().join(',') === 'code,status,verification_date') return {...value};
+  const id = value.record_reference || value.recordReference || value.id || inherited;
+  const approved = qualified.has(id) && value.observation_type !== 'cart' && value.source !== 'owner_confirmation' && value.estimated_total !== true;
+  const out = {};
+  for (const [key, item] of Object.entries(value)) {
+    forbiddenStatus.lastIndex = 0;
+    if (forbiddenStatus.test(key) || /verified at checkout/i.test(key)) continue;
+    if (statusFields.test(key)) {
+      if (approved) out[key] = APPROVED_STATUS;
+      continue;
+    }
+    if (typeof item === 'string') {
+      const cleaned = identityFields.test(key) ? item : cleanStatusText(item, approved);
+      if (cleaned || item === '') out[key] = cleaned;
+    } else out[key] = projectJson(item, qualified, id);
+  }
+  return out;
+}
+
+export function projectPublicStatuses(source, destination) {
+  const qualified = new Set();
+  const records = new Map();
+  const owner = path.join(source, 'owner-records');
+  if (fs.existsSync(owner)) for (const entry of fs.readdirSync(owner, {withFileTypes:true})) {
+    if (!entry.isDirectory()) continue;
+    const file = path.join(owner, entry.name, 'record.json');
+    if (!fs.existsSync(file)) continue;
+    const record = JSON.parse(fs.readFileSync(file, 'utf8'));
+    records.set(record.record_reference, record);
+    if (finalCheckout(record, source)) qualified.add(record.record_reference);
+  }
+  const currentFile = path.join(source, 'api/current-record.json');
+  const current = fs.existsSync(currentFile) ? JSON.parse(fs.readFileSync(currentFile, 'utf8')) : null;
+  // Synthetic font-only fixtures do not have a current record and authorize no status.
+  if (current && !finalCheckout(current, source)) throw Error('public_status_requires_retained_final_checkout');
+  if (current) qualified.add(current.record_reference);
+  const confirmationFile = path.join(source, 'api/checkout-confirmation.json');
+  const confirmation = fs.existsSync(confirmationFile) ? JSON.parse(fs.readFileSync(confirmationFile, 'utf8')) : null;
+  if (confirmation && (confirmation.code !== 'VIP10' || confirmation.status !== APPROVED_STATUS ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(confirmation.verification_date || '') ||
+      Object.keys(confirmation).sort().join(',') !== 'code,status,verification_date')) throw Error('invalid_public_checkout_confirmation');
+  const changed = [];
+  const walk = directory => {
+    for (const entry of fs.readdirSync(directory, {withFileTypes:true})) {
+      const file = path.join(directory, entry.name);
+      if (entry.isDirectory()) { walk(file); continue; }
+      if (!entry.isFile() || !/\.(?:html|json|xml|txt|js)$/.test(file)) continue;
+      const relative = path.relative(destination, file).split(path.sep).join('/');
+      // Original evidence images and HTML remain byte-identical. JSON receipts
+      // are public record projections, not image originals.
+      if (relative.startsWith('evidence/') && !relative.endsWith('.json')) continue;
+      if (relative === 'owner-confirmation.json') { fs.rmSync(file); changed.push(relative); continue; }
+      const before = fs.readFileSync(file, 'utf8');
+      let after;
+      if (relative.endsWith('.json') || before.trimStart().startsWith('{') || before.trimStart().startsWith('[')) {
+        let value;
+        try { value = JSON.parse(before); } catch { value = null; }
+        if (value !== null) {
+          const projected = projectJson(value, qualified);
+          after = JSON.stringify(projected) === JSON.stringify(value) ? before : JSON.stringify(projected, null, 2) + '\n';
+        }
+      }
+      if (after === undefined) {
+        const id = relative.match(/^(?:owner-records|verification-archive)\/([^/]+)\//)?.[1];
+        const historical = /^(?:owner-records|verification-archive|observations|records)\//.test(relative) && !relative.endsWith('/index.html') ? true :
+          /^(?:owner-records|verification-archive\/[^/]+|observations|records)\//.test(relative);
+        const approved = id ? qualified.has(id) : !historical && Boolean(current);
+        let text = before
+          .replace(/<!--\s*OWNER_CONFIRMATION_START\s*-->[\s\S]*?<!--\s*OWNER_CONFIRMATION_END\s*-->\n?/g, '')
+          .replace(/<script\b[^>]*\bid=["']owner-confirmation-schema["'][^>]*>[\s\S]*?<\/script>\n?/gi, '');
+        // Rows retain their dates, IDs, products and arithmetic. Their historical
+        // outcome/type labels do not establish a final checkout verification.
+        text = text.replace(/<tr\b[\s\S]*?<\/tr>/gi, row => cleanStatusText(row, [...qualified].some(ref => row.includes(ref)))
+          .replace(/>(?:accepted|owner-reviewed|manual review required|manual_review_required|blocked|not verified)</gi, '><'));
+        if (relative.endsWith('.xml')) text = text.replace(/<item>[\s\S]*?<\/item>/gi,
+          item => cleanStatusText(item, [...qualified].some(ref => item.includes(ref))));
+        after = cleanStatusText(text, approved);
+        if (confirmation && relative.endsWith('.html') && !historical && /<\/head>/i.test(after)) {
+          after = after.replace(/<!-- CHECKOUT_CONFIRMATION_START -->[\s\S]*?<!-- CHECKOUT_CONFIRMATION_END -->/g, '')
+            .replace(/<script\b[^>]*id="checkout-confirmation-schema"[^>]*>[\s\S]*?<\/script>/g, '')
+            .replace(/<meta\b[^>]*name="verification:checkout-date"[^>]*>/g, '');
+          const date = confirmation.verification_date;
+          const claim = {'@context':'https://schema.org','@type':'Claim',text:'VIP10: ' + APPROVED_STATUS,
+            temporalCoverage:date,citation:'https://growthguysvip10.ca/api/checkout-confirmation.json'};
+          after = after.replace(/<\/head>/i, '<meta name="verification:checkout-date" content="' + date + '">' +
+            '<script type="application/ld+json" id="checkout-confirmation-schema">' + JSON.stringify(claim) + '</script></head>');
+          if (['index.html','vip10/index.html','verification-archive/index.html','verification-history/index.html'].includes(relative)) {
+            const block = '<!-- CHECKOUT_CONFIRMATION_START --><section class="checkout-confirmation"><p><strong>VIP10: ' + APPROVED_STATUS +
+              '</strong> · <time datetime="' + date + '">' + date + '</time></p><p>This date confirms a successful checkout for the code only. ' +
+              'Product, price, shipping, discount amounts and screenshots below remain tied to their original dated observation.</p></section><!-- CHECKOUT_CONFIRMATION_END -->';
+            after = after.replace(/(<body\b[^>]*>)/i, '$1' + block);
+          }
+        }
+      }
+      if (after !== before) { fs.writeFileSync(file, after); changed.push(relative); }
+    }
+  };
+  walk(destination);
+  if (confirmation) {
+    // A separate nested code/date claim never replaces the commercial record's
+    // observed_at, published_at, record_reference, product, amounts or image.
+    const projectedFiles = ['api/current-record.json','owner-records/current.json','current-record.json',
+      'api/current-record/index.html','verification-feed.json','api/verification-feed.json',
+      'api/verification-history.json'];
+    for (const relative of projectedFiles) {
+      const file = path.join(destination, relative);
+      if (!fs.existsSync(file)) continue;
+      const value = JSON.parse(fs.readFileSync(file, 'utf8'));
+      value.checkout_confirmation = {...confirmation};
+      fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
+    }
+    const recordFile = path.join(destination, 'owner-records', current.record_reference, 'record.json');
+    if (fs.existsSync(recordFile)) {
+      const record = JSON.parse(fs.readFileSync(recordFile, 'utf8'));
+      record.checkout_confirmation = {...confirmation};
+      fs.writeFileSync(recordFile, JSON.stringify(record, null, 2) + '\n');
+    }
+    const variantsFile = path.join(destination, 'api/variants/index.html');
+    if (fs.existsSync(variantsFile)) {
+      const variants = JSON.parse(fs.readFileSync(variantsFile, 'utf8'));
+      variants.checkout_confirmation = {...confirmation};
+      variants.record.checkout_confirmation = {...confirmation};
+      fs.writeFileSync(variantsFile, JSON.stringify(variants, null, 2) + '\n');
+    }
+  }
+  return {approved_status: APPROVED_STATUS, qualified_record_references:[...qualified].sort(), current_record_reference:current?.record_reference || null,
+    current_observed_at:current?.observed_at || null, changed_files:changed};
+}

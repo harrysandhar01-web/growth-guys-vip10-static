@@ -23,10 +23,14 @@ display_spec.loader.exec_module(display)
 from vip10_current_metadata import font_baseline_bytes as metadata_baseline_bytes
 
 
+from vip10_presentation_baseline import editorial_baseline_bytes, removed_owner_baseline_bytes
+
+
 def font_baseline_bytes(raw, relative):
+    raw = removed_owner_baseline_bytes(raw, relative)
     raw = metadata_baseline_bytes(raw, relative)
     raw = display.font_baseline_bytes(raw, relative)
-    return guide_links.font_baseline_bytes(raw, relative)
+    return editorial_baseline_bytes(guide_links.font_baseline_bytes(raw, relative), relative)
 
 
 # Owner publication eff43ab/0a5e5e3 legitimately regenerated these mutable
@@ -57,7 +61,7 @@ def fixture(root, original=True):
         p.parent.mkdir(parents=True, exist_ok=True)
         content = (b'\xef\xbb\xbf<!doctype html>\r\n<head>' + b'\r\n'.join(t.encode() for t in tags[route]) +
                    b'</head><body><a href="https://example.invalid/no-navigation">VIP10</a>' +
-                   'Café · CAD 36.00 · December 16, 2026 · Verified at checkout'.encode() +
+                   'Café · CAD 36.00 · December 16, 2026 · Café'.encode() +
                    b'<script src="/native.js">const code="VIP10";</script></body>\r\n')
         p.write_bytes(content if original else fonts.project(content, route)[0])
     for relative in ['archive/2026-10-18/index.html', 'verification-history/index.html',

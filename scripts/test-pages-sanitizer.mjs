@@ -15,7 +15,7 @@ try {
   const privateFields = {
     source_task: 'private-task-fixture', evidence_event_key: 'private-event-fixture',
     source_record_reference: 'private-source-record-fixture', source_excerpt_url: '/private/source.html',
-    evidence_sha256: 'private-evidence-hash-fixture', record_source: 'private-builder-fixture',
+    evidence_sha256: current.evidence_sha256, record_source: 'private-builder-fixture',
     event_key: 'private-index-event-fixture', declared_sha256: 'private-index-hash-fixture',
     sha256: 'private-file-hash-fixture', hash: 'private-hash-fixture', source: 'private-source-fixture'
   };

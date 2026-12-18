@@ -11,6 +11,7 @@ import tempfile
 import unittest
 
 import vip10_current_metadata as metadata
+from vip10_presentation_baseline import editorial_baseline_bytes, removed_owner_baseline_bytes
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = '3dc0efa3900d6b239787b64a3e00fe95af7a42d3'
@@ -32,8 +33,8 @@ class GateRepairTests(unittest.TestCase):
     def test_five_metadata_heads_only_exact_inverse_and_no_false_events(self):
         for relative in metadata.ROUTES:
             raw = (ROOT / 'public' / relative).read_bytes()
-            self.assertEqual(metadata.font_baseline_bytes(raw, relative), prior(relative), relative)
-            self.assertEqual(raw.split(b'</head>', 1)[1], prior(relative).split(b'</head>', 1)[1])
+            self.assertEqual(editorial_baseline_bytes(metadata.font_baseline_bytes(removed_owner_baseline_bytes(raw, relative), relative), relative), prior(relative), relative)
+            self.assertEqual(editorial_baseline_bytes(removed_owner_baseline_bytes(raw, relative), relative).split(b'</head>', 1)[1], prior(relative).split(b'</head>', 1)[1])
             self.assertEqual(metadata.project(raw, relative), raw)
             schema = json.loads(re.search(rb'id="vip10-current-webpage-schema">(.*?)</script>', raw)[1])
             self.assertEqual(schema, metadata.webpage(relative))
@@ -89,9 +90,8 @@ class GateRepairTests(unittest.TestCase):
         display = gate.display
         replacements = [
             ('index.html', display.projector.SCREENSHOT_LIMITATION_NOTE.encode(), display.OLD_NOTE.encode()),
-            ('vip10/index.html', b'VIP10: Verified at checkout</strong>', b'VIP10: Verified working at checkout</strong>'),
-            ('index.html', b'Latest retained checkout record</strong>', b'Latest retained machine checkout record</strong>'),
-            ('index.html', b'data-confirmation-date="2026-12-17"', b'data-confirmation-date="2026-12-18"'),
+            ('vip10/index.html', b'</head>', b'<script id="owner-confirmation-schema"></script></head>'),
+            ('index.html', b'</head>', b'<script id="owner-confirmation-schema"></script></head>'),
             ('does-vip10-work/index.html', display.projector.SCREENSHOT_LIMITATION_NOTE.encode(), display.OLD_NOTE.encode()),
             ('editorials/why-a-discount-code-result-can-change/index.html', b'<a href="/guides/reading-lab-reports/">Lab Report Guide</a>', b'<a href="/janoshik-archives">Janoshik Archives</a>'),
         ]

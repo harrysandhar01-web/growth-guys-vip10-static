@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { projectPublicStatuses } from './public-verification-status.mjs';
 
 const source = path.resolve(process.argv[2] || 'public');
 const destination = path.resolve(process.argv[3] || '.pages-deploy');
@@ -358,5 +359,11 @@ function removePrivateArtifacts(directory) {
   }
 }
 removePrivateArtifacts(destination);
+// The final public boundary runs after every legacy text/index projector. It
+// does not mutate retained source records or original evidence bytes.
+report.verification_status_policy = projectPublicStatuses(source, destination);
+if (fs.existsSync(path.join(source, 'api/current-record.json'))) {
+  execFileSync(process.execPath, [fileURLToPath(new URL('./validate-public-verification-status.mjs', import.meta.url)), destination], {encoding:'utf8'});
+}
 fs.writeFileSync(path.join(path.dirname(destination), 'pages-deploy-receipt.json'), JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report));

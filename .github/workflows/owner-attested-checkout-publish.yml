@@ -1,0 +1,114 @@
+name: Publish confirmed VIP10 checkout date
+on:
+  workflow_dispatch:
+    inputs:
+      code:
+        type: choice
+        required: true
+        options: [VIP10]
+        description: Code personally confirmed at a successful checkout
+      verification_date:
+        type: string
+        required: true
+        description: Original successful checkout date, YYYY-MM-DD
+      checkout_confirmed:
+        type: boolean
+        required: true
+        default: false
+        description: I personally confirmed this code at a successful checkout on that date
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.actor == 'harrysandhar01-web' && inputs.checkout_confirmed == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Refuse stale source
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
+      - name: Test code and date-only publication policy
+        run: node --test scripts/test-public-verification-status.mjs
+      - name: Retain only confirmed code and calendar date
+        env:
+          CHECKOUT_CODE: ${{ inputs.code }}
+          VERIFICATION_DATE: ${{ inputs.verification_date }}
+          CHECKOUT_CONFIRMED: ${{ inputs.checkout_confirmed }}
+        run: node scripts/publish-owner-checkout-attestation.mjs
+      - name: Project original dated evidence and public aliases
+        run: |
+          python3 -B scripts/project-existing-current-record.py
+          node scripts/sync-api-aliases.mjs public
+          node scripts/build-public-record-indexes.mjs
+          node scripts/sanitize-automated-checkout-tree.mjs public .pages-deploy
+          node scripts/validate-canonical-snapshot.mjs .pages-deploy
+          node scripts/validate-seo-snapshot.mjs .pages-deploy
+          node scripts/validate-current-record-projection.mjs .pages-deploy
+          node scripts/validate-public-verification-status.mjs .pages-deploy
+      - name: Preserve original records and commit minimal confirmed date
+        run: |
+          set -euo pipefail
+          git diff --exit-code -- evidence/ owner-uploads/ operations/ public/evidence/ public/owner-records/ 'public/verification-archive/*/record.json' public/api/current-record.json public/owner-records/current.json
+          git config user.name 'GitHub Checkout Publication'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/
+          if ! git diff --cached --quiet; then
+            git commit -m 'Publish confirmed VIP10 checkout date'
+            git push origin HEAD:main
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./.pages-deploy
+      - uses: actions/deploy-pages@v4
+        id: deploy
+      - name: Independently confirm all public routes and original evidence
+        env:
+          SITE_CODE: VIP10
+          SITE_ORIGIN: https://growthguysvip10.ca
+          PAGES_DEPLOY_URL: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          node scripts/confirm-live-publication.mjs
+          curl -fsSL -H 'Cache-Control: no-cache, no-store' "https://growthguysvip10.ca/api/checkout-confirmation.json?check=$GITHUB_RUN_ID" -o /tmp/checkout-confirmation.json
+          cmp public/api/checkout-confirmation.json /tmp/checkout-confirmation.json
+      - name: Submit meaningfully changed URLs after successful readback
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/submit-indexnow.mjs
+      - name: Preserve publication diagnostics
+        if: always()
+        env:
+          PUBLICATION_JOB_STATUS: ${{ job.status }}
+          PUBLICATION_DEPLOYMENT_URL: ${{ steps.deploy.outputs.page_url }}
+          PUBLICATION_DEPLOYMENT_OUTCOME: ${{ steps.deploy.outcome }}
+        run: node scripts/write-publication-execution-receipt.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vip10-checkout-date-publication-${{ github.run_id }}
+          path: |
+            artifacts/publication-execution-receipt.json
+            deployment-readback-receipt.json
+            pages-deploy-receipt.json
+            indexnow-submission-receipt.json
+          retention-days: 90
+          if-no-files-found: error

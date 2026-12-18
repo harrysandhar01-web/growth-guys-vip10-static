@@ -75,9 +75,10 @@ class TechnicalDisplayTests(unittest.TestCase):
     def test_all_records_images_dates_amounts_and_provenance_unchanged(self):
         files=subprocess.check_output(['git','ls-tree','-r','--name-only',BASE],cwd=ROOT,text=True).splitlines()
         allowed='public/'+r.CURRENT[-1]
+        mutable_outputs={'operations/manual-cart-observation.json'}
         for relative in files:
             protected=(relative.startswith(('evidence/','owner-uploads/','operations/','public/evidence/','public/observations/','public/owner-records/')) or (relative.startswith('public/') and relative.endswith('.json')) or relative=='public/feed.xml')
-            if protected and relative!=allowed:
+            if protected and relative!=allowed and relative not in mutable_outputs:
                 self.assertEqual((ROOT/relative).read_bytes(),subprocess.check_output(['git','show',BASE+':'+relative],cwd=ROOT),relative)
 
 

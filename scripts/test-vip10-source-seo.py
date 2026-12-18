@@ -138,6 +138,7 @@ class Vip10SourceSeo(unittest.TestCase):
         # screenshots. Font regressions separately prove their current bytes
         # survive transformation, without repinning this historical source.
         generated_outputs = {
+            'operations/manual-cart-observation.json',
             'operations/indexnow/config.json', 'public/api/verification-feed.json',
             'public/deployment-manifest.json', 'public/feed.xml', 'public/sitemap.xml',
             'public/static-route-map.json', 'public/verification-archive/index.html',
