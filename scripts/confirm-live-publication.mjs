@@ -5,6 +5,8 @@ import { createHash } from 'node:crypto';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const publicRoot = path.join(repoRoot, 'public');
+// A failed new attempt must not leave a previous success receipt reusable.
+fs.rmSync(path.join(repoRoot, 'deployment-readback-receipt.json'), {force:true});
 const expected = JSON.parse(fs.readFileSync(path.join(publicRoot, 'api/current-record.json'), 'utf8'));
 const projectionRoot = fs.existsSync(path.join(repoRoot, '.pages-deploy')) ? path.join(repoRoot, '.pages-deploy') : publicRoot;
 const origin = process.env.SITE_ORIGIN;
@@ -92,6 +94,7 @@ const assertConfig = () => {
 };
 assertConfig();
 if (expected.code !== code || !expected.record_reference || !expected.record_url) throw new Error('source identity missing');
+if (!/^\/evidence\/[A-Za-z0-9_.\/-]+$/.test(expected.evidence_url || '') || !/^[a-f0-9]{64}$/.test(expected.evidence_sha256 || '')) throw new Error('original_same_site_evidence_identity_required');
 const recordDir = expected.record_url.endsWith('/') ? expected.record_url : `${expected.record_url}/`;
 
 // Retry primary network readback during propagation; keep its final failures and still run all other audits.
@@ -160,6 +163,7 @@ if (failures.length) {
     schema_version:1, site:code, canonical_origin:origin, publication_status:'live_publication_confirmed',
     current_record_reference:expected.record_reference, observed_at:expected.observed_at, published_at:expected.published_at || null,
     confirmed_at:new Date().toISOString(), source_commit:process.env.GITHUB_SHA || null, workflow_run_id:runId,
+    workflow_run_attempt:process.env.GITHUB_RUN_ATTEMPT || null,
     deployment_url:process.env.PAGES_DEPLOY_URL || null,
     workflow_run_url:runId ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${runId}` : null,
     primary_surface_checklist:surfaces.map(route=>({url:new URL(route,origin).href,record_reference:expected.record_reference,observed_at:expected.observed_at,status:'match'})),
@@ -221,7 +225,7 @@ async function confirmAllPublicJsonXmlAssets() {
   const applicableAliases = requiredAliases.filter(route => {
     const candidate = /^\/api\/current-record\/?$/.test(route) ? '/api/current-record.json'
       : /^\/api\/variants\/?$/.test(route) ? '/api/variants/index.html' : route;
-    return fs.existsSync(path.resolve(projectionRoot, '.' + candidate));
+    return code === 'VIP10' || fs.existsSync(path.resolve(projectionRoot, '.' + candidate));
   });
   const routes = [...new Set([...discovered,...applicableAliases])];
   const report = [];
@@ -247,7 +251,7 @@ async function confirmApiAliases() {
   const aliases = allAliases.filter(route => {
     const candidate = /^\/api\/current-record\/?$/.test(route) ? '/api/current-record.json'
       : /^\/api\/variants\/?$/.test(route) ? '/api/variants/index.html' : route;
-    return fs.existsSync(path.resolve(projectionRoot, '.' + candidate));
+    return code === 'VIP10' || fs.existsSync(path.resolve(projectionRoot, '.' + candidate));
   });
   const report = [];
   for(const route of aliases) {

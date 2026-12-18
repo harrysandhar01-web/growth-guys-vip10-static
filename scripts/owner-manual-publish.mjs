@@ -56,7 +56,18 @@ const writeJson=(f,v)=>write(f,JSON.stringify(v,null,2)+"\n");
 const prev=readJson("api/current-record.json");
 if (prev.code!==cfg.code) throw new Error("record_site_identity_mismatch");
 if (!prev.record_reference || !prev.observed_at) throw new Error("previous_record_incomplete");
+if (mode === "republish") {
+  if (prev.observation_type !== "checkout" || prev.status !== "Verified at checkout") throw new Error("republish_requires_retained_checkout_record");
+  if (Math.floor(new Date(prev.observed_at).getTime()/60000) !== Math.floor(candidates[0].getTime()/60000) || (exactIso && exactIso !== prev.observed_at)) throw new Error("republish_observation_must_match_accepted_record");
+  for (const [input, field] of Object.entries({PRODUCT_NAME:"product_name",CART_SUBTOTAL:"subtotal_cad",DISCOUNT_AMOUNT:"discount_cad",DISPLAYED_TOTAL:"total_cad",DISPLAYED_SHIPPING:"shipping_cad",PAYMENT_METHOD:"payment_method",PAYMENT_ADJUSTMENT:"currency_fee_discount_cad",BITCOIN_ADJUSTMENT:"bitcoin_adjustment_cad",QUANTITY:"quantity",EVIDENCE_URL:"evidence_url",PRODUCT_URL:"product_url"})) {
+    if (process.env[input] && String(prev[field] ?? "") !== process.env[input].trim()) throw new Error("republish_values_must_match_accepted_record:" + field);
+  }
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT,"record_reference="+prev.record_reference+"\nprevious_record_reference="+prev.record_reference+"\nreused=true\n");
+  console.log("OWNER_EXISTING_PUBLICATION_REUSED " + prev.record_reference);
+  process.exit(0); // Workflow repairs derived projections; never replace original timestamps/hash.
+}
 if (mode==="new" && candidates[0].getTime()<new Date(prev.observed_at).getTime()) throw new Error("new_record_cannot_precede_existing_record");
+if (mode === "new" && checkout) throw new Error("new_checkout_requires_reviewed_retained_manual_checkout_publication_route");
 const oldRef=prev.record_reference;
 let expectedEvent = null;
 if (mode === "correction") {
@@ -219,6 +230,7 @@ put("deployment-manifest.json",manifest);
 put("owner-publication-state.json",{latest:id,profile,code:cfg.code,observedAt,submittedAt:now,mode,previousReference:oldRef});
 } catch (error) {
   console.error("DOWNSTREAM_REPAIR_REQUIRED public_projection "+(error instanceof Error ? error.message : String(error)));
+  throw error; // Required projections cannot be green or partially written when missing.
 }
 for(const [file,content] of out) write(file,content);
 if(process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT,"record_reference="+id+"\nprevious_record_reference="+oldRef+"\n");

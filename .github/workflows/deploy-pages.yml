@@ -101,6 +101,7 @@ jobs:
       - name: Confirm optional public history and evidence indexes
         run: node scripts/confirm-public-record-indexes.mjs
       - name: Independently confirm deployed current record and public surfaces
+        id: live_readback
         env:
           SITE_CODE: VIP10
           SITE_ORIGIN: https://growthguysvip10.ca
@@ -116,6 +117,8 @@ jobs:
         env:
           PUBLICATION_JOB_STATUS: ${{ job.status }}
           PUBLICATION_DEPLOYMENT_URL: ${{ steps.deployment.outputs.page_url }}
+          PUBLICATION_DEPLOYMENT_OUTCOME: ${{ steps.deployment.outcome }}
+          PUBLICATION_READBACK_OUTCOME: ${{ steps.live_readback.outcome }}
         run: node scripts/write-publication-execution-receipt.mjs
       - name: Retain VIP10 deployment receipt and per-surface readback checklist
         if: always()

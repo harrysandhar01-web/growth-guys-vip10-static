@@ -176,7 +176,6 @@ jobs:
           node scripts/validate-seo-snapshot.mjs .pages-deploy
           node scripts/validate-current-record-projection.mjs .pages-deploy
       - name: Commit validated current records and projections
-        if: steps.owner.outputs.reused != 'true'
         env:
           RECORD: ${{ steps.owner.outputs.record_reference }}
         run: |
@@ -187,7 +186,7 @@ jobs:
           git config user.name "Owner-Approved GitHub Publication"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/
-          git diff --cached --quiet && exit 1
+          git diff --cached --quiet && exit 0
           git commit -m "Owner approved checkout record $RECORD"
           git push origin HEAD:main
       - uses: actions/configure-pages@v5
@@ -216,11 +215,14 @@ jobs:
       - name: Confirm optional public history and evidence indexes
         run: node scripts/confirm-public-record-indexes.mjs
       - name: Confirm canonical routes and slash variants before publication receipt
+        id: live_readback
         env:
           SITE_CODE: VIP10
           SITE_ORIGIN: https://growthguysvip10.ca
+          PAGES_DEPLOY_URL: ${{ steps.deploy.outputs.page_url }}
         run: node scripts/confirm-live-publication.mjs
       - name: Confirm authoritative live record and homepage
+        id: record_readback
         env:
           RECORD: ${{ steps.owner.outputs.record_reference }}
           DOMAIN: growthguysvip10.ca
@@ -252,6 +254,9 @@ jobs:
         env:
           PUBLICATION_JOB_STATUS: ${{ job.status }}
           PUBLICATION_DEPLOYMENT_URL: ${{ steps.deploy.outputs.page_url }}
+          PUBLICATION_DEPLOYMENT_OUTCOME: ${{ steps.deploy.outcome }}
+          PUBLICATION_READBACK_OUTCOME: ${{ steps.live_readback.outcome }}
+          PUBLICATION_RECORD_OUTCOME: ${{ steps.record_readback.outcome }}
         run: node scripts/write-publication-execution-receipt.mjs
       - name: Save authoritative publication receipt
         if: always()

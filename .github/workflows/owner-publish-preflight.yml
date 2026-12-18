@@ -3,6 +3,14 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - 'scripts/publication-completion.mjs'
+      - 'scripts/write-publication-execution-receipt.mjs'
+      - 'scripts/verify-publication-freshness.mjs'
+      - 'scripts/resolve-manual-cart-request.mjs'
+      - 'scripts/read-manual-checkout.mjs'
+      - 'scripts/test-publication-safeguards.mjs'
+      - 'scripts/test-publisher-workflows.py'
+      - '.github/workflows/automated-checkout-publish.yml'
       - 'scripts/owner-manual-publish.mjs'
       - 'scripts/owner-checkout-publish.mjs'
       - 'scripts/validate-checkout-evidence.mjs'
@@ -21,6 +29,14 @@ on:
       - '.github/workflows/owner-publish-preflight.yml'
   pull_request:
     paths:
+      - 'scripts/publication-completion.mjs'
+      - 'scripts/write-publication-execution-receipt.mjs'
+      - 'scripts/verify-publication-freshness.mjs'
+      - 'scripts/resolve-manual-cart-request.mjs'
+      - 'scripts/read-manual-checkout.mjs'
+      - 'scripts/test-publication-safeguards.mjs'
+      - 'scripts/test-publisher-workflows.py'
+      - '.github/workflows/automated-checkout-publish.yml'
       - 'scripts/owner-manual-publish.mjs'
       - 'scripts/owner-checkout-publish.mjs'
       - 'scripts/validate-checkout-evidence.mjs'
@@ -48,6 +64,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Test strict publication completion, immutable intake and freshness without merchant network
+        run: |
+          node --test scripts/test-publication-safeguards.mjs
+          python3 -B scripts/test-publisher-workflows.py
+          node scripts/test-manual-publication-repair.mjs
+          node scripts/test-manual-checkout-publication.mjs
       - name: Test privacy-safe Pages projection
         run: |
           node --check scripts/prepare-pages-tree.mjs

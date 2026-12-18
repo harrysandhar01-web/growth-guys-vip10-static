@@ -43,7 +43,13 @@ try {
   const record = readManualCheckout(file, code, previous);
   assert.equal(record.observed_at, date.toISOString());
   assert.equal(record.shipping, null);
-  assert.equal(readManualCheckout(file, code, { ...previous, evidence_event_key: record.event_key }).reused, true);
+  const accepted = { ...previous, evidence_event_key:record.event_key, evidence_sha256:record.original_screenshot.sha256,
+    observed_at:record.observed_at, observation_type:'checkout', product_name:record.product, quantity:record.quantity,
+    subtotal_cad:record.subtotal, discount_cad:record.discount, total_cad:record.total, shipping_cad:record.shipping,
+    currency_fee_discount_cad:record.currency_fee_discount, bitcoin_adjustment_cad:record.bitcoin_adjustment,
+    payment_method:record.payment_method, estimated_total:record.estimated_total };
+  assert.equal(readManualCheckout(file, code, accepted).reused, true);
+  assert.throws(() => readManualCheckout(file, code, {...accepted,total_cad:'0.00'}), /already_current_evidence_mismatch/);
   fs.writeFileSync(file, JSON.stringify({ ...request, checkout_code_applied: false }));
   assert.throws(() => readManualCheckout(file, code, previous), /requires_reviewed_checkout/);
   fs.writeFileSync(file, JSON.stringify(request));

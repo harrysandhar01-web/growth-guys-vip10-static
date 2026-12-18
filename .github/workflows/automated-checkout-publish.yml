@@ -42,6 +42,10 @@ jobs:
       - name: Retrieve and independently authenticate exact successful acceptance artifact
         id: accepted
         run: node tools/independent-runner/scripts/retrieve-automated-acceptance.mjs
+      - name: Require a genuine accepted candidate before any publication stage
+        env:
+          CANDIDATE: ${{ steps.accepted.outputs.candidate }}
+        run: test "$CANDIDATE" = true
       - name: Refuse a stale production source snapshot
         run: |
           set -euo pipefail
@@ -71,7 +75,7 @@ jobs:
           node scripts/validate-seo-snapshot.mjs .pages-deploy
           node scripts/validate-current-record-projection.mjs .pages-deploy
       - name: Commit only validated public projections without rewriting history
-        if: steps.accepted.outputs.candidate == 'true' && steps.projection.outputs.reused != 'true'
+        if: steps.accepted.outputs.candidate == 'true'
         env:
           RECORD: ${{ steps.projection.outputs.record_reference }}
         run: |
@@ -80,7 +84,7 @@ jobs:
           git config user.name 'Owner-Authorized Automated Publication'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add public/
-          git diff --cached --quiet && exit 1
+          git diff --cached --quiet && exit 0
           git commit -m "Publish accepted VIP10 checkout $RECORD"
           git push origin HEAD:main
       - uses: actions/configure-pages@v5
@@ -96,18 +100,23 @@ jobs:
           artifact_name: github-pages-${{ github.run_id }}-attempt-${{ github.run_attempt }}
         id: deploy
       - name: Independent uncached canonical, API, slash and evidence readback
+        id: live_readback
         if: steps.accepted.outputs.candidate == 'true'
         env:
           RUNNER_PROFILE: vip10
           RUNNER_OUTPUT: artifacts/automated-publication
+          PAGES_DEPLOY_URL: ${{ steps.deploy.outputs.page_url }}
         run: |
           node scripts/confirm-live-publication.mjs
           node tools/independent-runner/scripts/check-existing-record.mjs
+          node scripts/verify-publication-freshness.mjs
       - name: Preserve private publication execution diagnostics
         if: always()
         env:
           PUBLICATION_JOB_STATUS: ${{ job.status }}
           PUBLICATION_DEPLOYMENT_URL: ${{ steps.deploy.outputs.page_url }}
+          PUBLICATION_DEPLOYMENT_OUTCOME: ${{ steps.deploy.outcome }}
+          PUBLICATION_READBACK_OUTCOME: ${{ steps.live_readback.outcome }}
         run: node scripts/write-publication-execution-receipt.mjs
       - name: Retain execution and publication receipts (fixture or skipped states never claim publication)
         if: always()

@@ -38,19 +38,12 @@ try {
       PAYMENT_ADJUSTMENT_LABEL: previous.payment_adjustment_label || '', BITCOIN_ADJUSTMENT: previous.bitcoin_adjustment_cad || '0.00',
     }, encoding: 'utf8',
   });
-  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.notEqual(result.status, 0, 'missing required feed must fail closed');
   assert.match(result.stderr, /DOWNSTREAM_REPAIR_REQUIRED public_projection/);
   const repaired = JSON.parse(fs.readFileSync(currentPath, 'utf8'));
-  assert.equal(repaired.code, 'VIP10');
-  assert.equal(repaired.evidence_url, previous.evidence_url);
-  assert.equal(Object.hasOwn(repaired, 'evidence_event_key'), false, 'internal repair ID must not become evidence identity');
-  assert.equal(Object.hasOwn(repaired, 'timestamp_precision'), false, 'unknown timestamp precision must remain unknown');
-  assert.equal(Object.hasOwn(repaired, 'timestamp_uncertainty'), false, 'unknown timestamp uncertainty must remain unknown');
-  const auditPath = path.join(root, 'public/owner-records', repaired.record_reference, 'audit.json');
-  const audit = JSON.parse(fs.readFileSync(auditPath, 'utf8'));
-  assert.match(audit.correctionEventId, /^internal-correction-vip10-[a-f0-9]{24}$/);
-  assert.equal(audit.originalEvidence, previous.evidence_url);
-  console.log('VIP10 historical owner correction passed without external validator, new evidence, or evidence-identity mutation');
+  assert.deepEqual(repaired, previous, 'required projection failure must not write a partial current record');
+  assert.equal(fs.existsSync(path.join(root, 'public/owner-records', 'vip10-owner-' + previous.observed_at.replace(/[-:TZ.]/g, '').slice(0,14) + '-manual')), false);
+  console.log('VIP10 missing required projection failed without a partial record or invented evidence identity');
 } finally {
   process.chdir(originalCwd);
   fs.rmSync(root, { recursive: true, force: true });
