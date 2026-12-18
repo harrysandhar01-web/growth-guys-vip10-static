@@ -58,7 +58,14 @@ def webpage(relative):
 
 
 def bundle(relative):
-    return ('<meta property="og:image" content="' + IMAGE + '"/>'
+    detail = relative == 'owner-records/vip10-checkout-20261216052600-49727167244/index.html'
+    description = 'Dated VIP10 checkout evidence: MOTS-c, CAD 36.00 code savings, separate shipping and Interac adjustment, CAD 311.60 displayed total and original screenshot.'
+    extra = ('<meta name="description" content="' + description + '"/>'
+             '<meta property="og:url" content="' + ORIGIN + '/' + relative.removesuffix('index.html') + '"/>'
+             '<meta property="og:title" content="VIP10 checkout verification — December 16, 2026"/>'
+             '<meta property="og:description" content="' + description + '"/>'
+             '<meta property="og:type" content="article"/>') if detail else ''
+    return (extra + '<meta property="og:image" content="' + IMAGE + '"/>'
             '<meta property="og:site_name" content="' + SITE_NAME + '"/>'
             '<script type="application/ld+json" id="vip10-current-webpage-schema">' +
             json.dumps(webpage(relative), ensure_ascii=False, separators=(',', ':')) + '</script>').encode('utf-8')
