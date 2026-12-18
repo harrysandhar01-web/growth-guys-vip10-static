@@ -1154,6 +1154,22 @@
       "cartSubtotal": "80.00",
       "displayedTotal": "72.00",
       "evidenceUrl": "/evidence/2026-12-17-vip10-bpc157/vip10-cart-original.jpg"
+    },
+    {
+      "recordReference": "vip10-cart-6e3b85d025603a4004543c4e",
+      "recordUrl": "/owner-records/vip10-cart-6e3b85d025603a4004543c4e/",
+      "checkedAt": null,
+      "observedOn": "2026-12-18",
+      "observedTimezone": "America/Toronto",
+      "status": "cart-observation",
+      "recordType": "Cart observation",
+      "productName": "CJC-1295 no DAC 10 mg",
+      "currency": "CAD",
+      "code": "VIP10",
+      "discountAmount": "4.00",
+      "cartSubtotal": "40.00",
+      "displayedTotal": "36.00",
+      "evidenceUrl": "/evidence/manual-cart-20261218-vip10/original.jpg"
     }
   ],
   "health": {
