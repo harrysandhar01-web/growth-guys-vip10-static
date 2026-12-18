@@ -122,6 +122,10 @@ def main():
     for path, projected in outputs:
         path.write_text(projected)
         print(path.relative_to(public))
+    # Content edits and evidence observations have independent date provenance.
+    import runpy
+    dates = runpy.run_path(str(Path(__file__).with_name('project-page-modification-dates.py')))
+    dates['project'](public, code)
 
 
 if __name__ == '__main__':
