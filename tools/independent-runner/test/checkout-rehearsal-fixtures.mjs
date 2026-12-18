@@ -27,7 +27,21 @@ export function isolatedSite(root, profile) {
   if (fs.existsSync(path.join(source, fontProvenance))) fs.cpSync(path.join(source, fontProvenance), path.join(destination, fontProvenance), { recursive: true });
   json(path.join(destination, 'ISOLATED_CHECKOUT_REHEARSAL.json'), { fixtureOnly: true, merchantVerification: false, ownerAcceptance: false, publicDeployment: false });
   // Isolated copy only: freeze a prior authoritative date so this fixed historical fixture remains repeatable.
-  const priorPath = path.join(destination, 'public/api/current-record.json'); const prior = JSON.parse(fs.readFileSync(priorPath)); prior.observed_at = '2026-12-01T00:00:00.000Z'; json(priorPath, prior);
+  // Live owner confirmations are not confirmations of this synthetic checkout.
+  // Remove them in the isolated copy only; source originals remain untouched.
+  for (const relative of ['checkout-status.json', 'api/checkout-status.json', 'checkout-confirmation.json', 'api/checkout-confirmation.json']) fs.rmSync(path.join(destination, 'public', relative), {force: true});
+  const removeSourceConfirmation = directory => {
+    for (const entry of fs.readdirSync(directory, {withFileTypes: true})) {
+      const filename = path.join(directory, entry.name);
+      if (entry.isDirectory()) removeSourceConfirmation(filename);
+      else if (entry.name === 'owner-confirmation.json') fs.rmSync(filename);
+    }
+  };
+  const owners = path.join(destination, 'public/owner-records');
+  if (fs.existsSync(owners)) removeSourceConfirmation(owners);
+  const priorPath = path.join(destination, 'public/api/current-record.json'); const prior = JSON.parse(fs.readFileSync(priorPath)); prior.observed_at = '2026-12-01T00:00:00.000Z';
+  for (const field of ['verification_date', 'verification_date_precision', 'checkout_confirmation']) delete prior[field];
+  json(priorPath, prior);
   return destination;
 }
 export function captureFixture(root, profile, { quantity = profile === 'vip10' ? 1 : 2, observedAt = '2026-12-16T20:10:00.000Z' } = {}) {
