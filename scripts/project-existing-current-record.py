@@ -43,8 +43,8 @@ HOME_SEARCH_TITLE = 'Growth Guys Promo Code VIP10 | 10% Off'
 DESK_TITLE_SUFFIX = ' | The VIP10 Verification Desk'
 SCREENSHOT_LIMITATION_REF = 'vip10-checkout-20261216052600-49727167244'
 SCREENSHOT_LIMITATION_NOTE = ('Evidence note: The linked screenshot shows three MOTS-c items, CAD $360.00 subtotal, '
-                              'CAD $20.00 shipping, the CAD $32.40 Interac e-Transfer reduction, and CAD $311.60 total. '
-                              'It does not visibly show VIP10 or a CAD $36.00 coupon line.')
+                              'the Coupon: vip10 line with a CAD $36.00 reduction, CAD $20.00 shipping, '
+                              'the separate CAD $32.40 Interac e-Transfer reduction, and CAD $311.60 total.')
 # Only remove the trailing date tokens formerly appended by this projector.
 GENERATED_TITLE_DATES = re.compile(
     r'(?:\s*[·|]\s*(?:January|February|March|April|May|June|July|August|'
@@ -869,12 +869,17 @@ def sync_current_sitemap(public, record, dry_run=False):
 
 
 def project_current_record_detail(public, record):
-    """Add the known screenshot limitation to this record's derived detail page only."""
+    """Project the verified screenshot note into this record's derived HTML only."""
     if record.get('record_reference') != SCREENSHOT_LIMITATION_REF:
         return None
     detail_path = public / 'owner-records' / SCREENSHOT_LIMITATION_REF / 'index.html'
     source = detail_path.read_text()
     note = '<p class="evidence-scope-note">' + escape(SCREENSHOT_LIMITATION_NOTE) + '</p>'
+    existing = re.findall(r'<p class="evidence-scope-note">[\s\S]*?</p>', source)
+    if len(existing) > 1:
+        raise ValueError('current_record_detail_evidence_note_duplicated')
+    if existing:
+        source = source.replace(existing[0], note, 1)
     styled_link = '<p><a href="' + escape(record['evidence_url'], quote=True) + '" style="min-height:48px;display:inline-flex;align-items:center">View checkout evidence</a></p>'
     if note in source and styled_link in source:
         return detail_path, source

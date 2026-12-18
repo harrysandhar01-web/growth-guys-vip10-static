@@ -82,9 +82,9 @@ def project_owner_confirmation(html, confirmation, relative):
     text = f'{code}: {STATUS}. Owner-confirmed on {display} (Toronto; America/Toronto). Basis: explicit owner confirmation.'
     block = ('<!-- OWNER_CONFIRMATION_START -->'
              '<div id="owner-confirmation" data-source="owner_confirmation" data-confirmation-date="' + confirmation['confirmation_date'] + '">'
-             '<p><strong>' + escape(code + ': ' + STATUS) + '</strong></p>'
+             '<p><strong>' + escape(code + ': Verified at checkout') + '</strong></p>'
              '<p>Owner-confirmed on <time datetime="' + confirmation['confirmation_date'] + '">' + display + '</time> (Toronto; America/Toronto). Basis: explicit owner confirmation.</p>'
-             '</div><p><strong>Latest retained machine checkout record</strong> — dated evidence below.</p>'
+             '</div><p><strong>Latest retained checkout record</strong> — dated evidence below.</p>'
              '<!-- OWNER_CONFIRMATION_END -->')
     start, _ = modules[0]
     html = html[:start] + block + html[start:]

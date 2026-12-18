@@ -49,9 +49,11 @@ class OwnerConfirmationTests(unittest.TestCase):
             self.assertEqual(html.count('id="owner-confirmation"'), 1)
             self.assertEqual(html.count('id="owner-confirmation-schema"'), 1)
             start, end = Modules(html).modules[0]
-            self.assertIn('Verified working at checkout', html[start:end])
+            self.assertIn(CODE + ': Verified at checkout</strong></p><p>Owner-confirmed on ', html[start:end])
+            self.assertNotIn('Verified working at checkout</strong>', html[start:end])
             self.assertIn('December 17, 2026', html[start:end])
-            self.assertIn('Latest retained machine checkout record', html[start:end])
+            self.assertIn('Latest retained checkout record', html[start:end])
+            self.assertNotIn('Latest retained machine checkout record', html[start:end])
             self.assertIn('December 16, 2026', html[start:end])
             if CODE == 'GROWTH10':
                 self.assertLess(html.index('id="owner-confirmation"'), html.index('id="root"'))
