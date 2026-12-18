@@ -53,6 +53,7 @@ jobs:
           python3 -B scripts/test-vip10-technical-display.py
           python3 -B scripts/test-vip10-gate-repair.py
           python3 -B scripts/test-page-modification-dates.py
+          node --test scripts/test-operational-sitemap-policy.mjs
       - name: Reproject accepted current record and synchronize aliases
         run: |
           python3 scripts/project-existing-current-record.py

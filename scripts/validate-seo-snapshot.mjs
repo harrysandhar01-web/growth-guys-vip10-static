@@ -83,6 +83,9 @@ const lookupRoute = (route, routeMap) => {
   }
   return null;
 };
+// The owner explicitly excludes these two retained operational documents.
+// Their metadata and self-canonicals remain validated; customer routes are not exempt.
+const operationalSitemapPaths = new Set(['/evidence-system-status/', '/verification-ledger/']);
 
 if (!fs.existsSync(publicDir)) {
   console.error(JSON.stringify({ status: 'failed', error: 'public_directory_missing', publicDir }));
@@ -132,6 +135,7 @@ for (const location of rawLocs) {
   try { route = decodeURIComponent(url.pathname); }
   catch (error) { addIssue('sitemap_path_invalid_encoding', location, error.message); continue; }
   sitemapPaths.add(route);
+  if (operationalSitemapPaths.has(route)) addIssue('operational_route_in_sitemap', location);
   const mapped = lookupRoute(route, routeMap);
   if (!mapped) {
     addIssue('sitemap_route_unmapped', location);
@@ -202,7 +206,9 @@ for (const [file, routes] of mappedHtmlFiles) {
   if (!meaningful(metadata.title, 10, 2)) addIssue('indexable_route_title_not_meaningful', relative, metadata.title || 'title missing');
   if (!meaningful(metadata.descriptions[0] ?? '', 35, 4)) addIssue('indexable_route_description_not_meaningful', relative, metadata.descriptions[0] || 'description missing');
   if (!canonical || !expectedOrigin || canonical.origin !== expectedOrigin.origin) continue;
-  if (!sitemapUrls.has(canonical.href)) addIssue('indexable_route_missing_from_sitemap', relative, canonical.href);
+  const intentionalOperationalOmission = operationalSitemapPaths.has(canonical.pathname)
+    && relative === `${canonical.pathname.slice(1)}index.html`;
+  if (!intentionalOperationalOmission && !sitemapUrls.has(canonical.href)) addIssue('indexable_route_missing_from_sitemap', relative, canonical.href);
   const canonicalRoute = lookupRoute(canonical.pathname, routeMap);
   const canonicalFile = canonicalRoute ? safePublicFile(canonicalRoute.output) : null;
   if (!canonicalFile || canonicalFile !== file) addIssue('indexable_route_not_self_canonical', relative, `${canonical.href} maps to ${canonicalRoute?.output ?? '(unmapped)'}`);
