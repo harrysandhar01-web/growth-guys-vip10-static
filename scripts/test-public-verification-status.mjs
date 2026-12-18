@@ -90,3 +90,12 @@ test('date-only confirmation never redates original product, amounts, screenshot
     execFileSync(process.execPath,['scripts/validate-public-verification-status.mjs',out],{stdio:'pipe'});
   }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
+
+test('native workflow supplies actual deploy and readback outcomes to the completion gate',()=>{
+  const raw=fs.readFileSync('.github/workflows/owner-attested-checkout-publish.yml','utf8');
+  assert.ok(raw.includes('id: live_readback'));
+  assert.ok(raw.includes('PUBLICATION_READBACK_OUTCOME: ${{ steps.live_readback.outcome }}'));
+  assert.ok(raw.includes('PUBLICATION_DEPLOYMENT_OUTCOME: ${{ steps.deploy.outcome }}'));
+  assert.ok(!raw.includes('continue-on-error'));
+  assert.ok(!raw.includes('PUBLICATION_REQUIRED: false'));
+});

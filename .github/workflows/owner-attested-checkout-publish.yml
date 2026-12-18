@@ -82,6 +82,7 @@ jobs:
       - uses: actions/deploy-pages@v4
         id: deploy
       - name: Independently confirm all public routes and original evidence
+        id: live_readback
         env:
           SITE_CODE: VIP10
           SITE_ORIGIN: https://growthguysvip10.ca
@@ -100,6 +101,7 @@ jobs:
           PUBLICATION_JOB_STATUS: ${{ job.status }}
           PUBLICATION_DEPLOYMENT_URL: ${{ steps.deploy.outputs.page_url }}
           PUBLICATION_DEPLOYMENT_OUTCOME: ${{ steps.deploy.outcome }}
+          PUBLICATION_READBACK_OUTCOME: ${{ steps.live_readback.outcome }}
         run: node scripts/write-publication-execution-receipt.mjs
       - uses: actions/upload-artifact@v4
         if: always()
