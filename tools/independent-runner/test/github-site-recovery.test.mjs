@@ -13,6 +13,7 @@ test('missed original tick can run only the existing same-date engine after auth
 for (const [label, patch, reason] of [
   ['known403', { merchantStop: { cleared: false } }, 'known_HTTP403_security_stop_no_retry'],
   ['accepted same date', { currentRecord: { ...base.currentRecord, observed_at: '2026-12-17T05:02:00Z' } }, 'accepted_same_date_no_repeat'],
+  ['newer accepted record after delayed tick', { now: '2026-12-18T05:05:00Z', runCreatedAt: '2026-12-17T04:05:00Z', currentRecord: { ...base.currentRecord, observed_at: '2026-12-18T04:06:00Z' } }, 'newer_accepted_record_no_repeat'],
   ['active original', { runs: [{ id: 1, status: 'queued' }] }, 'due_run_exists_no_full_run_retry'],
   ['failed original', { runs: [{ id: 1, status: 'completed', conclusion: 'failure' }] }, 'due_run_exists_no_full_run_retry'],
   ['partial inventory', { inventoryComplete: false }, 'complete_due_run_inventory_required'],
@@ -52,7 +53,8 @@ for (const profile of ['vip10', 'growth10']) test(`${profile} CLI reserves befor
 });
 test('CLI known403 missing-run checkpoint makes zero write or merchant requests', async () => {
   const { dir, env, self } = context(); let writes = 0;
-  try { const x = await siteRecoveryMain(env, { apiOverride: async (_e, o) => { if (o) writes++; return self; }, clock: () => now, collect: async () => ({ profile: 'vip10', dateKey, run: null, captureRuns: [], captureInventoryComplete: true, publicRecord: base.currentRecord }) }); assert.equal(x.shouldRun, false); assert.equal(x.missedRunDecision.reason, 'known_HTTP403_security_stop_no_retry'); assert.equal(writes, 0); assert.match(fs.readFileSync(env.GITHUB_OUTPUT, 'utf8'), /should_run=false/); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  env.GITHUB_STEP_SUMMARY = path.join(dir, 'summary');
+  try { const x = await siteRecoveryMain(env, { apiOverride: async (_e, o) => { if (o) writes++; return self; }, clock: () => now, collect: async () => ({ profile: 'vip10', dateKey, run: null, captureRuns: [], captureInventoryComplete: true, publicRecord: base.currentRecord }) }); assert.equal(x.shouldRun, false); assert.equal(x.missedRunDecision.reason, 'known_HTTP403_security_stop_no_retry'); assert.match(fs.readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8'), /Checkout blocked/); assert.equal(writes, 0); assert.match(fs.readFileSync(env.GITHUB_OUTPUT, 'utf8'), /should_run=false/); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 test('CLI durable reservation failure prevents publisher POST', async () => {
   const { dir, env, self } = context(); let posts = 0;

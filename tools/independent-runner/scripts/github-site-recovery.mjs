@@ -14,6 +14,11 @@ function persistSiteRecoveryReceipt(receipt, env) {
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output, JSON.stringify(receipt, null, 2) + '\n');
   if (env.GITHUB_OUTPUT) fs.appendFileSync(env.GITHUB_OUTPUT, `should_run=${receipt.shouldRun}\ndate_key=${receipt.timing.dateKey}\nscheduled_at=${vancouverScheduledAt(receipt.timing.dateKey)}\nrecovery_ref=${receipt.reservation?.ref || ''}\n`);
+  if (env.GITHUB_STEP_SUMMARY && receipt.missedRunDecision?.reason === 'known_HTTP403_security_stop_no_retry' && !receipt.source) {
+    fs.appendFileSync(env.GITHUB_STEP_SUMMARY,
+      `### ${receipt.profile} · ${receipt.timing.dateKey} · Checkout blocked\n\nNo new capture was started by this checkpoint. Merchant access is unprovisioned or unconfirmed after HTTP 403. This timing receipt does not verify checkout, publication or live readback.\n`);
+    console.warn('::warning::Checkout blocked pending approved merchant access. See the timing receipt.');
+  }
   return receipt;
 }
 
