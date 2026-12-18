@@ -13,7 +13,7 @@ const profile = process.env.RUNNER_PROFILE;
 const root = path.resolve(process.env.REHEARSAL_OUTPUT);
 const token = randomBytes(32).toString('hex');
 const {server,backend} = await serve({chromium, profile, token, key:fs.readFileSync(process.env.BROWSER_KEY_FILE),
-  cert:fs.readFileSync(process.env.BROWSER_CERT_FILE),host:'127.0.0.1',port:0});
+  cert:fs.readFileSync(process.env.BROWSER_CERT_FILE),host:'127.0.0.1',port:0,fixture:true});
 try {
   const endpoint='wss://127.0.0.1:'+server.address().port+'/'+profile;
   const env={RUNNER_PROFILE:profile,TEST_BROWSER_ENDPOINT:endpoint,TEST_BROWSER_TOKEN:token};

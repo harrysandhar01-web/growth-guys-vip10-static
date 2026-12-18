@@ -5,10 +5,11 @@ import net from 'node:net';
 import { timingSafeEqual } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-export async function serve({chromium, profile, token, key, cert, port, host, headless=false}) {
+export async function serve({chromium, profile, token, key, cert, port, host, fixture=false}) {
   if (!['vip10','growth10'].includes(profile) || !/^[a-f0-9]{64}$/.test(token || ''))
     throw Error('dedicated_profile_and_random_256_bit_token_required');
-  const backend = await chromium.launchServer({host:'127.0.0.1',headless});
+  if (fixture && (host!=='127.0.0.1' || port!==0)) throw Error('loopback_test_service_required');
+  const backend = await chromium.launchServer({host:'127.0.0.1',headless:false,chromiumSandbox:!fixture});
   const target = new URL(backend.wsEndpoint());
   const secret = Buffer.from('Bearer ' + token);
   let active = false;

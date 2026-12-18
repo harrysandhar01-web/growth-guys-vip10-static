@@ -1,3 +1,4 @@
+import { assertRecordRoutes } from '../lib/checkout-readback.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -27,8 +28,7 @@ const record=JSON.parse(first.bytes);
 if(record.code!==code || record.status!=='Verified at checkout' || !record.record_reference || !Number.isFinite(Date.parse(record.observed_at)))throw Error('accepted_current_record_required');
 const fields=['code','status','record_reference','observed_at','product_name','quantity','subtotal_cad','discount_cad','total_cad','evidence_url','record_url'];
 if(expected) for(const field of fields) if(expected[field]!==record[field]) errors.push('source_mismatch:'+field);
-if(!record.record_reference.startsWith(profile+'-') || record.record_url!=='/owner-records/'+record.record_reference+'/'
-  || !record.evidence_url?.startsWith('/evidence/'+record.record_reference+'/')) throw Error('readback_site_record_binding_invalid');
+assertRecordRoutes(record,profile,expected);
 for(const route of ['/api/current-record','/api/current-record/','/owner-records/current.json']) {
  try {const r=await get(route),obj=JSON.parse(r.bytes);for(const field of fields)if(obj[field]!==record[field])throw Error('alias_mismatch:'+field);surfaces.push({route,status:r.status,matched:true});}catch(e){errors.push(String(e.message));}
 }

@@ -32,3 +32,17 @@ for (const profile of ['growth10','vip10']) {
     assert.throws(()=>unsealGuest({...enc,data:'aaaa'},token,profile),/integrity/);
   });
 }
+
+import {assertRecordRoutes} from '../lib/checkout-readback.mjs';
+test('readback binds automated evidence to its original event and manual evidence to its publication',()=>{
+  const ref='vip10-checkout-20261216052600-49727167244';
+  const record={record_reference:ref,record_url:'/owner-records/'+ref+'/',evidence_url:'/evidence/'+ref+'/checkout.jpg'};
+  assertRecordRoutes(record,'vip10',{});
+  const event='vip10-2026-12-17-github-123-1-1234567890000';
+  record.evidence_url='/evidence/'+event+'/checkout.png';
+  assertRecordRoutes(record,'vip10',{evidence_event_key:event});
+  for (const wrong of ['growth10-other','vip10-unrelated','../'+event]) {
+    assert.throws(()=>assertRecordRoutes(record,'vip10',{evidence_event_key:wrong}),/binding_invalid/);
+  }
+  assert.throws(()=>assertRecordRoutes(record,'growth10',{}),/binding_invalid/);
+});
