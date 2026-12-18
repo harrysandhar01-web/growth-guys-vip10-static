@@ -238,6 +238,13 @@ function ensureRecordMetadata(directory) {
 }
 ensureRecordMetadata(destination);
 
+// Reapply committed page-edit metadata and operational sitemap exclusions after
+// every source projector, including historical cart recovery; originals untouched.
+if (fs.existsSync(path.join(destination, 'CNAME')) && fs.existsSync(path.join(destination, 'sitemap.xml'))) {
+  const datesHelper = fileURLToPath(new URL('./project-page-modification-dates.py', import.meta.url));
+  execFileSync('python3', ['-B', '-c', 'import runpy,sys; runpy.run_path(sys.argv[1])["project"](sys.argv[2],sys.argv[3])',
+    datesHelper, destination, 'VIP10'], { encoding: 'utf8' });
+}
 
 // Regenerate the extensionless current-record alias from the sanitized JSON source.
 // This prevents stale alias bytes from surviving an otherwise clean deployment.

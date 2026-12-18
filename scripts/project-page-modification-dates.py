@@ -1,7 +1,7 @@
-"""Apply committed, genuine page-edit timestamps to sitemap entries only.
+"""Apply committed genuine page-edit dates to sitemap and matching WebPage JSON-LD.
 
-Evidence observation/publication timestamps are not page-edit timestamps. This
-projection is deterministic and never derives a new date from runtime 'now'.
+Evidence observation/publication dates and Article/ClaimReview dates are untouched.
+No runtime date is used to make evidence or page content appear fresher.
 """
 from datetime import datetime, timezone
 from pathlib import Path
@@ -21,6 +21,39 @@ def timestamp(value):
     return parsed.astimezone(timezone.utc)
 
 
+def page_schema(html, url, modified):
+    """Only repair a self-identified WebPage in the existing head; preserve body."""
+    if '</head>' not in html:
+        return html
+    head, rest = html.split('</head>', 1)
+    def apply(match):
+        raw = match.group(2)
+        value = json.loads(raw)
+        changed = False
+        def walk(node):
+            nonlocal changed
+            if isinstance(node, list):
+                for child in node:
+                    walk(child)
+            elif isinstance(node, dict):
+                types = node.get('@type', [])
+                types = types if isinstance(types, list) else [types]
+                if 'WebPage' in types and node.get('dateModified') and (node.get('url') == url or node.get('@id', '').split('#')[0] == url):
+                    date = max(modified, timestamp(node['dateModified'])) if node.get('dateModified') else modified
+                    rendered = date.isoformat(timespec='seconds').replace('+00:00', 'Z')
+                    if node.get('dateModified') != rendered:
+                        node['dateModified'] = rendered
+                        changed = True
+                if '@graph' in node:
+                    walk(node['@graph'])
+        walk(value)
+        if not changed:
+            return match.group(0)
+        return match.group(1) + json.dumps(value, ensure_ascii=False, separators=(',', ':')).replace('</', '<\/') + match.group(3)
+    pattern = r'(<script\b[^>]*\btype=["\']application/ld\+json["\'][^>]*>)([\s\S]*?)(</script>)'
+    return re.sub(pattern, apply, head, flags=re.I) + '</head>' + rest
+
+
 def project(public, code, manifest=MANIFEST):
     public = Path(public)
     sitemap = public / 'sitemap.xml'
@@ -33,6 +66,7 @@ def project(public, code, manifest=MANIFEST):
     if value['origin'] != origin or not isinstance(value['pages'], dict):
         raise ValueError('page_modification_origin_mismatch')
     entries = {}
+    staged = {}
     for path, modified_at in value['pages'].items():
         if not re.fullmatch(r'/(?:[a-z0-9-]+/)*', path) or path.startswith(('/api/', '/evidence/', '/observations/')):
             raise ValueError('page_modification_path_out_of_scope')
@@ -40,9 +74,12 @@ def project(public, code, manifest=MANIFEST):
         if not local.is_file() or local.is_symlink():
             raise ValueError('page_modification_html_missing:' + path)
         entries[origin + path] = timestamp(modified_at)
+        original_html = local.read_text()
+        updated_html = page_schema(original_html, origin + path, entries[origin + path])
+        if updated_html != original_html:
+            staged[local] = updated_html
     original = sitemap.read_text()
     changed = 0
-
     def apply(match):
         nonlocal changed
         block = match[0]
@@ -59,8 +96,17 @@ def project(public, code, manifest=MANIFEST):
         if updated != block:
             changed += 1
         return updated
-
     repaired = re.sub(r'<url\b[^>]*>[\s\S]*?</url>', apply, original)
+    # Validate all metadata/sitemap before writes; do not leave partial projections.
+    for local, content in staged.items():
+        local.write_text(content)
     if repaired != original:
         sitemap.write_text(repaired)
-    return {'changed': changed, 'basis': 'committed_actual_page_edit_timestamps', 'code': code}
+    manifest_file = public / 'deployment-manifest.json'
+    if manifest_file.exists():
+        deployment = json.loads(manifest_file.read_text())
+        count = len(re.findall(r'<loc\b', repaired, flags=re.I))
+        snapshot = deployment.setdefault('canonicalSnapshot', {})
+        snapshot.update(publicRouteCount=count, sitemapUrlCount=count)
+        manifest_file.write_text(json.dumps(deployment, indent=2) + '\n')
+    return {'changed': changed + len(staged), 'basis': 'committed_actual_page_edit_timestamps', 'code': code}

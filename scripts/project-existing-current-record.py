@@ -921,6 +921,11 @@ def main():
         print(path.relative_to(public).as_posix())
     print(f'{len(changed)} existing routes {"would be updated" if args.dry_run else "updated"}; accepted JSON/evidence, owner blocks and history untouched')
     sync_current_sitemap(public, record, args.dry_run)
+    if not args.dry_run:
+        # Reapply independently retained owner confirmation and actual page-edit
+        # dates after record projection; never replace observation evidence.
+        import subprocess
+        subprocess.run([sys.executable, '-B', str(Path(__file__).with_name('owner_confirmation_projection.py')), str(public)], check=True)
 
 
 if __name__ == '__main__':

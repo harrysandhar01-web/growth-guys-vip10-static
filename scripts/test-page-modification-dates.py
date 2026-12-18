@@ -70,6 +70,33 @@ class PageDatesTests(unittest.TestCase):
             self.assertIn(valuable,p.read_text())
             self.assertEqual((public/'verification-ledger.html').read_bytes(),b'historical-original')
 
+    def test_webpage_metadata_only_uses_committed_page_edit_not_verification_date(self):
+        with tempfile.TemporaryDirectory() as d:
+            public, manifest = self.fixture(Path(d))
+            schema = {'@context':'https://schema.org','@graph':[
+                {'@type':'WebPage','url':'https://growthguysgrowth10.ca/','dateModified':'2026-12-16T05:29:25Z'},
+                {'@type':'Article','dateModified':'2026-12-16T05:23:00Z'}]}
+            html='<html><head><title>Unchanged heading</title><script type="application/ld+json">'+json.dumps(schema)+'</script></head><body><h1>Unchanged heading</h1><time>Dec16 original</time></body></html>'
+            p=public/'index.html';p.write_text(html)
+            original_json=(public/'current-record.json').read_bytes()
+            original_image=(public/'checkout.jpg').read_bytes()
+            module.project(public,'GROWTH10',manifest)
+            updated=p.read_text()
+            import re
+            ld=json.loads(re.search(r'ld\+json">(.*?)</script>',updated)[1])
+            self.assertEqual(ld['@graph'][0]['dateModified'],'2026-12-18T06:18:00Z')
+            self.assertEqual(ld['@graph'][1],schema['@graph'][1])
+            self.assertEqual(updated.split('</head>')[1],html.split('</head>')[1])
+            self.assertEqual((public/'current-record.json').read_bytes(),original_json)
+            self.assertEqual((public/'checkout.jpg').read_bytes(),original_image)
+            self.assertEqual(module.project(public,'GROWTH10',manifest)['changed'],0)
+
+    def test_unrelated_or_later_webpage_metadata_not_backdated(self):
+        html='<head><script type="application/ld+json">'+json.dumps([
+            {'@type':'WebPage','url':'https://growthguysgrowth10.ca/','dateModified':'2026-12-19T05:30:00Z'},
+            {'@type':'WebPage','url':'https://example.invalid/','dateModified':'2026-12-01T00:00:00Z'}])+'</script></head><body>Same body</body>'
+        self.assertEqual(module.page_schema(html,'https://growthguysgrowth10.ca/',module.timestamp('2026-12-18T06:18:00Z')),html)
+
     def test_missing_manifest_is_noop_not_runtime_date(self):
         with tempfile.TemporaryDirectory() as d:
             public,manifest=self.fixture(Path(d));before=(public/'sitemap.xml').read_bytes();manifest.unlink()

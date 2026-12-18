@@ -102,7 +102,7 @@ export function validateCheckoutPackage(packagePath, profile) {
       previous.evidence_sha256 === p.original_screenshot.sha256 && previous.product_name === p.product &&
       previous.product_url === p.product_url && previous.subtotal_cad === p.subtotal && previous.discount_cad === p.discount &&
       previous.shipping_cad === p.shipping && previous.currency_fee_discount_cad === p.currency_fee_discount &&
-      previous.total_cad === p.total && previous.charge_usd === p.charge_usd && previous.publication_phase === 'owner_accepted', 'already_current_evidence_mismatch');
+      previous.total_cad === p.total && previous.charge_usd === p.charge_usd && ['owner_accepted', 'published'].includes(previous.publication_phase), 'already_current_evidence_mismatch');
   } else {
     // The package may have been captured before a later accepted publication
     // advanced the authoritative ledger. Reconcile lineage from the checked-in

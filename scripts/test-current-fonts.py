@@ -37,6 +37,9 @@ LIVE_PUBLICATION_OUTPUTS = frozenset([
     'public/deployment-manifest.json', 'public/feed.xml', 'public/sitemap.xml',
     'public/static-route-map.json', 'public/verification-archive/index.html',
     'public/verification-feed.json',
+    # Authenticated intake is a mutable request, not an original evidence record.
+    # The current byte-nonmutation test below still protects it during font work.
+    'operations/manual-cart-observation.json',
 ])
 
 
