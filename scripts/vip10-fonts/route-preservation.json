@@ -4,11 +4,11 @@
     {
       "path": "index.html",
       "before_sha256": "febcbbdc6af9e74aac312e71e504440caa59cc820fc5e4b093c9b53cfb5674c9",
-      "after_sha256": "2011d9217c4a5c4b7414cfcc3f8715af27cf551c37e1248e6aa6ee248f617b6d",
+      "after_sha256": "23bf6856a0551dfbbfa098ac34b2a40c6e40231cba2506cd6fbaa66d9c0508eb",
       "before_bytes": 42141,
-      "after_bytes": 41262,
-      "non_font_sha256": "acd9352bd83d814fe2d3f5c251ed218950fc8db69d41c0a4728e508c7f70775d",
-      "non_font_bytes": 41201,
+      "after_bytes": 42218,
+      "non_font_sha256": "3d3b28acf1c4b1468f96e89531c3dcbcc8a8cff744197790d072fd0a7021afdd",
+      "non_font_bytes": 42157,
       "external_tags_before": 5,
       "external_tags_after": 0,
       "local_stylesheets_after": 1
@@ -16,11 +16,11 @@
     {
       "path": "vip10/index.html",
       "before_sha256": "88eabebccdc71180a8b4aeef080e4cd416b7d6492fdbc9ab240cd1e3f692e670",
-      "after_sha256": "3345bebf39afceaff40eaa86811dd0c0a28d1abbce6bb882206b83a07e9b3d2b",
+      "after_sha256": "02ad8f7b05af4a6a73260362d44caecdfc78d18d46d920d502a534b4682a009a",
       "before_bytes": 28903,
-      "after_bytes": 28024,
-      "non_font_sha256": "15b1f9ccc5f9b475011ed47b2da39e5af2a8956b1f77c1553d4ad4b314cb3bdd",
-      "non_font_bytes": 27963,
+      "after_bytes": 28992,
+      "non_font_sha256": "3f4c45564ab6bae74a12252bcd2c8bd531498df61d041c396ef93f2ffad11a8a",
+      "non_font_bytes": 28931,
       "external_tags_before": 5,
       "external_tags_after": 0,
       "local_stylesheets_after": 1

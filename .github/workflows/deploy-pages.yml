@@ -54,6 +54,8 @@ jobs:
         run: |
           python3 scripts/project-existing-current-record.py
           node scripts/sync-api-aliases.mjs public
+          python3 scripts/owner_confirmation_projection.py public
+          python3 -B scripts/test-owner-confirmation-projection.py
       - name: Generate optional public history and evidence indexes
         run: node scripts/build-public-record-indexes.mjs
       - name: Sanitize Pages deployment tree

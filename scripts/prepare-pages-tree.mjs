@@ -101,7 +101,9 @@ function sanitizeJsonTree(directory) {
     const file = path.join(directory, entry.name);
     if (entry.isDirectory()) sanitizeJsonTree(file);
     else if (entry.isFile() && entry.name.endsWith('.json')) {
-      if (file === path.join(destination, 'deployment-manifest.json')) continue;
+      // Owner confirmation is a six-field public provenance artifact; preserve it verbatim.
+      if (file === path.join(destination, 'deployment-manifest.json') ||
+          file === path.join(destination, 'owner-confirmation.json')) continue;
       let value;
       try { value = JSON.parse(fs.readFileSync(file, 'utf8')); }
       catch { throw new Error('invalid_json_deployment_asset:' + path.relative(destination, file)); }
