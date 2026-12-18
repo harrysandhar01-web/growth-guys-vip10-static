@@ -87,6 +87,11 @@ test('date-only confirmation never redates original product, amounts, screenshot
     const html=fs.readFileSync(path.join(out,'index.html'),'utf8');
     const block=html.match(/<!-- CHECKOUT_CONFIRMATION_START -->[\s\S]*?<!-- CHECKOUT_CONFIRMATION_END -->/)[0];
     assert.ok(block.includes('2026-12-17'));assert.ok(!block.includes('311.60'));assert.ok(!block.includes('checkout.jpg'));assert.ok(!block.includes('MOTS-c'));
+    const rss=fs.readFileSync(path.join(out,'feed.xml'),'utf8');
+    const item=rss.match(/<!-- CHECKOUT_CONFIRMATION_RSS_START -->[\s\S]*?<!-- CHECKOUT_CONFIRMATION_RSS_END -->/)[0];
+    assert.ok(item.includes('2026-12-17'));assert.ok(!item.includes('<pubDate>'));assert.ok(!item.includes('311.60'));
+    projectPublicStatuses(source,out);
+    assert.equal(fs.readFileSync(path.join(out,'feed.xml'),'utf8'),rss);
     execFileSync(process.execPath,['scripts/validate-public-verification-status.mjs',out],{stdio:'pipe'});
   }finally{fs.rmSync(root,{recursive:true,force:true});}
 });

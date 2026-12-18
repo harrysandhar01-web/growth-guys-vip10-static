@@ -162,6 +162,20 @@ export function projectPublicStatuses(source, destination) {
       variants.record.checkout_confirmation = {...confirmation};
       fs.writeFileSync(variantsFile, JSON.stringify(variants, null, 2) + '\n');
     }
+    const rssFile = path.join(destination, 'feed.xml');
+    if (fs.existsSync(rssFile)) {
+      const marker = /<!-- CHECKOUT_CONFIRMATION_RSS_START -->[\s\S]*?<!-- CHECKOUT_CONFIRMATION_RSS_END -->/g;
+      const rss = fs.readFileSync(rssFile, 'utf8').replace(marker, '');
+      const url = 'https://growthguysvip10.ca/api/checkout-confirmation.json';
+      // RSS pubDate is optional. Omit it rather than inventing an observation
+      // time for a date-only attestation or reusing an old screenshot timestamp.
+      const item = '<!-- CHECKOUT_CONFIRMATION_RSS_START --><item><guid isPermaLink="true">' + url +
+        '</guid><title>VIP10: ' + APPROVED_STATUS + ' — ' + confirmation.verification_date + '</title><link>' + url +
+        '</link><description>Successful checkout confirmed for VIP10 on ' + confirmation.verification_date +
+        '. Product and checkout amounts in retained evidence remain tied to their original observation dates.</description></item><!-- CHECKOUT_CONFIRMATION_RSS_END -->';
+      if (!rss.includes('<channel>')) throw Error('checkout_confirmation_rss_channel_missing');
+      fs.writeFileSync(rssFile, rss.replace('<channel>', '<channel>' + item));
+    }
   }
   return {approved_status: APPROVED_STATUS, qualified_record_references:[...qualified].sort(), current_record_reference:current?.record_reference || null,
     current_observed_at:current?.observed_at || null, changed_files:changed};
