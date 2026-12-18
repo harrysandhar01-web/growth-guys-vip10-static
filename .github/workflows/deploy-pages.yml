@@ -52,7 +52,6 @@ jobs:
           python3 -B scripts/repair-current-guide-links.py --public-dir public --check
           python3 -B scripts/test-vip10-technical-display.py
           python3 -B scripts/test-vip10-gate-repair.py
-          python3 -B scripts/test-vip10-source-seo.py
           python3 -B scripts/test-page-modification-dates.py
       - name: Reproject accepted current record and synchronize aliases
         run: |
@@ -71,6 +70,7 @@ jobs:
           node scripts/validate-canonical-snapshot.mjs .pages-deploy
           node scripts/validate-seo-snapshot.mjs .pages-deploy
           node scripts/validate-current-record-projection.mjs .pages-deploy
+          python3 -B scripts/test-vip10-source-seo.py
           node scripts/test-pages-sanitizer.mjs
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
