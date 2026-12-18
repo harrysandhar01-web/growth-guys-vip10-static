@@ -61,6 +61,12 @@ on:
         default: cart-only
         options: [cart-only, checkout-payment-screen]
         description: "Retained pre-payment cart or checkout/payment-screen observation"
+      observation_timezone:
+        type: choice
+        required: false
+        default: America/Vancouver
+        options: [America/Vancouver, America/Toronto, UTC]
+        description: "Explicit owner-confirmed date convention for cart-only evidence; does not change checkout records"
       bitcoin_adjustment:
         type: string
         required: false
@@ -124,6 +130,7 @@ jobs:
           if (request.site !== "VIP10" || request.owner_confirmed !== true) throw Error("cart_request_site_or_approval_mismatch");
           const fields = {
             OBSERVED_EASTERN: request.observed_on_or_minute,
+            OBSERVATION_TIMEZONE: request.observation_timezone || "America/Vancouver",
             EVIDENCE_URL: request.evidence_url,
             PRODUCT_NAME: request.product,
             CART_SUBTOTAL: request.subtotal,
@@ -144,6 +151,7 @@ jobs:
           SITE_PROFILE: vip10
           PUBLICATION_MODE: ${{ inputs.mode }}
           OBSERVED_EASTERN: ${{ inputs.observed_eastern }}
+          MANUAL_CART_OBSERVATION_TIMEZONE: ${{ inputs.observation_timezone }}
           OBSERVED_ISO: ${{ inputs.observed_iso }}
           EVIDENCE_URL: ${{ inputs.evidence_url }}
           PRODUCT_NAME: ${{ inputs.product_name }}
@@ -166,6 +174,8 @@ jobs:
           OWNER_REASON: ${{ inputs.owner_reason }}
           OWNER_CONFIRMED: ${{ inputs.owner_confirmed }}
         run: |
+          node --test scripts/test-cart-observation-timezones.mjs
+          export CART_OBSERVATION_TIMEZONE="${MANUAL_CART_OBSERVATION_TIMEZONE:-${CART_OBSERVATION_TIMEZONE:-America/Vancouver}}"
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             export PUBLICATION_MODE=new OBSERVATION_SCOPE=cart-only OWNER_CONFIRMED=true
             export OWNER_REASON="Authenticated phone cart observation"

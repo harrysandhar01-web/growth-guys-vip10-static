@@ -26,7 +26,11 @@ export function publishCartObservation(profile, { code, domain }) {
   const day = new Date(observedOn + "T00:00:00Z");
   const localMinute = minute ? new Date(observedOn + "T" + minute + ":00Z") : null;
   const observed = minute ? new Date(observedOn + "T" + minute + ":00" + offset) : null;
-  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Vancouver", dateStyle: "short" }).format(new Date());
+  const observationTimezone = (process.env.CART_OBSERVATION_TIMEZONE || "America/Vancouver").trim();
+  if (!["America/Vancouver", "America/Toronto", "UTC"].includes(observationTimezone)) {
+    throw Error("invalid_cart_observation_timezone");
+  }
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: observationTimezone, dateStyle: "short" }).format(new Date());
   if (!Number.isFinite(+day) || day.toISOString().slice(0, 10) !== observedOn || observedOn > today ||
       (observed && (!Number.isFinite(+observed) || localMinute.toISOString().slice(11, 16) !== minute || +observed > Date.now()))) {
     throw Error("invalid_cart_observation_date_or_minute");
@@ -34,7 +38,8 @@ export function publishCartObservation(profile, { code, domain }) {
   const observedAt = observed?.toISOString() ?? null;
   const precision = observed ? "minute" : "date";
   const dateLabel = new Intl.DateTimeFormat("en-CA", { dateStyle: "long", timeZone: "UTC" }).format(day);
-  const timeLabel = minute ? dateLabel + " at approximately " + minute + " (" + offset + ")" : dateLabel;
+  const datedLabel = dateLabel + " (" + observationTimezone + ")";
+  const timeLabel = minute ? datedLabel + " at approximately " + minute + " (" + offset + ")" : datedLabel;
 
   function amount(name) {
     const value = (process.env[name] || "").trim();
@@ -72,6 +77,7 @@ export function publishCartObservation(profile, { code, domain }) {
     const record = {
       code, record_reference: id, record_url: recordUrl, canonical_url: canonical,
       status, observation_type: "cart", observed_on: observedOn, observed_at: observedAt,
+      observed_timezone: observationTimezone, observed_date_label: datedLabel,
       timestamp_precision: precision, published_at: now, currency: "CAD",
       product_name: product, subtotal_cad: subtotal, discount_cad: discount, total_cad: total,
       ...(quantity !== null ? { quantity } : {}),
@@ -93,19 +99,19 @@ export function publishCartObservation(profile, { code, domain }) {
 
     const feed = json("verification-feed.json");
     if (Array.isArray(feed.records)) {
-      feed.records.push({recordReference:id, recordUrl, checkedAt:observedAt, observedOn, status:"cart-observation", recordType:status, productName:product, currency:"CAD", code, discountAmount:discount, cartSubtotal:subtotal, displayedTotal:total, evidenceUrl:evidence});
+      feed.records.push({recordReference:id, recordUrl, checkedAt:observedAt, observedOn, observedTimezone:observationTimezone, status:"cart-observation", recordType:status, productName:product, currency:"CAD", code, discountAmount:discount, cartSubtotal:subtotal, displayedTotal:total, evidenceUrl:evidence});
     } else {
       if (!Array.isArray(feed.items)) throw Error("cart_feed_schema_changed");
-      feed.items.push({id, url:canonical, title, date_published:now, _observed_on:observedOn, _observed_at:observedAt, content_text:code + " was shown in the cart on " + dateLabel + ".", attachments:[{url:"https://" + domain + evidence, mime_type:evidence.endsWith(".webp") ? "image/webp" : evidence.endsWith(".png") ? "image/png" : "image/jpeg"}]});
+      feed.items.push({id, url:canonical, title, date_published:now, _observed_on:observedOn, _observed_at:observedAt, _observed_timezone:observationTimezone, content_text:code + " was shown in the cart on " + datedLabel + ".", attachments:[{url:"https://" + domain + evidence, mime_type:evidence.endsWith(".webp") ? "image/webp" : evidence.endsWith(".png") ? "image/png" : "image/jpeg"}]});
     }
     const rss = read("feed.xml");
     if (!rss.includes("<channel>")) throw Error("invalid_cart_rss");
-    const rssItem = "<item><guid>" + canonical + "</guid><title>" + title + "</title><link>" + canonical + "</link><pubDate>" + new Date(now).toUTCString() + "</pubDate><description>Cart observation on " + escape(dateLabel) + ".</description></item>";
+    const rssItem = "<item><guid>" + canonical + "</guid><title>" + title + "</title><link>" + canonical + "</link><pubDate>" + new Date(now).toUTCString() + "</pubDate><description>Cart observation on " + escape(datedLabel) + ".</description></item>";
     const sitemap = read("sitemap.xml");
     if (!sitemap.includes("</urlset>")) throw Error("invalid_cart_sitemap");
     const archive = read("verification-archive/index.html");
     if (!/<\/body>/i.test(archive)) throw Error("invalid_cart_archive");
-    const archiveEntry = '<section aria-label="Cart observation"><h2>' + title + '</h2><p><a href="' + recordUrl + '">' + escape(dateLabel) + ' cart observation</a></p></section>';
+    const archiveEntry = '<section aria-label="Cart observation"><h2>' + title + '</h2><p><a href="' + recordUrl + '">' + escape(datedLabel) + ' cart observation</a></p></section>';
     const routes = json("static-route-map.json");
     const manifest = json("deployment-manifest.json");
     if (!Number.isInteger(manifest.canonicalSnapshot?.publicRouteCount)) throw Error("cart_route_count_missing");

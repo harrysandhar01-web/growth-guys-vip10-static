@@ -1,0 +1,23 @@
+{
+  "site": "VIP10",
+  "observation_scope": "cart-only",
+  "customer_date": "2026-12-18",
+  "observation_timezone": "America/Toronto",
+  "date_basis": "Owner explicitly confirmed December 18 UTC/Toronto label at 2026-12-18T05:22:44Z",
+  "timestamp_precision": "date",
+  "observed_at": null,
+  "original_submission_at": "2026-12-18T05:20:57Z",
+  "submission_timestamp_is_not_capture_timestamp": true,
+  "product": "CJC-1295 no DAC 10 mg",
+  "quantity": 1,
+  "subtotal_cad": "40.00",
+  "discount_cad": "4.00",
+  "estimated_total_cad": "36.00",
+  "shipping_display": "Calculated at checkout",
+  "evidence_url": "/evidence/manual-cart-20261218-vip10/original.jpg",
+  "original_filename": "24886.jpg",
+  "original_sha256": "6e3b85d025603a4004543c4eae8de588a45071379968abbd930cf91912d493b2",
+  "owner_confirmed": true,
+  "preserve_current_checkout_record": true,
+  "no_checkout_or_order_action_performed_by_agent": true
+}
