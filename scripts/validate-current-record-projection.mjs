@@ -13,7 +13,18 @@ if (existsSync(joinFile(ownerDir,"owner-publication-state.json")) || retainedRef
   const alias=j(existsSync(joinFile(ownerDir,"api/current-record/index.html")) ? "api/current-record/index.html" : "api/current-record");
   const archived = retainedArchive && existsSync(retainedArchive) ? JSON.parse(readFileSync(retainedArchive,"utf8")) : null;
   if (!archived) throw Error("accepted_archive_record_missing");
-  for (const key of Object.keys(record)) if (JSON.stringify(record[key]) !== JSON.stringify(archived[key])) throw Error("accepted_archive_current_mismatch:"+key);
+  const dateFields = new Set(['verification_date','verification_date_precision']);
+  if ([...dateFields].some(key => Object.hasOwn(record,key))) {
+    const confirmation = j('api/checkout-confirmation.json');
+    if (Object.keys(confirmation).sort().join(',') !== 'code,status,verification_date' ||
+        confirmation.code !== record.code || confirmation.status !== 'Verified at Checkout' ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(confirmation.verification_date || '') ||
+        record.verification_date !== confirmation.verification_date || record.verification_date_precision !== 'date' ||
+        alias.verification_date !== record.verification_date || alias.verification_date_precision !== 'date') {
+      throw Error('current_checkout_confirmation_date_mismatch');
+    }
+  }
+  for (const key of Object.keys(record)) if (!dateFields.has(key) && JSON.stringify(record[key]) !== JSON.stringify(archived[key])) throw Error("accepted_archive_current_mismatch:"+key);
   const state=existsSync(joinFile(ownerDir,"owner-publication-state.json")) ? j("owner-publication-state.json") : {
     profile: {VIP10:"vip10",GROWTH10:"growth10"}[archived.code], latest: archived.record_reference, observedAt: archived.observed_at
   };

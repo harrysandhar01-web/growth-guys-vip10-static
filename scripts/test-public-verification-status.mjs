@@ -83,6 +83,17 @@ test('date-only confirmation never redates original product, amounts, screenshot
     publishAttestation(source,input,'harrysandhar01-web',now);
     execFileSync(process.execPath,['scripts/prepare-pages-tree.mjs',source,out],{stdio:'pipe'});
     const current=JSON.parse(fs.readFileSync(path.join(out,'api/current-record.json')));
+    for (const relative of ['api/current-record.json','current-record.json','owner-records/current.json','api/current-record/index.html']) {
+      const alias=JSON.parse(fs.readFileSync(path.join(out,relative)));
+      assert.equal(alias.verification_date,'2026-12-17');
+      assert.equal(alias.verification_date_precision,'date');
+      assert.equal(alias.checkout_confirmation.verification_date,alias.verification_date);
+      assert.equal(alias.status,APPROVED_STATUS);
+      assert.equal(alias.observed_at,'2026-12-16T05:26:00.000Z');
+      assert.equal(alias.total_cad,'311.60');
+    }
+    const variants=JSON.parse(fs.readFileSync(path.join(out,'api/variants/index.html')));
+    assert.equal(variants.record.verification_date,'2026-12-17');
     assert.equal(current.observed_at,'2026-12-16T05:26:00.000Z');assert.equal(current.total_cad,'311.60');
     const html=fs.readFileSync(path.join(out,'index.html'),'utf8');
     const block=html.match(/<!-- CHECKOUT_CONFIRMATION_START -->[\s\S]*?<!-- CHECKOUT_CONFIRMATION_END -->/)[0];
@@ -93,6 +104,13 @@ test('date-only confirmation never redates original product, amounts, screenshot
     projectPublicStatuses(source,out);
     assert.equal(fs.readFileSync(path.join(out,'feed.xml'),'utf8'),rss);
     execFileSync(process.execPath,['scripts/validate-public-verification-status.mjs',out],{stdio:'pipe'});
+    execFileSync(process.execPath,['scripts/validate-current-record-projection.mjs',out],{stdio:'pipe'});
+    const currentFile=path.join(out,'api/current-record.json'),original=fs.readFileSync(currentFile);
+    fs.writeFileSync(currentFile,JSON.stringify({...current,verification_date:'2026-12-16'}));
+    assert.throws(()=>execFileSync(process.execPath,['scripts/validate-current-record-projection.mjs',out],{stdio:'pipe'}),/current_checkout_confirmation_date_mismatch/);
+    fs.writeFileSync(currentFile,JSON.stringify({...current,total_cad:'999.00'}));
+    assert.throws(()=>execFileSync(process.execPath,['scripts/validate-current-record-projection.mjs',out],{stdio:'pipe'}),/accepted_archive_current_mismatch:total_cad/);
+    fs.writeFileSync(currentFile,original);
   }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
 

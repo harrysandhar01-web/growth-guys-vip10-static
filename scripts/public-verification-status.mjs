@@ -137,8 +137,8 @@ export function projectPublicStatuses(source, destination) {
   };
   walk(destination);
   if (confirmation) {
-    // A separate nested code/date claim never replaces the commercial record's
-    // observed_at, published_at, record_reference, product, amounts or image.
+    // The accepted calendar date is authoritative at the current API's top
+    // level. Commercial observation facts remain unchanged and separately dated.
     const projectedFiles = ['api/current-record.json','owner-records/current.json','current-record.json',
       'api/current-record/index.html','verification-feed.json','api/verification-feed.json',
       'api/verification-history.json'];
@@ -147,6 +147,10 @@ export function projectPublicStatuses(source, destination) {
       if (!fs.existsSync(file)) continue;
       const value = JSON.parse(fs.readFileSync(file, 'utf8'));
       value.checkout_confirmation = {...confirmation};
+      if (['api/current-record.json','owner-records/current.json','current-record.json','api/current-record/index.html'].includes(relative)) {
+        value.verification_date = confirmation.verification_date;
+        value.verification_date_precision = 'date';
+      }
       fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
     }
     const recordFile = path.join(destination, 'owner-records', current.record_reference, 'record.json');
@@ -160,6 +164,8 @@ export function projectPublicStatuses(source, destination) {
       const variants = JSON.parse(fs.readFileSync(variantsFile, 'utf8'));
       variants.checkout_confirmation = {...confirmation};
       variants.record.checkout_confirmation = {...confirmation};
+      variants.record.verification_date = confirmation.verification_date;
+      variants.record.verification_date_precision = 'date';
       fs.writeFileSync(variantsFile, JSON.stringify(variants, null, 2) + '\n');
     }
     const rssFile = path.join(destination, 'feed.xml');
