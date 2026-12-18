@@ -123,6 +123,10 @@ export function projectPublicStatuses(source, destination) {
         let text = before
           .replace(/<!--\s*OWNER_CONFIRMATION_START\s*-->[\s\S]*?<!--\s*OWNER_CONFIRMATION_END\s*-->\n?/g, '')
           .replace(/<script\b[^>]*\bid=["']owner-confirmation-schema["'][^>]*>[\s\S]*?<\/script>\n?/gi, '');
+        // Review cadence belongs to its own guide, not beside a result badge.
+        if (['index.html','vip10/index.html'].includes(relative)) {
+          text = text.replace(/<section\b[^>]*aria-labelledby=["']verification-cadence-heading["'][^>]*>[\s\S]*?<\/section>/gi, '');
+        }
         // Rows retain their dates, IDs, products and arithmetic. Their historical
         // outcome/type labels do not establish a final checkout verification.
         text = text.replace(/<tr\b[\s\S]*?<\/tr>/gi, row => cleanStatusText(row, [...qualified].some(ref => row.includes(ref)))

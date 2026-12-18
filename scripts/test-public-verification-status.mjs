@@ -10,6 +10,17 @@ import {publishAttestation, validateAttestation} from './publish-owner-checkout-
 const now = new Date('2026-12-18T10:00:00Z');
 const input = {code:'VIP10',verification_date:'2026-12-17',checkout_confirmed:true};
 
+// Fixed historical assertions belong only to isolated copies. A later genuine
+// current record/date must never break the next owner's publication policy test.
+function copyHistoricalFixture(destination) {
+  fs.cpSync('public',destination,{recursive:true});
+  const original=fs.readFileSync('public/owner-records/vip10-checkout-20261216052600-49727167244/record.json');
+  for(const relative of ['api/current-record.json','owner-records/current.json','current-record.json']) {
+    const target=path.join(destination,relative);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,original);
+  }
+  fs.writeFileSync(path.join(destination,'api/checkout-confirmation.json'),JSON.stringify({code:'VIP10',verification_date:input.verification_date,status:APPROVED_STATUS},null,2)+'\n');
+}
+
 test('screenshot-optional date-only checkout confirmation is minimal and authenticated',()=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'vip10-attestation-'));
   try {
@@ -55,7 +66,7 @@ test('final Pages boundary protects original source and every image while cleani
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'vip10-policy-'));
   try {
     const source=path.join(root,'public'),out=path.join(root,'pages');
-    fs.cpSync('public',source,{recursive:true});
+    copyHistoricalFixture(source);
     const hashes=dir=>new Map(fs.readdirSync(dir,{recursive:true}).filter(f=>fs.statSync(path.join(dir,f)).isFile()).map(f=>[f,crypto.createHash('sha256').update(fs.readFileSync(path.join(dir,f))).digest('hex')]));
     const before=hashes(source);
     execFileSync(process.execPath,['scripts/prepare-pages-tree.mjs',source,out],{stdio:'pipe'});
@@ -79,7 +90,7 @@ test('final Pages boundary protects original source and every image while cleani
 test('date-only confirmation never redates original product, amounts, screenshot or evidence record',()=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'vip10-confirmed-projection-'));
   try{
-    const source=path.join(root,'source'),out=path.join(root,'pages');fs.cpSync('public',source,{recursive:true});
+    const source=path.join(root,'source'),out=path.join(root,'pages');copyHistoricalFixture(source);
     publishAttestation(source,input,'harrysandhar01-web',now);
     execFileSync(process.execPath,['scripts/prepare-pages-tree.mjs',source,out],{stdio:'pipe'});
     const current=JSON.parse(fs.readFileSync(path.join(out,'api/current-record.json')));
@@ -126,7 +137,7 @@ test('native workflow supplies actual deploy and readback outcomes to the comple
 test('native build rejects contradictory current dates in each homepage block and every current API alias',()=>{
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'vip10-current-dates-'));
   try {
-    const source=path.join(root,'source'),out=path.join(root,'pages');fs.cpSync('public',source,{recursive:true});
+    const source=path.join(root,'source'),out=path.join(root,'pages');copyHistoricalFixture(source);
     const sha=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
     const before=new Map(fs.readdirSync(source,{recursive:true}).filter(f=>fs.statSync(path.join(source,f)).isFile()).map(f=>[f,sha(path.join(source,f))]));
     execFileSync(process.execPath,['scripts/prepare-pages-tree.mjs',source,out],{stdio:'pipe'});

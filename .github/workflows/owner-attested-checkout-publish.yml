@@ -47,7 +47,7 @@ jobs:
           git fetch --no-tags origin main
           test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
       - name: Test code and date-only publication policy
-        run: node --test scripts/test-public-verification-status.mjs
+        run: node --test scripts/test-public-verification-status.mjs scripts/test-daily-review-guide.mjs
       - name: Retain only confirmed code and calendar date
         env:
           CHECKOUT_CODE: ${{ inputs.code }}
