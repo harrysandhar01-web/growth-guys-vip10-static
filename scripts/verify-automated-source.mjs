@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { validateCheckoutPackage } from './validate-checkout-evidence.mjs';
+import { captureDateKey } from './validate-checkout-evidence-v2.mjs';
 
 export const AUTOMATED_ACCEPTANCE = Object.freeze({ workflowPath: '.github/workflows/automated-checkout-accept.yml', workflowName: 'Automated checkout acceptance (nonpublishing)', artifactName: 'automated-checkout-acceptance', receiptPath: 'operations/accepted-checkout.json' });
 const sites = { vip10: { code: 'VIP10', repository: 'harrysandhar01-web/growth-guys-vip10-static' }, growth10: { code: 'GROWTH10', repository: 'harrysandhar01-web/growth-guys-growth10-static' } };
@@ -20,6 +21,8 @@ export function checkAutomatedSourceMetadata({ run, artifacts, receipt, profile,
   demand(String(run.id) === String(receipt.acceptance_workflow_run_id) && run.status === 'completed' && run.conclusion === 'success', 'exact_successful_acceptance_run_required');
   demand(run.path === AUTOMATED_ACCEPTANCE.workflowPath && run.name === AUTOMATED_ACCEPTANCE.workflowName, 'exact_acceptance_workflow_required');
   demand(['schedule', 'workflow_dispatch'].includes(run.event) && run.head_branch === 'main' && run.actor?.login === 'harrysandhar01-web' && run.triggering_actor?.login === 'harrysandhar01-web', 'authenticated_owner_main_source_required');
+  if (run.event === 'workflow_dispatch') demand(receipt.acceptance_event_name === run.event && Number.isFinite(Date.parse(run.created_at)) && receipt.acceptance_run_created_at === new Date(run.created_at).toISOString() && Number.isFinite(Date.parse(receipt.observed_at)) && Date.parse(receipt.observed_at) >= Date.parse(run.created_at) && receipt.acceptance_date_key === captureDateKey(run.created_at) && receipt.acceptance_date_key === captureDateKey(receipt.observed_at), 'exact_manual_event_date_provenance_required');
+  else demand(!receipt.acceptance_event_name || receipt.acceptance_event_name === run.event, 'source_event_provenance_mismatch');
   demand(/^[a-f0-9]{40}$/.test(run.head_sha || '') && run.head_sha === receipt.acceptance_source_revision && /^[a-f0-9]{40}$/.test(currentRevision || ''), 'immutable_source_revision_mismatch');
   demand(receipt.schemaVersion === 2 && receipt.status === 'authoritative_acceptance' && receipt.profile === profile && receipt.site === cfg.code && receipt.code === cfg.code && receipt.owner === 'harrysandhar01-web' && receipt.publication_authorized === false, 'exact_owner_acceptance_required');
   demand(receipt.acceptance_workflow_name === AUTOMATED_ACCEPTANCE.workflowName && receipt.acceptance_artifact_name === AUTOMATED_ACCEPTANCE.artifactName && typeof receipt.owner_reason === 'string' && receipt.owner_reason.trim(), 'acceptance_workflow_artifact_or_owner_reason_mismatch');

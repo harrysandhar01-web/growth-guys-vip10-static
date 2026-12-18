@@ -11,7 +11,12 @@ test('checkout receives the same image selected by the validated hosted route', 
   assert.ok(step, 'checkout step missing');
   assert.ok(step.includes("          APPROVED_RUNNER_IMAGE: ${{ needs.timing.outputs.access_ready == 'true' && runner.environment == 'github-hosted' && fromJSON(needs.timing.outputs.runs_on)[0] || '' }}\n"),
     'pass the selected label only for an authorized GitHub-hosted job');
-  assert.equal(workflow.match(/APPROVED_RUNNER_IMAGE:/g)?.length, 1);
+  const hostGuard = capture.split('\n      - ').find(block => block.includes('manual-live-identity.mjs verify-host'));
+  assert.equal(workflow.match(/APPROVED_RUNNER_IMAGE:/g)?.length, hostGuard ? 2 : 1);
+  if (hostGuard) {
+    assert.ok(hostGuard.includes("          APPROVED_RUNNER_IMAGE: ${{ needs.timing.outputs.access_ready == 'true' && runner.environment == 'github-hosted' && fromJSON(needs.timing.outputs.runs_on)[0] || '' }}\n"));
+    assert.ok(capture.indexOf('manual-live-identity.mjs verify-host') < capture.indexOf('      - name: Install independently hosted anonymous browser'));
+  }
 });
 
 if (process.env.GITHUB_ACTIONS === 'true') {

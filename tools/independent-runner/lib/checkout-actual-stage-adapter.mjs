@@ -6,6 +6,7 @@ import { recoverCheckoutStage } from './checkout-stage-recovery.mjs';
 import { atomicJson, fileHash, readJson } from './checkout-runner-state.mjs';
 import { localDate } from './checkout-runner-integrity.mjs';
 import { SITE_DESTINATIONS } from './checkout-capture-package.mjs';
+import { verifyManualLiveGuard, manualLiveCurrentDecision } from './manual-live-identity.mjs';
 
 const WORKFLOW = '.github/workflows/automated-checkout-accept.yml';
 const semantic = /checkout_evidence_invalid|checkout_capture_invalid|checkout_acceptance_(?:invalid|gate)|integrity|mismatch|not_blank|unconfirmed|forbidden|unauthorized|challenge/i;
@@ -77,12 +78,10 @@ function shell(script, args, root, env) {
   });
 }
 
-function bindContext(env) {
+function bindContext(env, manualIdentity) {
   const profile = env.SITE_PROFILE, cfg = SITE_DESTINATIONS[profile];
   if (!cfg || env.RUNNER_PROFILE !== profile || env.GITHUB_ACTIONS !== 'true' || env.GITHUB_ACTOR !== 'harrysandhar01-web' || env.GITHUB_REF !== 'refs/heads/main' || env.GITHUB_REPOSITORY !== cfg.repository || env.GITHUB_WORKFLOW_REF !== `${cfg.repository}/${WORKFLOW}@refs/heads/main` || !natural(env.GITHUB_RUN_ID) || !natural(env.GITHUB_RUN_ATTEMPT) || !/^[a-f0-9]{40}$/.test(env.GITHUB_SHA || '')) throw Error('post_capture_authenticated_same_site_original_required');
-  // Manual-live has no equivalent authenticated scheduled date/reservation contract.
-  // Do not silently weaken scheduled identity to admit it.
-  if (env.GITHUB_EVENT_NAME !== 'schedule') throw Error('post_capture_manual_live_exact_reservation_adapter_unfinished');
+  if (env.GITHUB_EVENT_NAME !== 'schedule' && !manualIdentity) throw Error('post_capture_authenticated_manual_live_identity_required');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(env.RUNNER_DATE || '') || !env.RUNNER_STATE_DIR || !env.RUNNER_OUTPUT || !env.SITE_SOURCE_ROOT) throw Error('post_capture_exact_state_paths_required');
   const root = path.resolve(env.SITE_SOURCE_ROOT), directory = path.resolve(env.RUNNER_STATE_DIR, profile, env.RUNNER_DATE);
   if (fs.realpathSync(root) !== root || fs.realpathSync(directory) !== directory) throw Error('post_capture_exact_state_paths_required');
@@ -111,8 +110,10 @@ function bindContext(env) {
   }
   const identity = { profile, dateKey: env.RUNNER_DATE, repository: cfg.repository, workflow: WORKFLOW,
     runId: env.GITHUB_RUN_ID, sourceRevision: env.GITHUB_SHA, originalAttempt: String(provenance.runAttempt),
-    observedAt: raw.observedAt, packageSha256: fileHash(rawPath), screenshotSha256: raw.evidence.sha256 };
-  return { root, directory, rawPath, raw, cfg, profile, immutableFiles, identity, fixtureOnly };
+    observedAt: raw.observedAt, packageSha256: fileHash(rawPath), screenshotSha256: raw.evidence.sha256,
+    ...(manualIdentity ? { eventName: manualIdentity.eventName, runCreatedAt: manualIdentity.runCreatedAt, reservationRef: manualIdentity.reservationRef } : {}) };
+  if (manualIdentity && Date.parse(raw.observedAt) < Date.parse(manualIdentity.runCreatedAt)) throw Error('post_capture_observation_precedes_manual_run');
+  return { root, directory, rawPath, raw, cfg, profile, immutableFiles, identity, fixtureOnly, manualIdentity };
 }
 function exactValidation(receipt, pkg, packagePath, context) {
   if (!['validated_checkout_candidate', 'validated_existing_checkout_record'].includes(receipt.status) || receipt.profile !== context.profile || receipt.code !== context.cfg.code || receipt.event_key !== pkg.event_key || receipt.observed_at !== context.raw.observedAt || receipt.package_sha256 !== fileHash(packagePath) || receipt.screenshot_sha256 !== context.raw.evidence.sha256) throw Error('post_capture_official_validation_integrity_mismatch');
@@ -241,6 +242,7 @@ function verifyStaged(context) {
 function verifyAccepted(file, context, fields) {
   const r = readJson(regular(file));
   if (r.schemaVersion !== 2 || r.status !== 'authoritative_acceptance' || r.profile !== context.profile || r.code !== context.cfg.code || r.owner !== 'harrysandhar01-web' || r.evidence_package !== fields.evidence_package || r.package_sha256 !== fileHash(path.join(context.root, fields.evidence_package)) || r.screenshot_sha256 !== context.raw.evidence.sha256 || r.observed_at !== context.raw.observedAt || r.event_key !== readJson(path.join(context.root, fields.evidence_package)).event_key || r.acceptance_workflow_run_id !== context.identity.runId || r.acceptance_source_revision !== context.identity.sourceRevision || r.acceptance_workflow_name !== 'Automated checkout acceptance (nonpublishing)' || r.acceptance_artifact_name !== 'automated-checkout-acceptance' || r.official_validation_receipt !== fields.validation_receipt || r.official_validation_package_sha256 !== r.package_sha256 || r.publication_authorized !== false || !Number.isFinite(Date.parse(r.accepted_at))) throw Error('post_capture_exact_acceptance_integrity_mismatch');
+  if (context.manualIdentity && (r.acceptance_event_name !== 'workflow_dispatch' || r.acceptance_date_key !== context.identity.dateKey || r.acceptance_run_created_at !== context.manualIdentity.runCreatedAt)) throw Error('post_capture_manual_acceptance_provenance_mismatch');
 }
 async function acceptance(context, env) {
   const fields = verifyStaged(context);
@@ -266,15 +268,18 @@ async function acceptance(context, env) {
   return { exitCode: 0, status: 'site_owned_acceptance_completed_once', acceptancePerformed: true, publicationPerformed: false, fixtureOnly: context.fixtureOnly };
 }
 
-/** Actual scheduled acceptance workflow entrypoint. No capture/publication callback,
+/** Actual site-owned scheduled/manual acceptance entrypoint. No capture/publication callback,
  * dispatch, merchant network, acceptance synthesis or permission modification.
  * Dependencies are in-memory test injections, never environment/shell overrides.
  */
 export async function executeActualCheckoutStage(stage, env = process.env, dependencies = {}) {
   if (!['handoff', 'acceptance'].includes(stage)) throw Error('post_capture_stage_invalid');
+  const manualIdentity = env.GITHUB_EVENT_NAME === 'workflow_dispatch'
+    ? await verifyManualLiveGuard(env, { apiOverride: dependencies.apiOverride }) : null;
+  if (manualIdentity) env = { ...env, ACCEPTANCE_RUN_CREATED_AT: manualIdentity.runCreatedAt };
   // Keep the runner's authenticated no-candidate duplicate outcome. No retained
   // screenshot, merchant retry or replacement acceptance is required for this path.
-  if (stage === 'handoff' && env.GITHUB_EVENT_NAME === 'schedule' && env.RUNNER_OUTPUT && env.RUNNER_STATE_DIR) {
+  if (stage === 'handoff' && (env.GITHUB_EVENT_NAME === 'schedule' || manualIdentity) && env.RUNNER_OUTPUT && env.RUNNER_STATE_DIR) {
     const runnerFile = path.resolve(env.RUNNER_OUTPUT, 'runner-receipt.json');
     const ledgerFile = path.resolve(env.RUNNER_STATE_DIR, env.RUNNER_PROFILE || '', env.RUNNER_DATE || '', 'attempt-ledger.json');
     if (fs.existsSync(runnerFile) && fs.existsSync(ledgerFile)) {
@@ -282,7 +287,11 @@ export async function executeActualCheckoutStage(stage, env = process.env, depen
       if (runner.status === 'already_accepted' && runner.profileId === env.RUNNER_PROFILE && runner.code === cfg?.code && runner.dateKey === env.RUNNER_DATE && ledger.stage === 'accepted' && ledger.profile === env.RUNNER_PROFILE && ledger.dateKey === env.RUNNER_DATE && env.SITE_PROFILE === env.RUNNER_PROFILE && env.GITHUB_REPOSITORY === cfg?.repository && env.GITHUB_ACTIONS === 'true' && env.GITHUB_ACTOR === 'harrysandhar01-web' && env.GITHUB_REF === 'refs/heads/main' && env.GITHUB_WORKFLOW_REF === `${cfg?.repository}/${WORKFLOW}@refs/heads/main` && natural(env.GITHUB_RUN_ID) && natural(env.GITHUB_RUN_ATTEMPT) && /^[a-f0-9]{40}$/.test(env.GITHUB_SHA || '')) return { exitCode: 0, status: 'existing_accepted_record_preserved', fields: { candidate: false, reason: 'existing_accepted_record_preserved' }, acceptancePerformed: false, publicationPerformed: false };
     }
   }
-  const context = bindContext(env);
+  const context = bindContext(env, manualIdentity);
+  if (manualIdentity && !manualLiveCurrentDecision(readJson(regular(path.join(context.root, 'public/api/current-record.json'))), manualIdentity).shouldRun) {
+    if (stage !== 'handoff') throw Error('post_capture_same_date_or_newer_accepted_no_reacceptance');
+    return { exitCode: 0, status: 'existing_accepted_record_preserved', fields: { candidate: false, reason: 'existing_accepted_record_preserved' }, acceptancePerformed: false, publicationPerformed: false };
+  }
   const durable = path.join(context.directory, 'post-capture');
   exactDirectory(durable);
   if (env.HANDOFF_OUTPUT) {

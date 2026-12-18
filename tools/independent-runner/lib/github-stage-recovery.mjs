@@ -8,9 +8,12 @@ const stopped = value => /security|challenge|HTTP[_ ]?(?:401|403|429)|forbidden|
 const safe = value => typeof value === 'string' && /^[a-zA-Z0-9_:.-]{1,180}$/.test(value) ? value : 'private_diagnostic_withheld';
 export const SOURCE_REPAIR_LIMIT = 1; // Runtime retains its six site attempts and five capture attempts.
 
-export function bindRecoveryState({ profile, dateKey, source, run, artifact, files }) {
+export function bindRecoveryState({ profile, dateKey, source, run, artifact, files, manualIdentity = null }) {
   const identity = stateArtifactIdentity(artifact, profile);
-  if (!SITES[profile] || source?.sourceAuthenticated !== true || source.profile !== profile || source.repository !== SITES[profile].repository || source.runId !== String(run.id) || source.sourceSha !== run.head_sha || run.sourceAuthenticated !== true || scheduledBusinessDate(run) !== dateKey || !identity || identity.runId !== source.runId || identity.attempt !== Number(run.run_attempt || 1) || artifact.workflow_run?.head_sha !== source.sourceSha || artifact.workflow_run?.head_branch !== 'main') throw Error('exact_source_attempt_state_required');
+  const originalDateBound = manualIdentity
+    ? run.event === 'workflow_dispatch' && manualIdentity.eventName === run.event && manualIdentity.mode === 'live' && manualIdentity.scheduledAt === null && manualIdentity.profile === profile && manualIdentity.repository === SITES[profile]?.repository && manualIdentity.runId === String(run.id) && manualIdentity.sourceRevision === run.head_sha && manualIdentity.dateKey === dateKey && localTime(run.created_at).dateKey === dateKey
+    : scheduledBusinessDate(run) === dateKey;
+  if (!SITES[profile] || source?.sourceAuthenticated !== true || source.profile !== profile || source.repository !== SITES[profile].repository || source.runId !== String(run.id) || source.sourceSha !== run.head_sha || run.sourceAuthenticated !== true || !originalDateBound || !identity || identity.runId !== source.runId || identity.attempt !== Number(run.run_attempt || 1) || artifact.workflow_run?.head_sha !== source.sourceSha || artifact.workflow_run?.head_branch !== 'main') throw Error('exact_source_attempt_state_required');
   const names = Object.keys(files).filter(name => name.endsWith('/attempt-ledger.json'));
   const relative = `${profile}/${dateKey}/attempt-ledger.json`;
   if (names.length !== 1 || names[0] !== relative) throw Error('unique_same_lane_date_ledger_required');
@@ -23,6 +26,7 @@ export function bindRecoveryState({ profile, dateKey, source, run, artifact, fil
     if (!bytes || digest(bytes) !== ledger.packageSha256) throw Error('original_handoff_package_hash_required');
     const pkg = JSON.parse(bytes);
     if (pkg.schemaVersion !== 2 || pkg.profileId !== profile || pkg.code !== SITES[profile].code || pkg.dateKey !== dateKey || pkg.observedAt !== ledger.observedAt || pkg.fixture !== false || pkg.provenance?.fixture !== false || pkg.provenance?.repository !== SITES[profile].repository || String(pkg.provenance?.runId) !== source.runId || pkg.provenance?.sourceRevision !== source.sourceSha || pkg.provenance?.workflow !== '.github/workflows/automated-checkout-accept.yml' || pkg.checkoutVerified !== true || pkg.handoffEligible !== true || pkg.evidence?.kind !== 'original-screenshot' || pkg.evidence?.transformed !== false || !Number.isFinite(Date.parse(pkg.observedAt))) throw Error('exact_original_handoff_identity_required');
+    if (manualIdentity && (pkg.provenance.githubActions !== true || !/^[1-9]\d*$/.test(String(pkg.provenance.runAttempt || '')) || Number(pkg.provenance.runAttempt) > identity.attempt || localTime(pkg.observedAt).dateKey !== dateKey || Date.parse(pkg.observedAt) < Date.parse(manualIdentity.runCreatedAt) || pkg.scope?.reached_checkout_payment_screen !== true || ['personal_details_entered', 'contact_details_entered', 'identity_entered', 'address_entered', 'payment_details_entered', 'order_submitted', 'payment_submitted'].some(key => pkg.scope[key] !== false))) throw Error('exact_manual_handoff_event_attempt_safety_required');
     for (const item of [pkg.evidence, pkg.sourceHtml, pkg.structuredObservation, pkg.productSourceHtml]) {
       if (!item || !/^[\w.-]+$/.test(item.path || '') || ['.', '..'].includes(item.path) || !files[prefix + item.path]?.length || digest(files[prefix + item.path]) !== item.sha256) throw Error('original_handoff_bytes_required');
     }
