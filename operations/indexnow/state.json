@@ -1,11 +1,11 @@
 {
   "site": "VIP10",
-  "receivedAt": "2026-12-18T11:17:40.088Z",
-  "sourceRevision": "f3c9db586cec7dac66ca01d7e57fe2c7a115241c",
-  "workflowRunId": "50283960680",
+  "receivedAt": "2026-12-18T11:37:57.799Z",
+  "sourceRevision": "910d36ccd851ae1d96d28ef2d825b8bcc4da51a2",
+  "workflowRunId": "50287197945",
   "httpStatus": 200,
   "fingerprints": {
-    "https://growthguysvip10.ca/": "a37e7ff6f98b92eb90996c2fb8ac9f84bf03ecc8257b481e1ee7a33add2d7f80",
+    "https://growthguysvip10.ca/": "79b2af57b063879b377ff7655beae533cd9c0e28ee61ea4b49b51fc37037f84d",
     "https://growthguysvip10.ca/vip10/": "9947f511c161f181550a9b6f9ea9b68dce04d47de53e036ff314a84a4bb7a38a",
     "https://growthguysvip10.ca/how-we-verify/": "da6ee7b785828c27568e1bcb40ec26934fd35c3267ae20d1a6728adb95fba543",
     "https://growthguysvip10.ca/verification-archive/": "81b9e241d133efd80b8c98e1471310eac0f2a84bb1bc190706601b9c33cf0c8a",
