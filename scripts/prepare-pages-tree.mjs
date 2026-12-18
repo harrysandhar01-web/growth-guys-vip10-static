@@ -275,7 +275,13 @@ if (fs.existsSync(currentRecordJson)) {
 const manifestFile = path.join(destination, 'deployment-manifest.json');
 if (fs.existsSync(manifestFile) && fs.existsSync(path.join(destination, 'sitemap.xml'))) {
   const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
-  const locCount = (fs.readFileSync(path.join(destination, 'sitemap.xml'), 'utf8').match(/<loc\b/gi) || []).length;
+  // Retain both operational pages and their routes, excluding only their sitemap entries.
+  const sitemapPath = path.join(destination, 'sitemap.xml');
+  const excluded = new Set(['https://growthguysvip10.ca/evidence-system-status/', 'https://growthguysvip10.ca/verification-ledger/']);
+  const sitemap = fs.readFileSync(sitemapPath, 'utf8').replace(/<url\b[^>]*>[\s\S]*?<\/url>/gi, block =>
+    excluded.has(block.match(/<loc>([^<]+)<\/loc>/i)?.[1].trim()) ? '' : block);
+  fs.writeFileSync(sitemapPath, sitemap);
+  const locCount = (sitemap.match(/<loc\b/gi) || []).length;
   manifest.canonicalSnapshot = { ...(manifest.canonicalSnapshot || {}), publicRouteCount: locCount, sitemapUrlCount: locCount };
   fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + '\n');
 }

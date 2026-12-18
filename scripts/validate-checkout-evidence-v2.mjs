@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 
 const CONFIG = { vip10: { code: 'VIP10', repository: 'harrysandhar01-web/growth-guys-vip10-static' }, growth10: { code: 'GROWTH10', repository: 'harrysandhar01-web/growth-guys-growth10-static' } };
 const ROUTE = 'GitHub Actions isolated anonymous Playwright context';
+const CLOUD_ROUTE = 'GitHub Actions with isolated anonymous cloud Playwright browser';
 const LOCAL_ROUTE = 'LOCALHOST CONTROLLED MERCHANT FIXTURE — NOT PRODUCTION';
 const localFixture = raw => raw.fixture === true && raw.provenance?.observationContext === LOCAL_ROUTE;
 function rehearsalOrigin(raw) {
@@ -16,7 +17,7 @@ function rehearsalOrigin(raw) {
   requireThat(origin.origin===marker.merchantOrigin && origin.protocol==='http:' && ['127.0.0.1','localhost','[::1]'].includes(origin.hostname), 'fixture_must_be_localhost');
   return origin.origin;
 }
-const routeFor = raw => localFixture(raw) ? LOCAL_ROUTE : ROUTE;
+const routeFor = raw => localFixture(raw) ? LOCAL_ROUTE : raw.provenance?.merchantAccess?.executionHost?.kind === 'cloud_playwright' ? CLOUD_ROUTE : ROUTE;
 const eventFor = (raw, profile, date, observed) => localFixture(raw) ? `${profile}-${date}-isolated-localhost-${observed.getTime()}` : `${profile}-${date}-github-${raw.provenance?.runId}-${raw.provenance?.runAttempt}-${observed.getTime()}`;
 const forbiddenActions = ['personal_details_entered', 'contact_details_entered', 'identity_entered', 'address_entered', 'payment_details_entered', 'order_submitted', 'payment_submitted'];
 const requireThat = (ok, why) => { if (!ok) throw new Error('checkout_evidence_invalid:' + why); };
@@ -91,7 +92,15 @@ function validateProvenance(raw) {
     requireThat(p.source==='browser-runner' && p.fixture===true && p.anonymous===true && p.isolatedContext===true && p.githubActions===false && ['repository','workflow','runId','runAttempt','sourceRevision'].every(k=>p[k]===null), 'honest_local_fixture_provenance_required');
     return;
   }
-  requireThat(p?.source === 'browser-runner' && p.observationContext === ROUTE && p.anonymous === true && p.isolatedContext === true && p.githubActions === true, 'explicit_GitHub_anonymous_runner_provenance_required');
+  if (routeFor(raw) === CLOUD_ROUTE) {
+    const access = p.merchantAccess;
+    requireThat(raw.fixture === false && p.fixture === false && access.authorized === true
+      && access.transport === 'anonymous_playwright' && access.merchantNetworkEnabled === true
+      && p.repository === CONFIG[raw.profileId]?.repository && p.workflow === '.github/workflows/automated-checkout-accept.yml'
+      && /^[a-f0-9]{64}$/.test(access.approvalSha256 || '') && /^[a-f0-9]{64}$/.test(access.executionHost.endpointSha256 || ''),
+      'cloud_browser_authorization_binding_required');
+  }
+  requireThat(p?.source === 'browser-runner' && p.observationContext === routeFor(raw) && p.anonymous === true && p.isolatedContext === true && p.githubActions === true, 'explicit_GitHub_anonymous_runner_provenance_required');
   requireThat(/^harrysandhar01-web\/[a-zA-Z0-9_.-]+$/.test(p.repository || '') && /^\.github\/workflows\/[a-zA-Z0-9_.-]+\.ya?ml$/.test(p.workflow || '') && /^\d+$/.test(String(p.runId || '')) && /^\d+$/.test(String(p.runAttempt || '')) && /^[a-f0-9]{40}$/.test(p.sourceRevision || ''), 'GitHub_run_provenance_required');
   requireThat(!raw.fixture || (process.env.CHECKOUT_REHEARSAL === 'isolated-fixture-only' && fs.existsSync(path.join(process.cwd(), 'ISOLATED_CHECKOUT_REHEARSAL.json'))), 'fixture_not_allowed_in_production');
 }

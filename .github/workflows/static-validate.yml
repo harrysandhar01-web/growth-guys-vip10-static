@@ -28,7 +28,7 @@ jobs:
           RUNNER_PROFILE: vip10
           SITE_SOURCE_ROOT: ${{ github.workspace }}
         run: |
-          node --test scripts/test-checkout-host-wiring.mjs tools/independent-runner/test/checkout-github-hosted.test.mjs tools/independent-runner/test/checkout-execution-config.test.mjs
+          node --test scripts/test-checkout-host-wiring.mjs tools/independent-runner/test/cloud-browser.test.mjs tools/independent-runner/test/checkout-github-hosted.test.mjs tools/independent-runner/test/checkout-execution-config.test.mjs
           node --test tools/independent-runner/test/github-site-recovery.test.mjs tools/independent-runner/test/github-site-diagnostic.test.mjs tools/independent-runner/test/github-notification-receipt.test.mjs tools/independent-runner/test/publication-recovery-source.test.mjs tools/independent-runner/test/checkout-capture-handoff.test.mjs tools/independent-runner/test/checkout-access-recovery.test.mjs tools/independent-runner/test/checkout-merchant-access.test.mjs
       - name: Verify the prior owner receipt stays separate from new artifacts
         run: node --test scripts/test-checkout-workspace.mjs

@@ -6,6 +6,6 @@ const output = 'private-results/execution-readiness.json';
 fs.mkdirSync(path.dirname(output), { recursive: true });
 fs.writeFileSync(output, JSON.stringify({ ...result, checkedAt: new Date().toISOString(), workflowRunId: process.env.GITHUB_RUN_ID || null, laptopRequired: false, noMerchantNetworkPerformed: true, readyForGenuineMerchantExecution: false }, null, 2) + '\n');
 const liveRequested = process.env.GITHUB_EVENT_NAME === 'schedule' || process.env.DIAGNOSTIC_MODE === 'live';
-if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `runs_on=${JSON.stringify(liveRequested ? result.runsOn : ['ubuntu-24.04'])}\naccess_ready=${result.accessReady}\napproval_path=${result.approvalPath}\n`);
+if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `browser_route=${result.browserRoute || 'disabled'}\nruns_on=${JSON.stringify(liveRequested ? result.runsOn : ['ubuntu-24.04'])}\naccess_ready=${result.accessReady}\napproval_path=${result.approvalPath}\n`);
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## ${result.profile.toUpperCase()} independent execution readiness\n\n- Laptop dependency: none.\n- Declared approved-host configuration: ${result.accessReady ? 'valid; actual host gate still required' : 'BLOCKED'}\n- Reason: ${result.reason}\n- Merchant network: not performed.\n- This receipt is not a checkout, acceptance, or publication success.\n`);
 console.log(JSON.stringify(result));

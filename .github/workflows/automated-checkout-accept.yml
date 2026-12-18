@@ -46,6 +46,7 @@ jobs:
       date_key: ${{ steps.timing.outputs.date_key }}
       scheduled_at: ${{ steps.timing.outputs.scheduled_at }}
       recovery_ref: ${{ steps.timing.outputs.recovery_ref }}
+      browser_route: ${{ steps.execution.outputs.browser_route }}
       runs_on: ${{ steps.execution.outputs.runs_on }}
       approval_path: ${{ steps.execution.outputs.approval_path }}
       access_ready: ${{ steps.execution.outputs.access_ready }}
@@ -111,6 +112,7 @@ jobs:
       MERCHANT_CHECKOUT_URL: https://growthguys.com/checkout/
     steps:
       - uses: actions/checkout@v4
+        with: {persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - name: No-network preflight
@@ -171,11 +173,15 @@ jobs:
         if: (github.event_name == 'schedule' || inputs.mode == 'live') && steps.exact_state.outputs.handoff_only != 'true'
         run: |
           npm ci --ignore-scripts --no-audit --no-fund --prefix tools/independent-runner
-          npm exec --prefix tools/independent-runner -- playwright install --with-deps chromium
+          if [ "${{ needs.timing.outputs.browser_route }}" != cloud_playwright ]; then
+            npm exec --prefix tools/independent-runner -- playwright install --with-deps chromium
+          fi
       - name: Capture exact-code checkout safely with same-day guard
         if: (github.event_name == 'schedule' || inputs.mode == 'live')
         env:
           RUNNER_LIVE: 'true'
+          CHECKOUT_BROWSER_ENDPOINT: ${{ needs.timing.outputs.browser_route == 'cloud_playwright' && steps.exact_state.outputs.handoff_only != 'true' && secrets.CHECKOUT_BROWSER_ENDPOINT || '' }}
+          CHECKOUT_BROWSER_TOKEN: ${{ needs.timing.outputs.browser_route == 'cloud_playwright' && steps.exact_state.outputs.handoff_only != 'true' && secrets.CHECKOUT_BROWSER_TOKEN || '' }}
           # The fallback image used for diagnostics never establishes permission.
           APPROVED_RUNNER_IMAGE: ${{ needs.timing.outputs.access_ready == 'true' && runner.environment == 'github-hosted' && fromJSON(needs.timing.outputs.runs_on)[0] || '' }}
         run: node tools/independent-runner/scripts/execute-checkout-with-recovery.mjs

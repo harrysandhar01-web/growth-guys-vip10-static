@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { checkoutExecutionConfig } from '../lib/checkout-execution-config.mjs';
 import { SOURCE_ROOTS } from './checkout-rehearsal-fixtures.mjs';
 import { PRIMARY_SCHEDULES, SEASONAL_CHECKPOINTS } from '../lib/supervisor-window.mjs';
 const source = path.resolve(new URL('..', import.meta.url).pathname);
@@ -48,7 +49,7 @@ for (const profile of ['growth10', 'vip10']) {
     assert.match(capture, /SCREENSHOT_RETRIES: '5'/); assert.match(capture, /SITE_ATTEMPT_LIMIT: '6'/);
     assert.ok(capture.includes(`name: checkout-state-${profile}-\${{ github.run_id }}\${{ github.run_attempt > 1`));
   });
-  test(`${profile}: real readiness, acceptance and publisher gates remain substantive; permission stays disabled`, options, () => {
+  test(`${profile}: real readiness, acceptance and publisher gates remain substantive; permission requires a valid declaration`, options, () => {
     const workflow = fs.readFileSync(file, 'utf8');
     for (const helper of ['resolve-execution-config.mjs','controlled-checkout-capture.mjs','execute-checkout-stage-with-recovery.mjs']) assert.ok(workflow.includes(helper));
     assert.match(workflow, /execute-checkout-stage-with-recovery\.mjs handoff/);
@@ -72,7 +73,13 @@ for (const profile of ['growth10', 'vip10']) {
     assert.match(publisher, /github\.event\.workflow_run\.conclusion == 'success'/); assert.match(publisher, /steps\.accepted\.outputs\.candidate == 'true'/);
     assert.doesNotMatch(publisher, /checkout-stage-recovery|continue-on-error/);
     const config = JSON.parse(fs.readFileSync(path.join(root, `tools/independent-runner/config/merchant-access.${profile}.json`)));
-    assert.equal(config.profileId, profile); assert.equal(config.enabled, false); assert.equal(config.authorizationState, 'not_provisioned'); assert.deepEqual(config.runnerLabels, []);
+    assert.equal(config.profileId, profile); if(config.enabled) {
+      const declaration=checkoutExecutionConfig({root,profile,at:config.approvedAt});
+      assert.equal(declaration.accessReady,true);
+      assert.equal(declaration.actualHostPermissionEstablished,false);
+      return;
+    }
+    assert.equal(config.enabled, false); assert.equal(config.authorizationState, 'not_provisioned'); assert.deepEqual(config.runnerLabels, []);
   });
   test(`${profile}: every actual source helper and rehearsal dependency is byte-identical; site package/lock remains pinned`, options, () => {
     const target = path.join(root, 'tools/independent-runner'), manifest = JSON.parse(fs.readFileSync(path.join(target, 'source-manifest.json')));

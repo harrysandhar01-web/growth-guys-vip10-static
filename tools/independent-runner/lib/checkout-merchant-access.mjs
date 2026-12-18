@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { browserConnection, cloudKind } from './cloud-browser.mjs';
 import crypto from 'node:crypto';
 
 export const RETAINED_MERCHANT_STOP = Object.freeze({
@@ -14,6 +15,13 @@ const identifier = value => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9
  * authorized execution host. No cookies, API keys or connector tokens belong here.
  */
 export function merchantAccess(env, profileId, merchantOrigin, at = new Date()) {
+  return evaluate(env,profileId,merchantOrigin,at,false);
+}
+export function declaredMerchantAccess(env, profileId, merchantOrigin, at) {
+  const result = evaluate(env,profileId,merchantOrigin,at,true);
+  return {authorized:result.authorized,reason:result.reason,approvalSha256:result.approvalSha256,merchantNetworkEnabled:false};
+}
+function evaluate(env,profileId,merchantOrigin,at,declaredOnly) {
   const deny = reason => ({ authorized: false, reason, merchantNetworkEnabled: false, retainedMerchantStop: RETAINED_MERCHANT_STOP });
   const file = env[profileId.toUpperCase() + '_MERCHANT_APPROVAL_PATH'] || env.MERCHANT_APPROVAL_PATH;
   if (!file) return deny('merchant_approval_source_required');
@@ -40,7 +48,17 @@ export function merchantAccess(env, profileId, merchantOrigin, at = new Date()) 
     || Date.parse(recovery.confirmedAt) > Date.parse(approval.approvedAt)) return deny('merchant_security_stop_not_resolved');
   const host = approval.executionHost;
   const repositories = ['harrysandhar01-web/growth-guys-supervisor', `harrysandhar01-web/growth-guys-${profileId}-static`];
-  const actualHostMatches = hosted
+  const cloud = host?.kind === cloudKind;
+  if (cloud) {
+    if (approval.enabled !== true || !/^[a-f0-9]{64}$/.test(host.endpointSha256 || '')
+      || host.repository !== repositories[1] || host.workflowRef !== host.repository + '/.github/workflows/automated-checkout-accept.yml@refs/heads/main'
+      || (!declaredOnly && (env.GITHUB_EVENT_NAME !== 'schedule' || env.GITHUB_REF !== 'refs/heads/main')))
+      return deny('cloud_browser_scope_mismatch');
+    if (!declaredOnly) {
+      try { browserConnection(env,profileId,host); } catch { return deny('cloud_browser_binding_invalid'); }
+    }
+  }
+  const actualHostMatches = (hosted || cloud)
     ? env.RUNNER_ENVIRONMENT === 'github-hosted' && env.RUNNER_OS === 'Linux' && env.RUNNER_ARCH === 'X64'
       && host.runnerImage === 'ubuntu-24.04' && env.APPROVED_RUNNER_IMAGE === host.runnerImage
       && typeof env.RUNNER_NAME === 'string' && env.RUNNER_NAME.length > 0
@@ -52,6 +70,6 @@ export function merchantAccess(env, profileId, merchantOrigin, at = new Date()) 
     || !String(host.workflowRef).endsWith('@refs/heads/main')) return deny('merchant_approved_execution_host_mismatch');
   return { authorized: true, merchantNetworkEnabled: true, transport: approval.transport,
     approvalSha256: crypto.createHash('sha256').update(bytes).digest('hex'),
-    approvalReference: approval.approvalReference, executionHost: { kind: host.kind, runnerName: env.RUNNER_NAME, ...(hosted ? { runnerImage: host.runnerImage } : {}) },
+    approvalReference: approval.approvalReference, executionHost: { kind: host.kind, runnerName: env.RUNNER_NAME, ...(cloud ? {endpointSha256:host.endpointSha256} : {}), ...((hosted || cloud) ? { runnerImage: host.runnerImage } : {}) },
     retainedMerchantStop: RETAINED_MERCHANT_STOP };
 }

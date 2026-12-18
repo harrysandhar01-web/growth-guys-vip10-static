@@ -75,3 +75,23 @@ for (const mutate of [f => f.config.runnerLabels = ['ubuntu-latest'], f => f.con
     } finally { f.close(); }
   });
 }
+
+for (const profile of ['growth10','vip10']) test(profile+' cloud approval binds controller and remote, distinct from GitHub approval',async()=>{
+  const f=fixture(profile);
+  try {
+    const {digest}=await import('../lib/cloud-browser.mjs');
+    const endpoint='wss://cloud.example.invalid/'+profile;
+    Object.assign(f.config.executionHost,{kind:'cloud_playwright',endpointSha256:digest(endpoint)});
+    const check=()=>merchantAccess(f.env,profile,'https://growthguys.com',at);
+    f.save();assert.equal(check().reason,'merchant_security_stop_not_resolved');
+    f.config.securityStopResolution.change='merchant_allowlisted_execution_host';f.save();
+    assert.equal(checkoutExecutionConfig({root:f.root,profile,at}).browserRoute,'cloud_playwright');
+    Object.assign(f.env,{GITHUB_EVENT_NAME:'schedule',GITHUB_REF:'refs/heads/main'});
+    assert.equal(check().reason,'cloud_browser_binding_invalid');
+    Object.assign(f.env,{CHECKOUT_BROWSER_ENDPOINT:endpoint,CHECKOUT_BROWSER_TOKEN:'7'.repeat(64)});
+    assert.equal(check().authorized,true);
+    assert.ok(!JSON.stringify(check()).includes(f.env.CHECKOUT_BROWSER_TOKEN));
+    f.env.CHECKOUT_BROWSER_ENDPOINT=endpoint.replace('cloud','other');assert.equal(check().authorized,false);
+    f.env.CHECKOUT_BROWSER_ENDPOINT=endpoint; f.env.GITHUB_EVENT_NAME='pull_request';assert.equal(check().authorized,false);
+  } finally { f.close(); }
+});

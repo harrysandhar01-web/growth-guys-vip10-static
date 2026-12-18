@@ -10,8 +10,9 @@ import { installSafety } from '../lib/checkout-runner-safety.mjs';
 import { auditCheckout, cleanCartAudit } from '../lib/checkout-runner-audit.mjs';
 import { RunnerFailure, classifyBrowserFailure, observeBrowserHealth, waitPageReady } from '../lib/checkout-browser-health.mjs';
 import { planProductRotation } from '../lib/checkout-observation-policy.mjs';
+import { openBrowser, cloudContext, cloudKind } from '../lib/cloud-browser.mjs';
 import { merchantAccess } from '../lib/checkout-merchant-access.mjs';
-import { storageBinding, verifyStoredBrowserState } from '../lib/checkout-browser-storage.mjs';
+import { sealGuest, storageBinding, verifyStoredBrowserState } from '../lib/checkout-browser-storage.mjs';
 
 const now = () => new Date().toISOString();
 const limit = (value, ceiling) => { const n=Number(value ?? ceiling); if (!Number.isInteger(n) || n<1) throw Error('runner_attempt_limit_invalid'); return Math.min(n,ceiling); };
@@ -52,6 +53,9 @@ export async function runCheckout(env=process.env) {
   const state=openState(path.resolve(env.RUNNER_STATE_DIR || 'private-runner-state'),profileId,dateKey);
   const ledger=state.ledger;
   let browser, context, config, health, safety, restoredStorage, operationStage='initialization';
+  const encryption=()=>config?.merchantAccess?.executionHost.kind===cloudKind ? {
+    secret:env.CHECKOUT_BROWSER_TOKEN,identity:[profileId,dateKey,env.GITHUB_RUN_ID,ledger.approvalSha256].join('/')
+  } : null;
   const receipt=(status, extra={})=>{
     const value={schemaVersion:2,profileId,code:profile.requiredCode,dateKey,status,stage:ledger.stage,ledgerPath:state.ledgerPath,
       stateDirectory:state.directory,attemptsUsed:ledger.attempts.length,maxSiteAttempts,publicationEligible:false,accepted:false,noOrderOrPayment:true,...extra};
@@ -74,9 +78,9 @@ export async function runCheckout(env=process.env) {
     if(context) {
       const bytes=Buffer.from(JSON.stringify(await context.storageState()));
       ledger.browserStorage=storageBinding(bytes,config);
-      atomicJson(path.join(state.directory,'browser-storage.json'),JSON.parse(bytes));
-      // Bind the exact retained JSON bytes, not the pre-serialization representation.
-      ledger.browserStorage=storageBinding(fs.readFileSync(path.join(state.directory,'browser-storage.json')),config);
+      const key=encryption(), file=path.join(state.directory,'browser-storage.json');
+      atomicJson(file,key?sealGuest(JSON.parse(bytes),key.secret,key.identity):JSON.parse(bytes));
+      if(!key) ledger.browserStorage=storageBinding(fs.readFileSync(file),config);
     }
     ledger.stage=stage;Object.assign(ledger,extra);if(ledger.attempts.length) ledger.attempts.at(-1).stage=stage;state.save();log('stage_checkpoint',{stage});
   };
@@ -120,10 +124,10 @@ export async function runCheckout(env=process.env) {
       if(!fs.existsSync(storageFile)) throw new RunnerFailure('durable_browser_storage_required','durable_resume',false);
       let stored;
       try { stored=readJson(storageFile); } catch { throw new RunnerFailure('durable_browser_storage_invalid','durable_resume',false); }
-      if(!Array.isArray(stored?.cookies) || !Array.isArray(stored?.origins)) throw new RunnerFailure('durable_browser_storage_invalid','durable_resume',false);
+      if(stored?.version!==1 && (!Array.isArray(stored?.cookies) || !Array.isArray(stored?.origins))) throw new RunnerFailure('durable_browser_storage_invalid','durable_resume',false);
     }
     config=runnerConfig(env,profileId);
-    if(resumable) restoredStorage=verifyStoredBrowserState(storageFile,ledger.browserStorage,config);
+    if(resumable && readJson(storageFile).version!==1) restoredStorage=verifyStoredBrowserState(storageFile,ledger.browserStorage,config);
     let historyRows=[];
     if(env.HISTORY_RECORD_URL || env.HISTORY_RECORD_PATH) { historyRows=recordRows(await loadSource(env,'HISTORY_RECORD',profileId));verifyLaneRows(historyRows,profileId,profile.requiredCode); }
     if(ledger.productUrl && !config.products.some(p=>p.url===ledger.productUrl)) {
@@ -140,7 +144,12 @@ export async function runCheckout(env=process.env) {
       const access=merchantAccess(env,profileId,config.merchantOrigin);
       if(!access.authorized) return {exitCode:2,...receipt('merchant_access_not_authorized',{...access,handoffEligible:false})};
       log('merchant_access_authorized',{approvalSha256:access.approvalSha256,executionHost:access.executionHost});
+      if(ledger.approvalSha256 && ledger.approvalSha256!==access.approvalSha256)
+        throw new RunnerFailure('durable_browser_approval_mismatch','durable_resume');
+      ledger.approvalSha256=access.approvalSha256;
       config.merchantAccess=access;
+      if(resumable && encryption()) restoredStorage=verifyStoredBrowserState(storageFile,ledger.browserStorage,config,encryption());
+      if(resumable && !restoredStorage) throw new RunnerFailure('durable_browser_storage_integrity_failed','durable_resume');
     }
     if(!resumable) {
       const gate=siteAttemptAllowed(ledger,profileId,dateKey);
@@ -153,7 +162,7 @@ export async function runCheckout(env=process.env) {
       ({chromium}=await import(pathToFileURL(path.resolve(env.RUNNER_PLAYWRIGHT_MODULE)).href));
     } else { ({chromium}=await import('playwright')); }
     operationStage='browser_startup';
-    browser=await chromium.launch({headless:true});
+    browser=await openBrowser(chromium,env,profileId,config);
     operationStage='context_creation';
     context=await browser.newContext({locale:'en-CA',timezoneId:'America/Vancouver',serviceWorkers:'block',...(resumable?{storageState:restoredStorage}:{})});
     safety=await installSafety(context,config,profile.requiredCode,log);operationStage='page_creation';page=await context.newPage();
@@ -319,7 +328,7 @@ export async function runCheckout(env=process.env) {
       form_value_audit:safetyAudit.form_value_audit,form_field_observations:safetyAudit.form_field_observations,
       payment_method_selected:safetyAudit.payment_method_selected,payment_method:safetyAudit.payment_method,gateway:safetyAudit.gateway,payment_method_changed:paymentChanged,
       code_application:ledger.code_application,fixture:config.fixture,
-      provenance:{source:'browser-runner',observationContext:config.fixture?'LOCALHOST CONTROLLED MERCHANT FIXTURE — NOT PRODUCTION':'GitHub Actions isolated anonymous Playwright context',fixture:config.fixture,
+      provenance:{source:'browser-runner',observationContext:config.fixture?'LOCALHOST CONTROLLED MERCHANT FIXTURE — NOT PRODUCTION':config.merchantAccess?.executionHost.kind===cloudKind?cloudContext:'GitHub Actions isolated anonymous Playwright context',fixture:config.fixture,
         ...(config.merchantAccess ? {merchantAccess:config.merchantAccess} : {}),
         anonymous:true,isolatedContext:true,githubActions:!config.fixture && env.GITHUB_ACTIONS==='true',repository:!config.fixture ? env.GITHUB_REPOSITORY || null : null,
         workflow:!config.fixture ? env.GITHUB_WORKFLOW_REF?.split('@')[0]?.replace(/^.*\/\.github\//,'.github/') || null : null,runId:!config.fixture ? env.GITHUB_RUN_ID || null : null,runAttempt:!config.fixture ? env.GITHUB_RUN_ATTEMPT || null : null,sourceRevision:!config.fixture ? env.GITHUB_SHA || null : null},
