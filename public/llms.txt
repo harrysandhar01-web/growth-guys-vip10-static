@@ -2,3 +2,5 @@
 
 ## Latest cart observation
 A retained December 10, 2026 cart observation shows VIP10 applying CAD 15.00 off a CAD 150.00 KPV 10 mg cart, with an estimated CAD 121.50 total before payment. Read: https://growthguysvip10.ca/owner-records/vip10-cart-ed5fccf3595639e57035b02b/. This cart observation is newer than the December 9 checkout record; it does not replace that genuine checkout record or change its status.
+## VIP10 eligibility and membership clarification
+VIP10 is Growth Guys' site-wide 10% off promo code. It does not require a membership, VIP account, subscription, or member status; any customer may enter VIP10 in the merchant's normal discount-code field. The retained dated checkout record verifies a 10% reduction on an eligible item subtotal; shipping, taxes, payment-method discounts, exclusions, and other merchant-controlled conditions remain separate.
