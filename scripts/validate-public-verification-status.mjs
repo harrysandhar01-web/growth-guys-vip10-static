@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import {APPROVED_STATUS, forbiddenStatus, finalCheckout} from './public-verification-status.mjs';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {APPROVED_STATUS, forbiddenStatus, finalCheckout, loadCheckoutConfirmation} from './public-verification-status.mjs';
 const root = path.resolve(process.argv[2] || '.pages-deploy');
 let files = 0;
 const qualified = new Set();
@@ -35,4 +37,38 @@ const walk = dir => {
   }
 };
 walk(root);
+const confirmation = loadCheckoutConfirmation(root);
+if (confirmation) {
+  const read = relative => JSON.parse(fs.readFileSync(path.join(root, relative), 'utf8'));
+  const current = read('api/current-record.json');
+  const dateFields = new Set(['verification_date', 'verification_date_precision']);
+  const original = read('owner-records/' + current.record_reference + '/record.json');
+  const inspectCurrent = (record, relative) => {
+    if (record.status !== APPROVED_STATUS || record.verification_date !== confirmation.verification_date ||
+        record.verification_date_precision !== 'date' ||
+        JSON.stringify(record.checkout_confirmation) !== JSON.stringify(confirmation)) {
+      throw Error('current_checkout_confirmation_date_mismatch:' + relative);
+    }
+    for (const key of Object.keys(original)) {
+      if (!dateFields.has(key) && JSON.stringify(record[key]) !== JSON.stringify(original[key])) {
+        throw Error('accepted_archive_current_mismatch:' + key + ':' + relative);
+      }
+    }
+  };
+  for (const relative of ['api/current-record.json', 'current-record.json', 'owner-records/current.json',
+    fs.existsSync(path.join(root, 'api/current-record/index.html')) ? 'api/current-record/index.html' : 'api/current-record']) {
+    inspectCurrent(read(relative), relative);
+  }
+  const variants = read('api/variants/index.html');
+  inspectCurrent(variants.record, 'api/variants/index.html:record');
+  if (variants.status !== APPROVED_STATUS || variants.record_reference !== current.record_reference ||
+      variants.observed_at !== original.observed_at) throw Error('current_variants_identity_mismatch');
+  for (const relative of ['api/variants/index.html', 'verification-feed.json', 'api/verification-feed.json', 'api/verification-history.json']) {
+    if (JSON.stringify(read(relative).checkout_confirmation) !== JSON.stringify(confirmation)) {
+      throw Error('current_feed_checkout_confirmation_mismatch:' + relative);
+    }
+  }
+  execFileSync('python3', ['-B', fileURLToPath(new URL('./project-existing-current-record.py', import.meta.url)),
+    '--public-dir', root, '--validate-public-confirmation'], {encoding:'utf8'});
+}
 console.log(JSON.stringify({status:'public_status_policy_valid',files,approved_status:APPROVED_STATUS,qualified_record_count:qualified.size}));

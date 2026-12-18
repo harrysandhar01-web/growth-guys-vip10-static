@@ -1,5 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join as joinFile, resolve as resolveDir } from "node:path";
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { formatCurrentRecordDate } from './format-current-record-date.mjs';
 const ownerDir = resolveDir(process.argv[2] ?? "public");
 // Public output must not depend on shipping the private publication state.
@@ -23,6 +25,9 @@ if (existsSync(joinFile(ownerDir,"owner-publication-state.json")) || retainedRef
         alias.verification_date !== record.verification_date || alias.verification_date_precision !== 'date') {
       throw Error('current_checkout_confirmation_date_mismatch');
     }
+    // Inspect every current homepage block/API alias independently. Presence of
+    // the accepted date in an unrelated banner cannot hide a stale current claim.
+    execFileSync(process.execPath, [fileURLToPath(new URL('./validate-public-verification-status.mjs', import.meta.url)), ownerDir], {encoding:'utf8'});
   }
   for (const key of Object.keys(record)) if (!dateFields.has(key) && JSON.stringify(record[key]) !== JSON.stringify(archived[key])) throw Error("accepted_archive_current_mismatch:"+key);
   const state=existsSync(joinFile(ownerDir,"owner-publication-state.json")) ? j("owner-publication-state.json") : {

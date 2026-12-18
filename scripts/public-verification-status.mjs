@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 
 export const APPROVED_STATUS = 'Verified at Checkout';
 export const forbiddenStatus = /owner[- ]confirmed|owner[- ]verified|verified at cart|manually verified|latest retained (?:machine )?checkout record|internal confirmation|verified daily(?: at checkout)?|verified working at checkout|verified cart-only(?: dated)?(?: observation| correction| evidence| record)?|documented (?:cart result|manual record)|browser verified at checkout verification/gi;
@@ -57,6 +59,20 @@ export function projectJson(value, qualified, inherited = null) {
   return out;
 }
 
+export function loadCheckoutConfirmation(root) {
+  const file = path.join(root, 'api/checkout-confirmation.json');
+  if (!fs.existsSync(file)) return null;
+  const value = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const date = new Date(value.verification_date + 'T12:00:00Z');
+  if (value.code !== 'VIP10' || value.status !== APPROVED_STATUS ||
+      Object.keys(value).sort().join(',') !== 'code,status,verification_date' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(value.verification_date || '') ||
+      !Number.isFinite(+date) || date.toISOString().slice(0,10) !== value.verification_date) {
+    throw Error('invalid_public_checkout_confirmation');
+  }
+  return value;
+}
+
 export function projectPublicStatuses(source, destination) {
   const qualified = new Set();
   const records = new Map();
@@ -74,11 +90,10 @@ export function projectPublicStatuses(source, destination) {
   // Synthetic font-only fixtures do not have a current record and authorize no status.
   if (current && !finalCheckout(current, source)) throw Error('public_status_requires_retained_final_checkout');
   if (current) qualified.add(current.record_reference);
-  const confirmationFile = path.join(source, 'api/checkout-confirmation.json');
-  const confirmation = fs.existsSync(confirmationFile) ? JSON.parse(fs.readFileSync(confirmationFile, 'utf8')) : null;
-  if (confirmation && (confirmation.code !== 'VIP10' || confirmation.status !== APPROVED_STATUS ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(confirmation.verification_date || '') ||
-      Object.keys(confirmation).sort().join(',') !== 'code,status,verification_date')) throw Error('invalid_public_checkout_confirmation');
+  const confirmation = loadCheckoutConfirmation(source);
+  if (confirmation && (!current || confirmation.verification_date < current.observed_at.slice(0,10))) {
+    throw Error('checkout_confirmation_older_than_current_observation');
+  }
   const changed = [];
   const walk = directory => {
     for (const entry of fs.readdirSync(directory, {withFileTypes:true})) {
@@ -182,6 +197,12 @@ export function projectPublicStatuses(source, destination) {
       if (!rss.includes('<channel>')) throw Error('checkout_confirmation_rss_channel_missing');
       fs.writeFileSync(rssFile, rss.replace('<channel>', '<channel>' + item));
     }
+    // Final current HTML status dates derive only from the accepted code-only
+    // confirmation. Source snapshots, commercial dates and archive bodies stay intact.
+    const result = JSON.parse(execFileSync('python3', ['-B',
+      fileURLToPath(new URL('./project-existing-current-record.py', import.meta.url)),
+      '--public-dir', destination, '--checkout-confirmation-dir', source], {encoding:'utf8'}));
+    changed.push(...result.confirmed_html_files.filter(relative => !changed.includes(relative)));
   }
   return {approved_status: APPROVED_STATUS, qualified_record_references:[...qualified].sort(), current_record_reference:current?.record_reference || null,
     current_observed_at:current?.observed_at || null, changed_files:changed};

@@ -896,12 +896,272 @@ def project_current_record_detail(public, record):
     return detail_path, source.replace(evidence_link, prefix + styled_link, 1)
 
 
+CONFIRMED_MODULES = MODULES | {'promo-proof-card', 'verified-at-checkout', 'hero-deck'}
+CONFIRMED_STATUS = 'Verified at Checkout'
+
+
+def project_checkout_confirmation(original, confirmation, record):
+    """Project a code-only date, never redate the commercial observation.
+
+    This runs only at the final public boundary. The normal source projector and
+    its pinned full-page/font baselines remain unchanged. Historical routes,
+    timestamps, amounts, evidence and page-modification dates are not inputs to
+    a new commercial claim.
+    """
+    accepted = datetime.fromisoformat(confirmation['verification_date'])
+    date = f'{accepted:%B} {accepted.day}, {accepted.year}'
+    observation = Projection(record, {'latest': record['record_reference']}, 'index.html')
+    historical = 'Original commercial observation: '
+
+    def status_line():
+        return el('p', el('strong', 'VIP10: ' + CONFIRMED_STATUS), ' · Last verified: ',
+                  el('time', date, datetime=confirmation['verification_date']),
+                  className='current-checkout-confirmation')
+
+    # Keep all route-specific SEO prose; replace only the old projector's exact
+    # current commercial-summary claim, separating the two independently dated events.
+    old_summary = observation.summary.replace('verified at checkout', CONFIRMED_STATUS)
+    new_summary = ('VIP10: ' + CONFIRMED_STATUS + ' ' + date + '. Original ' +
+                   observation.date + ' observation: 10% off ' + observation.product +
+                   '. CAD ' + observation.total + ' displayed total.')
+
+    def schema(value):
+        if isinstance(value, list):
+            return [schema(item) for item in value]
+        if isinstance(value, dict):
+            return {key: schema(item) for key, item in value.items()}
+        if isinstance(value, str):
+            value = value.replace(old_summary, new_summary)
+            value = value.replace('Current VIP10 checkout evidence · ' + observation.date,
+                                  'Original VIP10 checkout observation · ' + observation.date)
+            value = value.replace(CONFIRMED_STATUS + ' retained the code response',
+                                  'The original commercial observation retained the code response')
+        return value
+
+    def visit(node):
+        classes = node.classes
+        if node.tag == 'tr' or classes & PROTECTED_CLASSES:
+            return
+        # Remove only our own generated paragraph before regenerating it.
+        node.props['children'] = [x for x in node.children if not (
+            isinstance(x, Element) and 'current-checkout-confirmation' in x.classes)]
+        if node.tag == 'meta':
+            name = node.props.get('name', node.props.get('property'))
+            if name == 'verification:date':
+                node.props['content'] = confirmation['verification_date']
+            elif name in {'description', 'og:description', 'twitter:description'}:
+                node.props['content'] = schema(node.props.get('content', ''))
+        if node.tag == 'script' and node.props.get('type') == 'application/ld+json':
+            value = json.loads(plain(node))
+            updated = schema(value)
+            if updated != value:
+                node.put(dumps(updated))
+            return
+        if classes & CONFIRMED_MODULES:
+            node.props['data-verification-date'] = confirmation['verification_date']
+            node.props['data-observation-date'] = record['observed_at']
+        if 'verified-at-checkout' in classes:
+            node.put(el('strong', CONFIRMED_STATUS),
+                     el('span', 'Last verified: ' + date, className='verified-date'),
+                     el('span', historical + observation.time, className='verified-timestamp'),
+                     el('em', 'View original record'))
+            return
+        if 'hero-deck' in classes:
+            node.put('VIP10: ' + CONFIRMED_STATUS + ' on ' + date + '. ' + historical +
+                     observation.date + ' — ' + observation.benefit + ' See the dated displayed amounts below.')
+            return
+        if 'status-band-copy' in classes:
+            node.put(status_line(), el('p', historical + observation.benefit + ' Observed ' +
+                                      observation.time + '. ' + observation.breakdown + ' ' + observation.scope))
+            return
+        if 'promo-proof-label' in classes:
+            node.put('Original checkout snapshot · ' + observation.date)
+        if 'promo-proof-card' in classes:
+            node.props['aria-label'] = 'Current VIP10 code status and original commercial snapshot'
+            for child in descendants(node):
+                if child.tag == 'a' and 'dated checkout record' in plain(child):
+                    child.props['href'] = record['record_url']
+        if 'evidence-matrix' in classes:
+            for cell in node.children:
+                if isinstance(cell, Element) and any(isinstance(x, Element) and x.tag == 'strong'
+                                                     and plain(x) == 'Code' for x in cell.children):
+                    for child in cell.children:
+                        if isinstance(child, Element) and child.tag == 'p':
+                            child.put('VIP10 · ' + CONFIRMED_STATUS + ' · ' + date)
+        if 'evidence-visual-copy' in classes:
+            for child in node.children:
+                if isinstance(child, Element) and child.tag == 'p' and 'latest accepted event' in plain(child):
+                    child.put(plain(child).replace('latest accepted event', 'current code confirmation and original commercial observation'))
+        if 'artifact-result-line' in classes:
+            node.put(el('strong', historical), observation.benefit)
+        if classes & {'verification-dashboard-grid-status', 'system-status-grid'}:
+            for card in node.children:
+                if not isinstance(card, Element):
+                    continue
+                label = plain(card.children[0]) if card.children else ''
+                values = {
+                    'VIP10 code': (CONFIRMED_STATUS, 'Last verified: ' + date),
+                    'Verification method': (CONFIRMED_STATUS, 'Code-only date; original commercial evidence remains separately dated'),
+                    'Latest recorded code event': (date, CONFIRMED_STATUS),
+                    'Latest code event': (date, CONFIRMED_STATUS),
+                }
+                if label in values:
+                    for child in card.children:
+                        if isinstance(child, Element) and child.tag in {'strong', 'small'}:
+                            child.put(values[label][0 if child.tag == 'strong' else 1])
+        if 'verification-summary' in classes:
+            for card in node.children:
+                if isinstance(card, Element):
+                    for child in card.children:
+                        if isinstance(child, Element) and child.tag in {'strong', 'small'}:
+                            child.put(date if child.tag == 'strong' else CONFIRMED_STATUS)
+        if 'ledger-copy' in classes:
+            for child in node.children:
+                if isinstance(child, Element) and child.tag == 'p' and 'eyebrow' not in child.classes:
+                    child.put(historical + observation.benefit + ' Observed ' + observation.time + '. ' + observation.breakdown)
+        if 'current-projection-card' in classes:
+            for child in node.children:
+                if isinstance(child, Element) and child.tag == 'p' and CONFIRMED_STATUS in plain(child):
+                    # Preserve the exact observation <time> and benefit, but no
+                    # longer advertise that timestamp as the current verification.
+                    text = render(child)
+                    text = text.replace(CONFIRMED_STATUS, 'original checkout observation')
+                    projected = Document(text).root.children[0]
+                    child.props['children'] = [historical, *projected.children]
+        for child in node.children:
+            if isinstance(child, Element):
+                visit(child)
+        if classes & (MODULES | {'promo-proof-card'}) and not classes & {'btc-savings-notice'}:
+            node.props['children'].insert(0, status_line())
+            # Date the commercial scope explicitly even when a visual summary
+            # has no original timestamp in its own text.
+            note = 'original-commercial-date'
+            node.props['children'] = [x for x in node.children if not (
+                isinstance(x, Element) and note in x.classes)]
+            node.props['children'].insert(1, el('p', historical + observation.date +
+                                              '. Products, amounts and screenshots retain this date.', className=note))
+
+    document = Document(original)
+    visit(document.root)
+    return render(document.root)
+
+
+def project_confirmed_public_html(public, source):
+    confirmation = json.loads((source / 'api/checkout-confirmation.json').read_text())
+    if (set(confirmation) != {'code', 'status', 'verification_date'} or
+            confirmation['code'] != 'VIP10' or confirmation['status'] != CONFIRMED_STATUS or
+            not re.fullmatch(r'\d{4}-\d{2}-\d{2}', confirmation['verification_date'])):
+        raise ValueError('invalid_public_checkout_confirmation')
+    datetime.fromisoformat(confirmation['verification_date'])
+    record = json.loads((source / 'api/current-record.json').read_text())
+    changed = []
+    for path in sorted(public.rglob('*.html')):
+        relative = path.relative_to(public)
+        if (relative.parts[0] in {'api', 'evidence', 'owner-records', 'observations', 'records', '_next'} or
+                relative.parts[0] == 'verification-archive' and relative.as_posix() != 'verification-archive/index.html'):
+            continue
+        original = path.read_text()
+        if not re.search(r'<(?:section|div|p|a)\b[^>]*class="[^"]*\b(?:' + '|'.join(CONFIRMED_MODULES) + r')\b', original):
+            # Non-current editorial pages keep their full content, while their
+            # existing verification meta date follows the accepted code date.
+            projected = re.sub(r'(<meta\b[^>]*name="verification:date"[^>]*content=")[^"]*(")',
+                               lambda m: m[1] + confirmation['verification_date'] + m[2], original)
+        else:
+            projected = project_checkout_confirmation(original, confirmation, record)
+        if projected != original:
+            changed.append((path, projected))
+    for path, projected in changed:
+        path.write_text(projected)
+    print(json.dumps({'confirmed_html_files': [p.relative_to(public).as_posix() for p, _ in changed],
+                      'verification_date': confirmation['verification_date']}))
+
+
+def validate_confirmed_public_html(public, confirmation):
+    """Inspect individual current fields, not presence of a date anywhere on a page."""
+    accepted = datetime.fromisoformat(confirmation['verification_date'])
+    date = f'{accepted:%B} {accepted.day}, {accepted.year}'
+    checked = 0
+    def check_text(text, label):
+        for match in re.finditer(r'(?:Last verified:\s*|' + CONFIRMED_STATUS + r'(?:\s+on|\s*·)?\s+|Current VIP10 checkout evidence\s*·\s*)((?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}|\d{4}-\d{2}-\d{2})', text):
+            if match[1] not in {date, confirmation['verification_date']}:
+                raise ValueError('contradictory_current_status_date:' + label)
+
+    def check_schema(value, label):
+        if isinstance(value, str):
+            check_text(value, label)
+        elif isinstance(value, list):
+            for item in value:
+                check_schema(item, label)
+        elif isinstance(value, dict):
+            for item in value.values():
+                check_schema(item, label)
+
+    for path in sorted(public.rglob('*.html')):
+        relative = path.relative_to(public)
+        if (relative.parts[0] in {'api', 'evidence', 'owner-records', 'observations', 'records', '_next'} or
+                relative.parts[0] == 'verification-archive' and relative.as_posix() != 'verification-archive/index.html'):
+            continue
+        html = path.read_text()
+        nodes = list(descendants(Document(html).root))
+        for node in nodes:
+            label = relative.as_posix() + ':' + (node.props.get('id') or ' '.join(sorted(node.classes)) or node.tag)
+            if node.tag == 'meta' and node.props.get('name') in {'verification:date', 'verification:checkout-date'}:
+                if node.props.get('content') != confirmation['verification_date']:
+                    raise ValueError('current_html_verification_date_mismatch:' + label)
+            if node.tag == 'script' and node.props.get('id') == 'checkout-confirmation-schema':
+                if json.loads(plain(node)).get('temporalCoverage') != confirmation['verification_date']:
+                    raise ValueError('current_html_confirmation_schema_mismatch:' + label)
+            if node.tag == 'script' and node.props.get('type') == 'application/ld+json':
+                check_schema(json.loads(plain(node)), label)
+            if node.classes & CONFIRMED_MODULES:
+                checked += 1
+                if node.props.get('data-verification-date') != confirmation['verification_date']:
+                    raise ValueError('current_html_module_date_mismatch:' + label)
+                # Every current block has its own date-qualified status; a newer
+                # banner elsewhere cannot mask a stale artifact/ledger/snapshot.
+                if CONFIRMED_STATUS not in plain(node) or date not in plain(node):
+                    raise ValueError('current_html_module_status_missing:' + label)
+                if 'verified-at-checkout' in node.classes:
+                    spans = {next(iter(x.classes), ''): plain(x) for x in node.children if isinstance(x, Element) and x.tag == 'span'}
+                    if spans.get('verified-date') != 'Last verified: ' + date:
+                        raise ValueError('current_html_badge_date_mismatch:' + label)
+                    if not spans.get('verified-timestamp', '').startswith('Original commercial observation: '):
+                        raise ValueError('current_html_badge_observation_unscoped:' + label)
+                elif 'hero-deck' in node.classes:
+                    if not plain(node).startswith('VIP10: ' + CONFIRMED_STATUS + ' on ' + date + '.'):
+                        raise ValueError('current_html_hero_date_mismatch:' + label)
+                else:
+                    status = [x for x in node.children if isinstance(x, Element) and 'current-checkout-confirmation' in x.classes]
+                    if len(status) != 1 or plain(status[0]) != 'VIP10: ' + CONFIRMED_STATUS + ' · Last verified: ' + date:
+                        raise ValueError('current_html_status_date_mismatch:' + label)
+            if node.classes & {'promo-proof-label'} and not plain(node).startswith('Original checkout snapshot · '):
+                raise ValueError('current_html_snapshot_observation_unscoped:' + label)
+            # Detect uninstrumented/new stale claims too. An original observation
+            # may carry a timestamp, but never "Last verified" or a current status.
+            if node.tag in {'p', 'span', 'strong', 'small', 'a', 'meta'}:
+                text = node.props.get('content', '') if node.tag == 'meta' else plain(node)
+                check_text(text, label)
+    if checked == 0:
+        raise ValueError('current_html_confirmation_modules_missing')
+    print(json.dumps({'current_html_modules_checked': checked, 'verification_date': confirmation['verification_date']}))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--public-dir', type=Path, default=Path(__file__).resolve().parents[1] / 'public')
     parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--checkout-confirmation-dir', type=Path)
+    parser.add_argument('--validate-public-confirmation', action='store_true')
     args = parser.parse_args()
     public = args.public_dir.resolve()
+    if args.validate_public_confirmation:
+        validate_confirmed_public_html(public, json.loads((public / 'api/checkout-confirmation.json').read_text()))
+        return
+    if args.checkout_confirmation_dir:
+        if args.dry_run:
+            raise ValueError('confirmed_public_projection_dry_run_not_supported')
+        project_confirmed_public_html(public, args.checkout_confirmation_dir.resolve())
+        return
     record = json.loads((public / 'api/current-record.json').read_text())
     state = json.loads((public / 'owner-publication-state.json').read_text())
     # Compute all pages before writing, so a malformed input fails without partial edits.
