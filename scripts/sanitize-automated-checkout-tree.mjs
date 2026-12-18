@@ -14,7 +14,7 @@ function walk(dir) {
       // Only new operational artifacts are removed; legacy accepted files are preserved.
       if ((entry.name === 'checkout-package.json' && value.schemaVersion === 2 && value.private_capture_receipt) ||
           (entry.name === 'official-validator-receipt.json' && value.schemaVersion === 2 && value.private_capture_receipt_sha256) ||
-          (entry.name === 'audit.json' && (value.automatedSource || value.browserRoute === 'GitHub Actions isolated anonymous Playwright context'))) {
+          (entry.name === 'audit.json' && (value.automatedSource || ['GitHub Actions isolated anonymous Playwright context','GitHub Actions with isolated anonymous cloud Playwright browser'].includes(value.browserRoute)))) {
         fs.rmSync(file); removed.push(path.relative(root, file));
       }
     }

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { merchantBlocked } from '../lib/checkout-runner-integrity.mjs';
+import { openBrowser } from '../lib/cloud-browser.mjs';
 import { merchantAccess } from '../lib/checkout-merchant-access.mjs';
 const profile=process.env.RUNNER_PROFILE;
 if(!['vip10','growth10'].includes(profile))throw Error('unknown_site_profile');
@@ -13,7 +14,7 @@ if(!access.authorized){
  fs.writeFileSync(receiptPath,JSON.stringify(receipt,null,2)+'\n',{flag:'wx',mode:0o600});console.log(JSON.stringify(receipt));process.exitCode=2;
 }else{
  const {chromium}=await import('playwright');
- const browser=await chromium.launch({headless:true});
+ const browser=await openBrowser(chromium,process.env,profile,{merchantAccess:access});
  const context=await browser.newContext({locale:'en-CA',serviceWorkers:'block'});
  const page=await context.newPage();
  // This diagnostic permits same-origin catalog GET/HEAD only. No challenge solving.
