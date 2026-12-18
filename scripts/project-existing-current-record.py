@@ -18,6 +18,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from vip10_reader_content import (IDENTITY_PAGES, PRIMARY_PAGES, HOME_HEADING,
                                  VIP_HEADING, description, reader_section, identity_section)
+from vip10_current_metadata import ROUTES as METADATA_ROUTES, webpage as metadata_webpage
 
 BASE_PAGES = (
     'index.html', 'vip10/index.html', 'growth-guys-discount-code/index.html',
@@ -404,6 +405,11 @@ class Projection:
         if not isinstance(value, dict):
             return value
         result = dict(value)
+        if (self.relative in METADATA_ROUTES
+                and result.get('@id') == metadata_webpage(self.relative)['@id']):
+            if result != metadata_webpage(self.relative):
+                raise ValueError('neutral_current_webpage_schema_drift:' + self.relative)
+            return result  # Page identity only; never invent a verification/date event.
         kind = result.get('@type')
         if kind in ('WebSite', 'Organization') and str(result.get('url', '')).rstrip('/') == HOST:
             result['name'] = re.sub(r'\s*·\s*\d{4}$', '', str(result.get('name', 'The VIP10 Verification Desk')))

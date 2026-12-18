@@ -13,6 +13,7 @@ import unittest
 from owner_confirmation_projection import (
     BASIS, MARKER, SCHEMA, Modules, load_owner_confirmation, project_owner_confirmation,
 )
+from vip10_current_metadata import font_baseline_bytes as metadata_baseline_bytes
 
 ROOT = Path(__file__).resolve().parents[1]
 CODE = json.loads((ROOT / 'public/owner-confirmation.json').read_text())['code']
@@ -62,6 +63,9 @@ class OwnerConfirmationTests(unittest.TestCase):
         for relative in ROUTES:
             original = subprocess.check_output(['git', 'show', 'HEAD:public/' + relative], cwd=ROOT).decode()
             current = (ROOT / 'public' / relative).read_text()
+            current = metadata_baseline_bytes(current.encode(), relative).decode()
+            if 'id="vip10-current-webpage-schema"' in original:
+                original = metadata_baseline_bytes(original.encode(), relative).decode()
             self.assertEqual(SCHEMA.sub('', MARKER.sub('', current)), SCHEMA.sub('', MARKER.sub('', original)))
 
     def test_claim_has_basis_not_new_checkout_proof(self):

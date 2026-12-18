@@ -7,11 +7,16 @@ import sys
 import unittest
 from pathlib import Path
 
+from vip10_current_metadata import font_baseline_bytes as metadata_baseline_bytes
+
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('vip10_remediation_projector', ROOT / 'scripts/project-existing-current-record.py')
 p = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = p
 spec.loader.exec_module(p)
+display_spec = importlib.util.spec_from_file_location('vip10_display_inverse', ROOT / 'scripts/repair-vip10-technical-display.py')
+display = importlib.util.module_from_spec(display_spec)
+display_spec.loader.exec_module(display)
 record = json.loads((ROOT / 'public/api/current-record.json').read_text())
 state = json.loads((ROOT / 'public/owner-publication-state.json').read_text())
 
@@ -145,7 +150,11 @@ class Vip10SourceSeo(unittest.TestCase):
             protected = protected or (relative.startswith('public/') and (relative.endswith('.json') or relative in ['public/api/current-record', 'public/feed.xml']))
             if protected and relative not in generated_outputs:
                 original = subprocess.check_output(['git', 'show', base + ':' + relative], cwd=ROOT)
-                self.assertEqual((ROOT / relative).read_bytes(), original, relative)
+                raw = (ROOT / relative).read_bytes()
+                if relative == 'public/owner-records/vip10-checkout-20261216052600-49727167244/index.html':
+                    page = relative.removeprefix('public/')
+                    raw = display.font_baseline_bytes(metadata_baseline_bytes(raw, page), page)
+                self.assertEqual(raw, original, relative)
                 checked += 1
         self.assertGreater(checked, 200)
         import hashlib

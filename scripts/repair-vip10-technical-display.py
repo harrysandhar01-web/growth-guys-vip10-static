@@ -26,6 +26,51 @@ NAV = ('editorials/coupon-aggregators-vs-dated-cart-records/index.html',
 PROVENANCE = 'guides/laboratory-report-provenance-trail/index.html'
 
 
+def font_baseline_bytes(raw, relative):
+    """Reconstruct only authorized display deltas, requiring corrected signatures.
+
+    All other bytes still reach the immutable full-page length/SHA gates. This
+    inverse is not used for publication, and never rewrites records or evidence.
+    """
+    if relative in CURRENT:
+        old = escape(OLD_NOTE).encode()
+        new = escape(projector.SCREENSHOT_LIMITATION_NOTE).encode()
+        expected = 2 if relative == 'growth-guys-discount-code/index.html' else 1
+        if raw.count(new) != expected or old in raw:
+            raise ValueError('font_baseline_requires_corrected_evidence_note:' + relative)
+        raw = raw.replace(new, old)
+    if relative in NAV:
+        pairs = [(b'<a href="/janoshik-archives">Janoshik Archives</a>',
+                  b'<a href="/guides/reading-lab-reports/">Lab Report Guide</a>', 2),
+                 (b'<a href="/janoshik-archives">Janoshik archives</a>',
+                  b'<a href="/guides/reading-lab-reports/">Lab report guide</a>', 1)]
+        for old, new, expected in pairs:
+            if raw.count(new) != expected or old in raw:
+                raise ValueError('font_baseline_requires_corrected_navigation:' + relative)
+            raw = raw.replace(new, old)
+    if relative == PROVENANCE:
+        old = (b'<a href="https://growthguysvip10.ca/janoshik-archives/" target="_blank" rel="noreferrer">'
+               b'<strong>Growth Guys public reference</strong><span>Public source listed for this article.</span></a>')
+        new = (b'<a href="/guides/reading-lab-reports/">'
+               b'<strong>Laboratory report reading guide</strong><span>Related guide from the VIP10 desk.</span></a>')
+        if raw.count(new) != 1 or old in raw:
+            raise ValueError('font_baseline_requires_corrected_related_reference:' + relative)
+        raw = raw.replace(new, old)
+    if relative in ('index.html', 'vip10/index.html'):
+        new = ('<!-- OWNER_CONFIRMATION_START -->'
+               '<div id="owner-confirmation" data-source="owner_confirmation" data-confirmation-date="2026-12-17">'
+               '<p><strong>VIP10: Verified at checkout</strong></p>'
+               '<p>Owner-confirmed on <time datetime="2026-12-17">December 17, 2026</time> (Toronto; America/Toronto). Basis: explicit owner confirmation.</p>'
+               '</div><p><strong>Latest retained checkout record</strong> — dated evidence below.</p>'
+               '<!-- OWNER_CONFIRMATION_END -->').encode()
+        old = new.replace(b'VIP10: Verified at checkout</strong>', b'VIP10: Verified working at checkout</strong>').replace(
+            b'Latest retained checkout record</strong>', b'Latest retained machine checkout record</strong>')
+        if raw.count(new) != 1 or raw.count(b'<!-- OWNER_CONFIRMATION_START -->') != 1 or old in raw:
+            raise ValueError('font_baseline_requires_exact_corrected_owner_label:' + relative)
+        raw = raw.replace(new, old, 1)
+    return raw
+
+
 def repair(public, dry_run=False):
     public = Path(public)
     pending = []; note_count = link_count = 0

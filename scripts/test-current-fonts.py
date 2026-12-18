@@ -17,6 +17,18 @@ link_spec = importlib.util.spec_from_file_location('current_guide_links', SCRIPT
 guide_links = importlib.util.module_from_spec(link_spec)
 link_spec.loader.exec_module(guide_links)
 
+display_spec = importlib.util.spec_from_file_location('current_display', SCRIPT.with_name('repair-vip10-technical-display.py'))
+display = importlib.util.module_from_spec(display_spec)
+display_spec.loader.exec_module(display)
+from vip10_current_metadata import font_baseline_bytes as metadata_baseline_bytes
+
+
+def font_baseline_bytes(raw, relative):
+    raw = metadata_baseline_bytes(raw, relative)
+    raw = display.font_baseline_bytes(raw, relative)
+    return guide_links.font_baseline_bytes(raw, relative)
+
+
 # Owner publication eff43ab/0a5e5e3 legitimately regenerated these mutable
 # outputs after the font snapshot. All accepted records and evidence retain
 # the original hash checks; this allowlist never includes their paths.
@@ -86,9 +98,9 @@ class CurrentFontTests(unittest.TestCase):
             self.assertNotIn(b'fonts.googleapis.com', raw)
             self.assertNotIn(b'fonts.gstatic.com', raw)
             # Preserve the original font evidence, not a newly repinned receipt.
-            # Separate guide-link tests require the corrected hrefs and prove
-            # exact inverse reconstruction with no other source-byte changes.
-            raw = guide_links.font_baseline_bytes(raw, row['path'])
+            # Strict inverses require the corrected note/link/owner/head state;
+            # every other byte still reaches the full hash and length gates.
+            raw = font_baseline_bytes(raw, row['path'])
             self.assertEqual(fonts.digest(raw), row['after_sha256'])
             self.assertEqual(len(raw), row['after_bytes'])
             nonfont = raw.replace(fonts.LOCAL_LINK, b'')
@@ -105,8 +117,9 @@ class CurrentFontTests(unittest.TestCase):
                 continue
             p = REPO / relative
             self.assertTrue(p.is_file(), relative)
-            self.assertEqual(fonts.digest(p.read_bytes()), row['sha256'], relative)
-            self.assertEqual(p.stat().st_size, row['bytes'], relative)
+            raw = font_baseline_bytes(p.read_bytes(), relative.removeprefix('public/')) if relative.startswith('public/') else p.read_bytes()
+            self.assertEqual(fonts.digest(raw), row['sha256'], relative)
+            self.assertEqual(len(raw), row['bytes'], relative)
 
     def test_current_publication_outputs_preserved_without_repinning_history(self):
         current = {relative: (REPO / relative).read_bytes() for relative in LIVE_PUBLICATION_OUTPUTS}
