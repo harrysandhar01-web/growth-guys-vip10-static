@@ -97,6 +97,23 @@ class PageDatesTests(unittest.TestCase):
             {'@type':'WebPage','url':'https://example.invalid/','dateModified':'2026-12-01T00:00:00Z'}])+'</script></head><body>Same body</body>'
         self.assertEqual(module.page_schema(html,'https://growthguysgrowth10.ca/',module.timestamp('2026-12-18T06:18:00Z')),html)
 
+    def test_body_nested_page_date_preserves_article_claim_record_and_all_visible_bytes(self):
+        page='https://growthguysvip10.ca/vip10/'
+        old='2026-12-16T05:32:01.184Z'
+        schema={'@type':'Article','dateModified':old,'mainEntityOfPage':{'@type':'WebPage','@id':page,'dateModified':old},
+                'mainEntity':{'@type':'WebPage','url':'https://growthguysvip10.ca/owner-records/original/','dateModified':old},
+                'citation':{'@type':'Claim','dateModified':old}}
+        prefix='<head><title>Same title</title></head><body><h1>Unchanged</h1><p>Dec16 verification.</p>'
+        suffix='<p>Same footer</p></body>'
+        html=prefix+'<script type="application/ld+json">'+json.dumps(schema)+'</script>'+suffix
+        updated=module.page_schema(html,page,module.timestamp('2026-12-18T06:25:37Z'))
+        self.assertTrue(updated.startswith(prefix));self.assertTrue(updated.endswith(suffix))
+        import re
+        parsed=json.loads(re.search(r'ld\+json">(.*?)</script>',updated)[1])
+        self.assertEqual(parsed['mainEntityOfPage']['dateModified'],'2026-12-18T06:25:37Z')
+        for key in ['dateModified','mainEntity','citation']:self.assertEqual(parsed[key],schema[key])
+        self.assertEqual(module.page_schema(updated,page,module.timestamp('2026-12-18T06:25:37Z')),updated)
+
     def test_missing_manifest_is_noop_not_runtime_date(self):
         with tempfile.TemporaryDirectory() as d:
             public,manifest=self.fixture(Path(d));before=(public/'sitemap.xml').read_bytes();manifest.unlink()

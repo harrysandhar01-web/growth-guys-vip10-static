@@ -22,10 +22,10 @@ def timestamp(value):
 
 
 def page_schema(html, url, modified):
-    """Only repair a self-identified WebPage in the existing head; preserve body."""
-    if '</head>' not in html:
-        return html
-    head, rest = html.split('</head>', 1)
+    """Repair only existing self-identified page dates in JSON-LD, anywhere.
+
+    All non-JSON-LD bytes, visible body text and other entity dates are preserved.
+    """
     def apply(match):
         raw = match.group(2)
         value = json.loads(raw)
@@ -44,14 +44,15 @@ def page_schema(html, url, modified):
                     if node.get('dateModified') != rendered:
                         node['dateModified'] = rendered
                         changed = True
-                if '@graph' in node:
-                    walk(node['@graph'])
+                for child in node.values():
+                    if isinstance(child, (dict, list)):
+                        walk(child)
         walk(value)
         if not changed:
             return match.group(0)
-        return match.group(1) + json.dumps(value, ensure_ascii=False, separators=(',', ':')).replace('</', '<\/') + match.group(3)
+        return match.group(1) + json.dumps(value, ensure_ascii=False, separators=(',', ':')).replace('</', r'<\/') + match.group(3)
     pattern = r'(<script\b[^>]*\btype=["\']application/ld\+json["\'][^>]*>)([\s\S]*?)(</script>)'
-    return re.sub(pattern, apply, head, flags=re.I) + '</head>' + rest
+    return re.sub(pattern, apply, html, flags=re.I)
 
 
 def project(public, code, manifest=MANIFEST):
