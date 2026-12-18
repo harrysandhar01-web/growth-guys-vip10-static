@@ -112,7 +112,7 @@ test('inactive recovery candidates cannot start duplicate observation', () => {
   assert.equal(missedRunDecision({ ...recovery, merchantStop: { cleared: false } }).reason, 'known_HTTP403_security_stop_no_retry');
 });
 test('summer recovery uses 04:01 UTC and invalid now is not mistaken for lateness', () => {
-  const r = missedRunDecision({ ...recovery, dateKey: '2026-07-16', schedule: '5 4 * * *', now: '2026-07-17T04:05:00Z' });
+  const r = missedRunDecision({ ...recovery, dateKey: '2026-07-16', currentRecord: { ...recovery.currentRecord, observed_at: '2026-07-16T04:05:00Z' }, schedule: '5 4 * * *', now: '2026-07-17T04:05:00Z' });
   assert.equal(r.shouldRun, true); assert.equal(r.scheduledAt, '2026-07-17T04:01:00.000Z');
   assert.throws(() => missedRunDecision({ ...recovery, now: 'bad-date' }), /invalid_window_timestamp/);
   assert.deepEqual(PRIMARY_SCHEDULES, ['1 4 * * *', '1 5 * * *']);
