@@ -12,17 +12,50 @@ on:
 permissions:
   actions: read
   contents: read
-concurrency:
-  group: pages
-  cancel-in-progress: false
 jobs:
+  source-gate:
+    # A harmless off-window tick is not an accepted checkout or a release.
+    if: (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (github.actor == 'harrysandhar01-web' || github.actor == 'github-actions[bot]'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      publish_ready: ${{ steps.source.outputs.publish_ready }}
+      source_status: ${{ steps.source.outputs.source_status }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SITE_PROFILE: vip10
+      AUTOMATED_SOURCE_RUN_ID: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.source_run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Test skipped, diagnostic, missing and genuine accepted source boundaries
+        run: node --test scripts/test-automated-publication-source-gate.mjs
+      - name: Authenticate exact source before the Pages queue
+        id: source
+        run: node scripts/classify-automated-publication-source.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: automated-source-gate-vip10-${{ github.run_id }}
+          path: artifacts/automated-source-gate.json
+          retention-days: 30
+          if-no-files-found: warn
   publish:
+    needs: source-gate
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
       actions: read
       contents: write
       pages: write
       id-token: write
-    if: (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (github.actor == 'harrysandhar01-web' || github.actor == 'github-actions[bot]'))
+    if: needs.source-gate.outputs.publish_ready == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment:
