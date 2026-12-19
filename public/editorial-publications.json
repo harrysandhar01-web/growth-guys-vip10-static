@@ -22,6 +22,20 @@
       "actor": "owner",
       "reason": "Publish an original expiry-date reader guide in the authorized content lane.",
       "verificationArtifactsPreserved": true
+    },
+    {
+      "publicationKey": "vip10-editorial-20261218-259d3eff605b",
+      "site": "VIP10",
+      "domain": "growthguysvip10.ca",
+      "route": "/guides/daily-code-review/",
+      "title": "VIP10 Daily Code Review | Evidence Guide",
+      "contentSha256": "259d3eff605bfc3fbf48786fe99b8038602aa45b39e41a0d91fa364261da255c",
+      "publishedAt": "2026-12-18T11:38:03Z",
+      "publishedAtBasis": "GitHub Pages successful deployment status",
+      "actor": "harrysandhar01-web",
+      "reason": "Separate daily code review guide",
+      "verificationArtifactsPreserved": true,
+      "readbackSha256": "b6c8169ff92022b6018c5e08749ab2ffac768153f3b41a77972c76f1670e78cc"
     }
   ]
 }

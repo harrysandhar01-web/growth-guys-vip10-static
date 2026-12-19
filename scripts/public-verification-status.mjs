@@ -1,3 +1,4 @@
+import {operationalPages} from './operational-pages.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -208,6 +209,7 @@ export function projectPublicStatuses(source, destination) {
       '--public-dir', destination, '--checkout-confirmation-dir', source], {encoding:'utf8'}));
     changed.push(...result.confirmed_html_files.filter(relative => !changed.includes(relative)));
   }
+  if (current) operationalPages(destination, confirmation);
   return {approved_status: APPROVED_STATUS, qualified_record_references:[...qualified].sort(), current_record_reference:current?.record_reference || null,
     current_observed_at:current?.observed_at || null, changed_files:changed};
 }

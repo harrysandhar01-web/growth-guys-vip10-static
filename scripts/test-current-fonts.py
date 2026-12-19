@@ -27,6 +27,13 @@ from vip10_presentation_baseline import editorial_baseline_bytes, removed_owner_
 
 
 def font_baseline_bytes(raw, relative):
+    if relative == 'editorial-publications.json':
+        # Verify the observed addition separately, then check the entire prior ledger.
+        ledger = json.loads(raw)
+        event = ledger['publications'].pop()
+        if fonts.digest(json.dumps(event, sort_keys=True).encode()) != 'ce32fc729dfd5d7c7fdc85d11a2fdc6a69461746d1881f447c732f0011f440ca':
+            raise ValueError('daily_review_event_changed')
+        raw = (json.dumps(ledger, indent=2, ensure_ascii=False) + '\n').encode()
     if relative == 'guides/index.html':
         # Reverse only the published Dec 18 link before checking the original digest.
         link = (b'<!-- DAILY_REVIEW_GUIDE_LINK --><p><a href="/guides/daily-code-review/">'

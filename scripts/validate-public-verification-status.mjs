@@ -1,3 +1,4 @@
+import {operationalPages} from './operational-pages.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -38,6 +39,7 @@ const walk = dir => {
 };
 walk(root);
 const confirmation = loadCheckoutConfirmation(root);
+operationalPages(root, confirmation, true);
 if (confirmation) {
   const read = relative => JSON.parse(fs.readFileSync(path.join(root, relative), 'utf8'));
   const current = read('api/current-record.json');
