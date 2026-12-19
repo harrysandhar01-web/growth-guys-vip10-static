@@ -2,12 +2,25 @@
   "schema_version": "1.0",
   "site": "VIP10",
   "canonical_origin": "https://growthguysvip10.ca",
-  "current_record_reference": "vip10-checkout-20261216052600-49727167244",
-  "current_observed_at": "2026-12-16T05:26:00.000Z",
+  "current_record_reference": "vip10-checkout-20261219041048-50445443359",
+  "current_observed_at": "2026-12-19T04:10:48.372Z",
   "current_record_url": "https://growthguysvip10.ca/api/current-record.json",
   "scope": "Derived index of existing public records only; not a new verification or an independent validation. Historical corrections may have multiple references for one observation.",
-  "record_count": 63,
+  "record_count": 64,
   "records": [
+    {
+      "record_reference": "vip10-checkout-20261219041048-50445443359",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-checkout-20261219041048-50445443359/",
+      "observed_at": "2026-12-19T04:10:48.372Z",
+      "published_at": "2026-12-19T04:50:33.506Z",
+      "source_status": "Verified at Checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_current_record",
+      "current": true,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-checkout-20261219041048-50445443359/checkout.webp"
+      ]
+    },
     {
       "record_reference": "vip10-checkout-20261216052600-49727167244",
       "record_url": "https://growthguysvip10.ca/owner-records/vip10-checkout-20261216052600-49727167244/",
@@ -15,8 +28,8 @@
       "published_at": "2026-12-16T05:32:01.184Z",
       "source_status": "Verified at checkout",
       "observation_scope": "checkout",
-      "record_source": "existing_current_record",
-      "current": true,
+      "record_source": "existing_public_record",
+      "current": false,
       "evidence_urls": [
         "https://growthguysvip10.ca/evidence/vip10-checkout-20261216052600-49727167244/checkout.jpg"
       ]

@@ -1170,6 +1170,25 @@
       "cartSubtotal": "40.00",
       "displayedTotal": "36.00",
       "evidenceUrl": "/evidence/manual-cart-20261218-vip10/original.jpg"
+    },
+    {
+      "recordReference": "vip10-checkout-20261219041048-50445443359",
+      "recordUrl": "/owner-records/vip10-checkout-20261219041048-50445443359/",
+      "checkedAt": "2026-12-19T04:10:48.372Z",
+      "status": "accepted",
+      "recordType": "Verified at checkout",
+      "productName": "TB-5005mg - Single vial",
+      "currency": "CAD",
+      "code": "VIP10",
+      "cartSubtotal": "40.00",
+      "discountAmount": "4.00",
+      "displayedTotal": "48.80",
+      "shipping": "20.00",
+      "currencyFeeDiscount": null,
+      "quantity": 1,
+      "bitcoinAdjustment": "7.20",
+      "paymentMethod": "Bitcoin",
+      "evidenceUrl": "/evidence/vip10-checkout-20261219041048-50445443359/checkout.webp"
     }
   ],
   "health": {
@@ -1397,5 +1416,10 @@
       "status": "accepted",
       "recordType": "Documented cart result"
     }
+  },
+  "checkout_confirmation": {
+    "code": "VIP10",
+    "verification_date": "2026-12-19",
+    "status": "Verified at Checkout"
   }
 }
