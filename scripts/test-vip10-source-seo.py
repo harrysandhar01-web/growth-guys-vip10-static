@@ -152,6 +152,11 @@ class Vip10SourceSeo(unittest.TestCase):
             if protected and relative not in generated_outputs:
                 original = subprocess.check_output(['git', 'show', base + ':' + relative], cwd=ROOT)
                 raw = (ROOT / relative).read_bytes()
+                if relative == 'public/editorial-publications.json':
+                    ledger = json.loads(raw)
+                    event = ledger['publications'].pop()
+                    self.assertEqual(event['route'], '/guides/daily-code-review/')
+                    raw = (json.dumps(ledger, ensure_ascii=False, indent=2) + '\n').encode()
                 if relative == 'public/owner-records/vip10-checkout-20261216052600-49727167244/index.html':
                     page = relative.removeprefix('public/')
                     raw = display.font_baseline_bytes(metadata_baseline_bytes(raw, page), page)
