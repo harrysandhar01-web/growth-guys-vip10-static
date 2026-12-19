@@ -27,6 +27,13 @@ from vip10_presentation_baseline import editorial_baseline_bytes, removed_owner_
 
 
 def font_baseline_bytes(raw, relative):
+    if relative == 'guides/index.html':
+        # Reverse only the published Dec 18 link before checking the original digest.
+        link = (b'<!-- DAILY_REVIEW_GUIDE_LINK --><p><a href="/guides/daily-code-review/">'
+                b'The VIP10 daily code review explained</a></p><!-- DAILY_REVIEW_GUIDE_LINK_END -->')
+        if raw.count(link + b'</main>') != 1:
+            raise ValueError('daily_review_link_missing_or_moved')
+        raw = raw.replace(link, b'', 1)
     raw = removed_owner_baseline_bytes(raw, relative)
     raw = metadata_baseline_bytes(raw, relative)
     raw = display.font_baseline_bytes(raw, relative)
