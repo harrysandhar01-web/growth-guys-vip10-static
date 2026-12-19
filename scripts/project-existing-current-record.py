@@ -263,6 +263,9 @@ class Projection:
                     else ZoneInfo('America/Vancouver'))
             self.observed = observed_utc.astimezone(zone)
             date_observed = self.observed
+        elif record.get('observed_timezone') == 'UTC':
+            self.observed = observed_utc.astimezone(timezone.utc)
+            date_observed = self.observed
         else:
             self.observed = observed_utc.astimezone(ZoneInfo('America/Toronto'))
             date_observed = observed_utc  # Preserve the historical VIP UTC date.

@@ -24,12 +24,36 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
     throw new Error('manual_checkout_requires_reviewed_checkout_evidence_safe_for_publication');
   }
 
+  // Explicit automated provenance is opt-in; never infer it from a folder name.
+  const automated = request.run_type === 'automated';
+  if (request.run_type !== undefined && !['automated', 'manual', 'checkout'].includes(request.run_type)) throw new Error('invalid_explicit_checkout_run_type');
+  const publicSafe = request.public_safe_provenance === true;
+  if (request.public_safe_provenance !== undefined && !publicSafe) throw new Error('invalid_explicit_public_safe_provenance');
+  if (publicSafe && !automated) throw new Error('public_safe_provenance_requires_automated_run_type');
+  if (publicSafe && ['browser_route', 'time_source', 'source_task'].some(field => Object.hasOwn(request, field))) throw new Error('public_safe_provenance_forbids_private_fields');
+  const publicDateOverride = request.public_date_convention !== undefined || request.public_verification_date !== undefined;
+  if (publicDateOverride && !automated) throw new Error('public_date_override_requires_automated_run_type');
+  if (!automated && [request.observed_at, request.verification_date, request.date_convention, request.time_source, request.browser_route, request.source_task].some(v => v !== undefined)) throw new Error('explicit_browser_provenance_requires_automated_run_type');
   const minute = checkoutMinute.exec(request.notification_minute || '');
   if (!minute) throw new Error('use_notification_minute_with_timezone_offset');
-  const observed = new Date(minute[1] + ':00' + minute[2]);
+  let observed = new Date(minute[1] + ':00' + minute[2]);
+  const notificationObserved = observed;
+  if (automated) {
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(request.observed_at || '') || !/^[a-f0-9]{64}$/.test(request.source_image_sha256 || '')) throw new Error('invalid_explicit_automated_browser_provenance');
+    if (publicSafe) {
+      if (request.notification_minute !== request.observed_at.slice(0, 16) + 'Z' || request.date_convention !== 'UTC' || request.verification_date !== request.observed_at.slice(0, 10) || request.public_date_convention !== 'UTC' || request.public_verification_date !== request.observed_at.slice(0, 10)) throw new Error('invalid_public_safe_utc_provenance');
+    } else if (request.date_convention !== 'America/Vancouver' || !/^\d{4}-\d{2}-\d{2}$/.test(request.verification_date || '') || typeof request.browser_route !== 'string' || !request.browser_route.includes('My Browser') || typeof request.time_source !== 'string' || !request.time_source.includes('My Browser') || typeof request.source_task !== 'string' || !request.source_task.trim()) throw new Error('invalid_explicit_automated_browser_provenance');
+    observed = new Date(request.observed_at);
+    if (!Number.isFinite(observed.getTime()) || observed.toISOString() !== request.observed_at || observed < notificationObserved || observed.getTime() - notificationObserved.getTime() >= 60000) throw new Error('automated_capture_timestamp_mismatch');
+    const local = publicSafe ? observed.toISOString().slice(0,10) : observed >= new Date('2026-03-08T10:00:00.000Z') ? new Date(observed.getTime() - 7 * 3600000).toISOString().slice(0,10) : new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver' }).format(observed);
+    if (local !== request.verification_date || minute[1].slice(0,10) !== local) throw new Error('automated_verification_date_mismatch');
+  }
   const normalized = new Date(minute[1] + ':00Z');
   if (!Number.isFinite(observed.getTime()) || normalized.toISOString().slice(0, 16) !== minute[1] || observed > now) {
     throw new Error('invalid_manual_notification_minute');
+  }
+  if (publicDateOverride && (request.public_date_convention !== 'UTC' || request.public_verification_date !== observed.toISOString().slice(0, 10))) {
+    throw new Error('invalid_public_utc_date_override');
   }
 
   if (!imageName.test(request.image || '')) throw new Error('choose_one_retained_checkout_image');
@@ -45,7 +69,8 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
   if (request.source_image_sha256 !== undefined && request.source_image_sha256 !== evidenceHash) throw new Error('manual_original_image_hash_mismatch');
   const eventKey = 'manual-' + hash(code + ':' + evidenceHash);
   const reused = previous.evidence_event_key === eventKey;
-  if (!reused && (observed <= new Date(previous.observed_at) || toronto.format(observed) === toronto.format(new Date(previous.observed_at)))) {
+  const siteDate = instant => publicSafe ? instant.toISOString().slice(0,10) : automated && instant >= new Date('2026-03-08T10:00:00.000Z') ? new Date(instant.getTime() - 7 * 3600000).toISOString().slice(0,10) : (automated ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver' }).format(instant) : toronto.format(instant));
+  if (!reused && (observed <= new Date(previous.observed_at) || siteDate(observed) === siteDate(new Date(previous.observed_at)))) {
     throw new Error('manual_checkout_observation_must_advance_the_site_date');
   }
 
@@ -80,7 +105,9 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
   }
   return {
     observed_at: observed.toISOString(),
-    timestamp_uncertainty: 'Approximate to the minute, based on the phone notification for this checkout observation.',
+    timestamp_uncertainty: publicSafe ? 'Exact supplied UTC capture timestamp; not visibly embedded in the screenshot.' : automated ? 'Exact supplied My Browser capture/response timestamp; not visibly embedded in the screenshot.' : 'Approximate to the minute, based on the phone notification for this checkout observation.',
+    ...(automated ? { run_type: 'automated', observed_timezone: publicSafe ? 'UTC' : 'America/Vancouver', timestamp_precision: 'milliseconds', verification_date: request.verification_date, ...(publicSafe ? { public_safe_provenance: true } : { browser_route: request.browser_route, time_source: request.time_source, source_task: request.source_task }) } : {}),
+    ...(publicDateOverride ? { public_date_convention: request.public_date_convention, public_verification_date: request.public_verification_date } : {}),
     product: request.product.trim(), product_url: null, quantity: request.quantity,
     subtotal: request.subtotal, discount: request.discount, total: request.total,
     shipping: request.shipping ?? null, currency_fee_discount: request.payment_method === 'Bitcoin' ? null : request.payment_discount ?? null,

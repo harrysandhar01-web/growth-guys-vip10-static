@@ -6,7 +6,7 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
 export const APPROVED_STATUS = 'Verified at Checkout';
-export const forbiddenStatus = /owner[- ]confirmed|owner[- ]verified|verified at cart|manually verified|latest retained (?:machine )?checkout record|internal confirmation|verified daily(?: at checkout)?|verified working at checkout|verified cart-only(?: dated)?(?: observation| correction| evidence| record)?|documented (?:cart result|manual record)|browser verified at checkout verification/gi;
+export const forbiddenStatus = /owner[- ]confirmed|owner[- ]verified|owner[- ]approved|verified at cart|manually verified|latest retained (?:machine )?checkout record|internal confirmation|verified daily(?: at checkout)?|verified working at checkout|verified cart-only(?: dated)?(?: observation| correction| evidence| record)?|documented (?:cart result|manual record)|browser verified at checkout verification/gi;
 const statusFields = /^(?:status|source_status|recordType|verification_status|verificationStatus|verification_label|verificationLabel)$/;
 const identityFields = /(?:url|path|reference|slug|canonical|id)$/i;
 const digest = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
@@ -28,6 +28,7 @@ export function finalCheckout(record, root) {
 
 export function cleanStatusText(text, approved = false) {
   return text
+    .replace(/reference sites share publisher ownership/gi, 'reference sites share the same publisher')
     .replace(/Verified at checkout describes the retained pre-payment result\. Verified daily describes the regular review cadence, not a promise that every day yields a successful new record\./gi,
       'The status describes the retained final pre-payment checkout result. A review does not create a new successful checkout record.')
     .replace(/Historical records keep their original labels\./gi, 'Historical records retain their original facts and dates without unsupported verification statuses.')
@@ -74,6 +75,20 @@ export function loadCheckoutConfirmation(root) {
   return value;
 }
 
+// Only an explicitly declared Vancouver observation changes the legacy UTC
+// comparison. B.C. remains UTC−07 after March 8, 2026, even with older ICU data.
+export function observationDate(record) {
+  if (record.observed_timezone !== 'America/Vancouver') return record.observed_at.slice(0,10);
+  const observed = new Date(record.observed_at);
+  if (observed >= new Date('2026-03-08T10:00:00.000Z')) {
+    return new Date(observed.getTime() - 7 * 3600000).toISOString().slice(0,10);
+  }
+  const parts = new Intl.DateTimeFormat('en-US', {timeZone:'America/Vancouver',
+    year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(observed);
+  const part = type => parts.find(value => value.type === type).value;
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
 export function projectPublicStatuses(source, destination) {
   const qualified = new Set();
   const records = new Map();
@@ -92,7 +107,10 @@ export function projectPublicStatuses(source, destination) {
   if (current && !finalCheckout(current, source)) throw Error('public_status_requires_retained_final_checkout');
   if (current) qualified.add(current.record_reference);
   const confirmation = loadCheckoutConfirmation(source);
-  if (confirmation && (!current || confirmation.verification_date < current.observed_at.slice(0,10))) {
+  if (confirmation && current?.public_date_convention === 'UTC' &&
+      (current.observed_timezone !== 'UTC' || confirmation.verification_date !== new Date(current.observed_at).toISOString().slice(0,10) ||
+       current.public_verification_date !== confirmation.verification_date)) throw Error('public_utc_confirmation_date_mismatch');
+  if (confirmation && (!current || confirmation.verification_date < observationDate(current))) {
     throw Error('checkout_confirmation_older_than_current_observation');
   }
   const changed = [];

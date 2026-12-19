@@ -33,14 +33,17 @@ const currentAnalytics = JSON.parse(execFileSync('python3', [
 ], { encoding: 'utf8' }));
 
 // Keep provenance in the accepted source records, but never ship operational IDs
-// or source fingerprints in public JSON projections.
+// or private source fingerprints in public JSON projections. Safe commercial
+// adjustments and payment labels remain public facts; source digests stay private.
 const privateProjectionFields = new Set([
   'source_task', 'evidence_event_key', 'source_record_reference', 'source_excerpt_url',
   'evidence_sha256', 'evidence_digest', 'evidence_digests', 'event_key',
   'declared_sha256', 'declared_hashes', 'declared_hash_match', 'sha256', 'hash',
   'source', 'record_source', 'browser_route', 'publication_phase', 'run_type',
   'payment_method_selected', 'payment_method_changed', 'payment_details_entered',
-  'order_submitted', 'owner', 'owner_instruction', 'browser_route_note'
+  'order_submitted', 'owner', 'owner_instruction', 'browser_route_note',
+  'owner_reason', 'reason', 'credentials', 'password', 'token', 'authorization',
+  'private_path', 'private_capture_path', 'time_source'
   , 'visible_other_adjustment', 'visibleOtherAdjustment', 'bitcoin_adjustment', 'bitcoinAdjustment',
   'payment_method', 'paymentMethod', 'payment_state', 'paymentState', 'timestamp_uncertainty',
   'method', 'scope', 'tax_scope', 'bitcoin_adjustment_cad'
@@ -82,7 +85,11 @@ function redactPrivateFields(value) {
     if (key === 'recordType' && typeof value[key] === 'string' && /checkout verification|checkout record/i.test(value[key])) {
       value[key] = 'Verified at checkout';
     }
-    if (privateProjectionFields.has(key)) {
+    // Retain only validated public values, never arbitrary payment/private text.
+    const safeCommercial =
+      (['bitcoin_adjustment_cad', 'bitcoin_adjustment', 'bitcoinAdjustment'].includes(key) && /^(?:0|[1-9]\d*)\.\d{2}$/.test(String(value[key]))) ||
+      (['payment_method', 'paymentMethod'].includes(key) && ['Bitcoin', 'Interac e-Transfer', 'Credit or Visa Debit', 'Credit Card', 'Visa Debit'].includes(value[key]));
+    if (privateProjectionFields.has(key) && !safeCommercial) {
       delete value[key];
       redactedProjectionFields[key] = (redactedProjectionFields[key] || 0) + 1;
     } else if (typeof value[key] === 'string') {

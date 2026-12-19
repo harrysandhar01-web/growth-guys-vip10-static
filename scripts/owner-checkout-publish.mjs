@@ -51,16 +51,20 @@ const candidateFolder = manual ? 'evidence/' + id : path.relative(path.resolve('
 if (candidateFolder.startsWith('..') || path.isAbsolute(candidateFolder) || !/^evidence\/[a-zA-Z0-9_.\/-]+$/.test(candidateFolder)) throw new Error('candidate_must_be_same_site_evidence');
 const evidenceUrl = '/' + candidateFolder + '/' + candidate.original_screenshot.path;
 const excerptUrl = manual ? null : '/' + candidateFolder + '/' + candidate.source_excerpt.path;
-const independent = !manual && candidate.schemaVersion === 2;
+const explicitAutomated = manual && candidate.run_type === 'automated';
+const independent = (!manual && candidate.schemaVersion === 2) || explicitAutomated;
+const publicUtc = profile === 'vip10' && explicitAutomated && candidate.public_date_convention === 'UTC';
+const publicVerificationDate = publicUtc ? candidate.public_verification_date : candidate.verification_date;
 const record = {
-  version: '1.1', status: 'Verified at checkout', code: cfg.code,
+  version: '1.1', status: publicUtc ? 'Verified at Checkout' : 'Verified at checkout', code: cfg.code,
   record_reference: id, record_url: recordUrl,
   canonical_url: `https://${cfg.domain}/${cfg.route}/#current-record`,
-  observed_at: candidate.observed_at, observed_timezone: independent ? 'America/Vancouver' : 'America/Toronto',
-  observed_time_precision: manual ? 'minute' : 'milliseconds', timestamp_precision: manual ? 'minute' : 'milliseconds',
-  timestamp_uncertainty: candidate.timestamp_uncertainty,
+  observed_at: candidate.observed_at, observed_timezone: publicUtc ? 'UTC' : independent ? 'America/Vancouver' : 'America/Toronto',
+  observed_time_precision: manual && !explicitAutomated ? 'minute' : 'milliseconds', timestamp_precision: manual && !explicitAutomated ? 'minute' : 'milliseconds',
+  ...(publicUtc ? {} : { timestamp_uncertainty: candidate.timestamp_uncertainty }),
+  ...(publicUtc ? { public_date_convention: 'UTC', public_verification_date: publicVerificationDate } : explicitAutomated ? { time_source: candidate.time_source } : {}),
   published_at: now, method: manual || independent ? 'Verified at checkout' : 'Automated laptop checkout verification',
-  run_type: manual ? 'checkout' : 'automated', browser_route: candidate.browser_route, observation_type: 'checkout',
+  run_type: explicitAutomated ? 'automated' : manual ? 'checkout' : 'automated', ...(publicUtc ? {} : { browser_route: candidate.browser_route }), observation_type: 'checkout',
   scope: manual ? 'The discount was documented on the checkout screen before payment.' : 'Automated verification stopped at the checkout/payment screen. No personal, contact, identity, address or payment details were entered, and no order or payment was submitted.',
   product: candidate.product, product_name: candidate.product, product_url: candidate.product_url,
   quantity: candidate.quantity ?? 1, currency: 'CAD', cart_subtotal: candidate.subtotal, subtotal_cad: candidate.subtotal,
@@ -73,18 +77,18 @@ const record = {
   payment_method: candidate.payment_method, payment_details_entered: manual ? null : false, order_submitted: manual ? null : false,
   evidence_url: evidenceUrl, source_excerpt_url: excerptUrl, evidence_sha256: candidate.original_screenshot.sha256,
   evidence_event_key: candidate.event_key, source_record_reference: manual ? null : previous.record_reference,
-  source_task: candidate.source_task,
+  ...(publicUtc ? {} : { source_task: candidate.source_task }),
   // The checkout subtotal is aggregate evidence, never an observed unit price.
   line_items: [{ name: candidate.product, quantity: candidate.quantity ?? 1 }],
   publication_phase: preview ? 'local_validation_only' : 'published',
 };
 const observed = new Date(record.observed_at);
 // B.C. remains UTC−07 after March 8, 2026; do not depend on stale hosted ICU data.
-const permanentVancouver = independent && observed >= new Date('2026-03-08T10:00:00.000Z');
+const permanentVancouver = !publicUtc && independent && observed >= new Date('2026-03-08T10:00:00.000Z');
 const displayObserved = permanentVancouver ? new Date(observed.getTime() - 7 * 3600000) : observed;
 const displayZone = permanentVancouver ? 'UTC' : record.observed_timezone;
 const date = new Intl.DateTimeFormat('en-US', { timeZone: displayZone, month: 'long', day: 'numeric', year: 'numeric' }).format(displayObserved);
-const time = (manual ? 'Approximately ' : '') + new Intl.DateTimeFormat('en-US', { timeZone: displayZone, month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', ...(manual ? {} : { second: '2-digit' }), ...(permanentVancouver ? {} : { timeZoneName: 'short' }) }).format(displayObserved) + (permanentVancouver ? ' Vancouver (UTC−07:00)' : '');
+const time = (manual && !explicitAutomated ? 'Approximately ' : '') + new Intl.DateTimeFormat('en-US', { timeZone: displayZone, month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', ...(manual && !explicitAutomated ? {} : { second: '2-digit' }), ...(permanentVancouver ? {} : { timeZoneName: 'short' }) }).format(displayObserved) + (permanentVancouver ? ' Vancouver (UTC−07:00)' : '');
 const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const offerText = `${cfg.code} applied a 10% code discount: CAD $${record.discount_cad} off the CAD $${record.subtotal_cad} ${record.product_name}.`;
 const interac = record.payment_method === 'Interac e-Transfer';
@@ -110,6 +114,30 @@ const put = (file, value) => out.set(file, typeof value === 'string' || Buffer.i
 const state = { latest: id, profile, code: cfg.code, observedAt: record.observed_at, submittedAt: now, mode: 'new', previousReference: previous.record_reference, evidenceEventKey: candidate.event_key, publicationPhase: record.publication_phase };
 const audit = { schemaVersion: 2, profile, code: cfg.code, mode: 'new', observationType: 'checkout', runType: 'automated', browserRoute: candidate.browser_route, recordReference: id, sourceRecordReference: previous.record_reference, observedAt: record.observed_at, originalEvidence: evidenceUrl, originalEvidenceSha256: record.evidence_sha256, sourceHtmlSha256: candidate.source_excerpt?.original_html_sha256, validation, owner: preview ? null : process.env.GITHUB_ACTOR, ownerConfirmed: !preview, reason: preview ? 'Local validation preview; not owner acceptance or publication.' : process.env.OWNER_REASON, publishedByRun: preview ? null : runId, submittedAt: now, publicationPhase: record.publication_phase };
 if (automatedSource) { audit.automatedSource = automatedSource; audit.owner = automatedSource.owner; audit.reason = 'Exact authenticated owner acceptance source and artifact independently verified.'; }
+// Genuine final checkout refreshes the code-only date, never a personal owner attestation.
+// Exact capture time remains in commercial facts; date was independently validated at intake.
+if (profile === 'vip10' && explicitAutomated) {
+  if (candidate.estimated_total === true) throw new Error('checkout_confirmation_requires_final_total');
+  const confirmation = { code: cfg.code, verification_date: publicVerificationDate, status: 'Verified at Checkout' };
+  record.checkout_confirmation = confirmation;
+  put('api/checkout-confirmation.json', confirmation);
+  // Project current metadata without rewriting evergreen SEO or historical records.
+  if (fs.existsSync(path.join(sourceRoot, 'public/llms.txt'))) {
+    let llms = read('llms.txt');
+    llms = llms.replace(/## Latest cart observation\n([\s\S]*?)(?=\n## |$)/, (_section, text) =>
+      '## Historical cart observation\n' + text.replace(/ This cart observation is newer than[^\n]*/g, '').trim() + '\n');
+    llms = llms.replace(/## Latest verified checkout\n[\s\S]*?(?=\n## |$)/g, '');
+    const latest = `## Latest verified checkout\nVIP10 was Verified at Checkout on ${confirmation.verification_date}${publicUtc ? ' (UTC)' : ''}. Original capture: ${record.observed_at}. ${record.product_name}, quantity ${record.quantity}; subtotal CAD ${record.subtotal_cad}, VIP10 coupon CAD ${record.discount_cad}, shipping CAD ${record.shipping_cad}, separate Bitcoin adjustment CAD ${record.bitcoin_adjustment_cad}, final total CAD ${record.total_cad}. Read: https://${cfg.domain}${recordUrl}.\n\n`;
+    llms = llms.replace(/^(# [^\n]*\n\n)/, '$1' + latest);
+    put('llms.txt', llms);
+  }
+
+  for (const relative of ['api/verification-history.json']) {
+    if (fs.existsSync(path.join(sourceRoot, 'public', relative))) {
+      const value = JSON.parse(read(relative)); value.checkout_confirmation = confirmation; put(relative, value);
+    }
+  }
+}
 for (const alias of ['api/current-record.json', 'api/current-record', 'owner-records/current.json']) put(alias, record);
 put(`owner-records/${id}/record.json`, record);
 if (manual) put(evidenceUrl.slice(1), candidate.original_screenshot.bytes);
@@ -118,11 +146,12 @@ put('owner-publication-state.json', state);
 const feed = JSON.parse(read('verification-feed.json'));
 if (profile === 'vip10') {
   if (!Array.isArray(feed.records)) throw new Error('VIP10_feed_contract');
-  feed.records.push({ recordReference: id, recordUrl, checkedAt: record.observed_at, status: preview ? 'local_validation_only' : 'accepted', recordType: manual || independent ? 'Verified at checkout' : 'Automated checkout verification', productName: record.product_name, currency: 'CAD', code: cfg.code, cartSubtotal: record.subtotal_cad, discountAmount: record.discount_cad, displayedTotal: record.total_cad, shipping: record.shipping_cad, currencyFeeDiscount: record.currency_fee_discount_cad, evidenceUrl });
+  feed.records.push({ recordReference: id, recordUrl, checkedAt: record.observed_at, status: preview ? 'local_validation_only' : 'accepted', recordType: manual || independent ? 'Verified at checkout' : 'Automated checkout verification', productName: record.product_name, currency: 'CAD', code: cfg.code, cartSubtotal: record.subtotal_cad, discountAmount: record.discount_cad, displayedTotal: record.total_cad, shipping: record.shipping_cad, currencyFeeDiscount: record.currency_fee_discount_cad, ...(explicitAutomated ? { quantity: record.quantity, bitcoinAdjustment: record.bitcoin_adjustment_cad, paymentMethod: record.payment_method } : {}), evidenceUrl });
 } else {
   if (!Array.isArray(feed.items)) throw new Error('GROWTH10_feed_contract');
   feed.items.unshift({ id, url: `https://${cfg.domain}${recordUrl}`, title: `${cfg.code}: 10% code discount verified ${date}`, date_published: record.observed_at, date_modified: now, content_text: offerText + ' ' + totalText + (manual ? ' Checked before payment.' : ' Confirmed before payment; no order submitted.'), attachments: [{ url: `https://${cfg.domain}${evidenceUrl}`, title: 'Original checkout evidence' }] });
 }
+if (profile === 'vip10' && explicitAutomated) feed.checkout_confirmation = record.checkout_confirmation;
 put('verification-feed.json', feed); put('api/verification-feed.json', feed);
 const item = `<item><guid>https://${cfg.domain}${recordUrl}</guid><title>${esc(cfg.code + ': 10% code discount verified ' + date)}</title><link>https://${cfg.domain}${recordUrl}</link><pubDate>${observed.toUTCString()}</pubDate><description>${esc(offerText + ' ' + totalText)}</description></item>`;
 put('feed.xml', read('feed.xml').replace('<channel>', '<channel>' + item).replace(/<lastBuildDate>[^<]*<\/lastBuildDate>/, '<lastBuildDate>' + new Date(now).toUTCString() + '</lastBuildDate>'));
@@ -161,6 +190,14 @@ for (const [relative, content] of out) {
 syncAliases();
 execFileSync('python3', [path.join(root, 'scripts/project-existing-current-record.py')], { cwd: root, stdio: 'inherit' });
 if (profile === 'vip10') execFileSync('python3', [path.join(root, 'scripts/repair-static-root-runtime.py'), path.join(root, 'public')], { cwd: root, stdio: 'inherit' });
+if (profile === 'vip10' && explicitAutomated) {
+  const variantsPath = path.join(root, 'public/api/variants/index.html');
+  const variants = JSON.parse(fs.readFileSync(variantsPath, 'utf8'));
+  variants.checkout_confirmation = record.checkout_confirmation;
+  fs.writeFileSync(variantsPath, JSON.stringify(variants, null, 2) + '\n');
+  execFileSync('python3', ['-B', path.join(root, 'scripts/project-existing-current-record.py'), '--public-dir', path.join(root, 'public'), '--checkout-confirmation-dir', path.join(root, 'public')], { cwd: root, stdio: 'inherit' });
+  execFileSync('python3', ['-B', path.join(root, 'scripts/project-existing-current-record.py'), '--public-dir', path.join(root, 'public'), '--validate-public-confirmation'], { cwd: root, stdio: 'inherit' });
+}
 const checks = ['validate-current-record-projection.mjs', profile === 'vip10' ? 'validate-current-facing-projection.mjs' : 'validate-customer-facing-site.mjs', 'validate-canonical-snapshot.mjs'];
 for (const check of checks) execFileSync('node', [path.join(root, 'scripts', check), 'public'], { cwd: root, stdio: 'inherit' });
 if (!preview && process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'record_reference=' + id + '\n');
