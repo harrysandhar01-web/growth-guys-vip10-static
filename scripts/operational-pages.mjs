@@ -12,7 +12,7 @@ export function operationalPages(root, confirmation, verify = false) {
     const file = path.join(root,route,'index.html');
     const html = `<!doctype html>
 <html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title}</title><meta name="robots" content="noindex,follow">
+<title>${title}</title><meta property="og:url" content="https://growthguysvip10.ca/${route}/">
 <meta name="description" content="Current VIP10 checkout status and links to dated records.">
 <link rel="canonical" href="https://growthguysvip10.ca/${route}/">
 <style>body{font:1.12rem/1.6 system-ui;color:#172d38;max-width:42rem;margin:7vh auto;padding:1rem}a{color:#095e60}h1{line-height:1.2}section{background:#eff8f5;padding:1.3rem;border-left:4px solid #14706a}</style></head>

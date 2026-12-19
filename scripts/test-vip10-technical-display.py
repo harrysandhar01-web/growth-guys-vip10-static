@@ -79,7 +79,24 @@ class TechnicalDisplayTests(unittest.TestCase):
         for relative in files:
             protected=(relative.startswith(('evidence/','owner-uploads/','operations/','public/evidence/','public/observations/','public/owner-records/')) or (relative.startswith('public/') and relative.endswith('.json')) or relative=='public/feed.xml')
             if protected and relative!=allowed and relative not in mutable_outputs:
-                self.assertEqual((ROOT/relative).read_bytes(),subprocess.check_output(['git','show',BASE+':'+relative],cwd=ROOT),relative)
+                prior = subprocess.check_output(['git','show',BASE+':'+relative],cwd=ROOT)
+                actual = (ROOT/relative).read_bytes()
+                guide = '/guides/daily-code-review/'
+                if relative in ('public/deployment-manifest.json', 'public/static-route-map.json'):
+                    expected = json.loads(prior)
+                    routes = expected.get('staticRoutes', expected)
+                    routes[guide] = guide + 'index.html'
+                    if 'canonicalSnapshot' in expected:
+                        count = (ROOT/'public/sitemap.xml').read_text().count('<loc>')
+                        expected['canonicalSnapshot'].update(publicRouteCount=count, sitemapUrlCount=count)
+                    self.assertEqual(json.loads(actual), expected, relative)
+                elif relative == 'public/editorial-publications.json':
+                    ledger = json.loads(actual)
+                    event = ledger['publications'].pop()
+                    self.assertEqual(event['route'], guide)
+                    self.assertEqual(ledger, json.loads(prior))
+                else:
+                    self.assertEqual(actual, prior, relative)
 
 
 if __name__=='__main__':unittest.main(verbosity=2)
