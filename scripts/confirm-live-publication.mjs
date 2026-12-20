@@ -2,12 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import {boundDateOnly} from './date-only-current.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const publicRoot = path.join(repoRoot, 'public');
 // A failed new attempt must not leave a previous success receipt reusable.
 fs.rmSync(path.join(repoRoot, 'deployment-readback-receipt.json'), {force:true});
 const expected = JSON.parse(fs.readFileSync(path.join(publicRoot, 'api/current-record.json'), 'utf8'));
+const confirmationPath = path.join(publicRoot,'api/checkout-confirmation.json');
+const confirmation = fs.existsSync(confirmationPath) ? JSON.parse(fs.readFileSync(confirmationPath,'utf8')) : null;
+const dateOnly = boundDateOnly(publicRoot,expected,confirmation);
 const projectionRoot = fs.existsSync(path.join(repoRoot, '.pages-deploy')) ? path.join(repoRoot, '.pages-deploy') : publicRoot;
 const origin = process.env.SITE_ORIGIN;
 const code = process.env.SITE_CODE;
@@ -94,7 +98,7 @@ const assertConfig = () => {
 };
 assertConfig();
 if (expected.code !== code || !expected.record_reference || !expected.record_url) throw new Error('source identity missing');
-if (!/^\/evidence\/[A-Za-z0-9_.\/-]+$/.test(expected.evidence_url || '') || !/^[a-f0-9]{64}$/.test(expected.evidence_sha256 || '')) throw new Error('original_same_site_evidence_identity_required');
+if (!dateOnly && (!/^\/evidence\/[A-Za-z0-9_.\/-]+$/.test(expected.evidence_url || '') || !/^[a-f0-9]{64}$/.test(expected.evidence_sha256 || ''))) throw new Error('original_same_site_evidence_identity_required');
 const recordDir = expected.record_url.endsWith('/') ? expected.record_url : `${expected.record_url}/`;
 
 // Retry primary network readback during propagation; keep its final failures and still run all other audits.
@@ -125,11 +129,12 @@ for (const [route, variable, label] of [['/api/current-record.json','current','c
 for (const [label, value, route] of [['current',current,'/api/current-record.json'],['detail',record,`${recordDir}record.json`]]) {
   if (!value) continue;
   for (const field of privateFields) if (Object.hasOwn(value, field)) fail('privacy_projection', route, `private projection field present (${field})`);
-  for (const field of ['code','record_reference','observed_at','product_name','total_cad','evidence_url']) if (value[field] !== expected[field]) fail('record_projection', route, `${label} field mismatch (${field})`);
+  for (const field of dateOnly ? Object.keys(expected) : ['code','record_reference','observed_at','product_name','total_cad','evidence_url']) if (value[field] !== expected[field]) fail('record_projection', route, `${label} field mismatch (${field})`);
+  if (dateOnly && Object.keys(value).sort().join(',')!==Object.keys(expected).sort().join(',')) fail('record_projection',route,'date-only record has unexpected fields');
 }
 const home = getBody('/')?.toString('utf8');
 if (home) {
-  if (!(home.includes(expected.record_reference) && home.includes(expected.product_name) && home.includes(expected.total_cad))) fail('record_projection','/','homepage content projection mismatch');
+  if (dateOnly ? !(home.includes(expected.record_reference) && home.includes(expected.verification_date) && home.includes('Ipamorelin 10 mg') && home.includes('CAD $7.00')) : !(home.includes(expected.record_reference) && home.includes(expected.product_name) && home.includes(expected.total_cad))) fail('record_projection','/','homepage content projection mismatch');
   if (!(home.split('</head>')[0]?.includes(expected.record_reference) && home.includes(origin + '/'))) fail('record_projection','/','homepage metadata projection mismatch');
 }
 const archive = getBody('/verification-archive/')?.toString('utf8');
@@ -139,6 +144,14 @@ const sitemap = getBody('/sitemap.xml')?.toString('utf8');
 if (sitemap && !sitemap.includes(new URL(recordDir, origin).href)) fail('record_projection','/sitemap.xml','sitemap missing current record');
 
 let evidenceReadback = {url:expected.evidence_url ? new URL(expected.evidence_url, origin).href : null, status:expected.evidence_url ? 'unconfirmed' : 'not_provided'};
+if (dateOnly) {
+  // A date-only personal confirmation does not claim a newly captured screenshot.
+  // Still independently hash every retained historical original image.
+  const originals=walkFiles(path.join(publicRoot,'evidence')).filter(file=>/\.(?:png|jpe?g|webp)$/i.test(file) && fs.existsSync(path.join(projectionRoot,path.relative(publicRoot,file))));
+  let checked=0, cursor=0;
+  await Promise.all(Array.from({length:8},async()=>{while(cursor<originals.length){const file=originals[cursor++],route=toRoute(path.relative(publicRoot,file));try{const result=await request(route,true);if(sha256(result.body)!==sha256(fs.readFileSync(file)))throw Error('historical original hash mismatch');checked++;}catch(error){fail('historical_evidence_readback',route,error.message);}}}));
+  evidenceReadback={url:new URL(recordDir+'record.json',origin).href,status:'date_only_archive_match',historical_originals_checked:checked,historical_originals_total:originals.length};
+}
 if (expected.evidence_url) {
   const evidenceURL = new URL(expected.evidence_url, origin);
   if (evidenceURL.origin === origin) {
@@ -161,7 +174,8 @@ if (failures.length) {
   const surfaces = ['/',`/${slug}/`,'/verification-archive/',`${recordDir}record.json`,'/api/current-record.json','/api/current-record','/owner-records/current.json','/verification-feed.json','/api/verification-feed.json','/feed.xml','/api/verification-history.json','/api/evidence-index.json','/sitemap.xml'];
   const receipt = {
     schema_version:1, site:code, canonical_origin:origin, publication_status:'live_publication_confirmed',
-    current_record_reference:expected.record_reference, observed_at:expected.observed_at, published_at:expected.published_at || null,
+    current_record_reference:expected.record_reference, observed_at:expected.observed_at ?? null, published_at:expected.published_at || null,
+    ...(dateOnly ? {verification_date:expected.verification_date,verification_date_precision:'date',confirmation_record_url:recordDir+'record.json'} : {}),
     confirmed_at:new Date().toISOString(), source_commit:process.env.GITHUB_SHA || null, workflow_run_id:runId,
     workflow_run_attempt:process.env.GITHUB_RUN_ATTEMPT || null,
     deployment_url:process.env.PAGES_DEPLOY_URL || null,

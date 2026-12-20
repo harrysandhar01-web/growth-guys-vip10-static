@@ -19,6 +19,7 @@ display = importlib.util.module_from_spec(display_spec)
 display_spec.loader.exec_module(display)
 record = json.loads((ROOT / 'public/api/current-record.json').read_text())
 state = json.loads((ROOT / 'public/owner-publication-state.json').read_text())
+date_only = record.get('verification_date_precision') == 'date' and not record.get('observed_at')
 
 
 def nodes(html):
@@ -37,6 +38,13 @@ class Vip10SourceSeo(unittest.TestCase):
             self.assertIn('data-vip10-static-controls="1"', html)
             self.assertIn('min-height:44px', html)
             text = p.plain(proof[0])
+            if date_only:
+                for value in ['Ipamorelin 10 mg', 'quantity 1', 'CAD $7.00', 'CAD $70.00', 'VIP10', '10%']:
+                    self.assertIn(value, text)
+                for value in ['Bitcoin', 'Interac', '56.70', 'before payment', 'no payment']:
+                    self.assertNotIn(value, text)
+                self.assertEqual(proof[0].props['data-example-record-reference'], 'vip10-cart-cd9f2eb8d92def7c5e8731ba')
+                continue
             for value in ['Exact code: VIP10', record['product_name'], record['subtotal_cad'], record['discount_cad'], record['total_cad'],
                           record['observed_at'], record['published_at'], 'Interac e-Transfer', 'Bitcoin',
                           'not shipping, tax or the final order total', 'Harry Sandhar', 'share publisher ownership', 'commercial/affiliate',
@@ -60,6 +68,11 @@ class Vip10SourceSeo(unittest.TestCase):
             self.assertEqual(len(d), 1)
             self.assertNotIn(d[0], descriptions)
             descriptions.add(d[0])
+            if date_only:
+                self.assertIn('Verified at Checkout', d[0])
+                self.assertIn('December 20, 2026', d[0])
+                self.assertNotRegex(d[0], r'48\.80|56\.70|TB-500|December 19')
+                continue
             for value in [record['product_name'], record['total_cad'], p.Projection(record, state, relative).date]:
                 self.assertIn(value, d[0])
             publication = [n.props['content'] for n in all_nodes if n.tag == 'meta' and n.props.get('name') == 'verification:publication-date']
@@ -78,6 +91,16 @@ class Vip10SourceSeo(unittest.TestCase):
                 self.assertEqual([g['headline'] for g in article], h1)
 
     def test_same_record_rerun_and_rollover_are_idempotent(self):
+        if date_only:
+            import tempfile, shutil
+            with tempfile.TemporaryDirectory() as temp:
+                out = Path(temp) / 'public'
+                shutil.copytree(ROOT / 'public', out)
+                subprocess.run(['node', str(ROOT / 'scripts/project-owner-date-only.mjs'), str(out)], check=True, capture_output=True)
+                first = {str(f.relative_to(out)): f.read_bytes() for f in out.rglob('*') if f.is_file()}
+                subprocess.run(['node', str(ROOT / 'scripts/project-owner-date-only.mjs'), str(out)], check=True, capture_output=True)
+                self.assertEqual(first, {str(f.relative_to(out)): f.read_bytes() for f in out.rglob('*') if f.is_file()})
+            return
         for relative in p.routes(ROOT / 'public'):
             original = (ROOT / 'public' / relative).read_text()
             first = p.Projection(record, state, relative).html(original)
@@ -100,7 +123,7 @@ class Vip10SourceSeo(unittest.TestCase):
 
     def test_current_copy_no_previous_unscoped_amounts(self):
         html = (ROOT / 'public/growth-guys-discount-code/index.html').read_text()
-        if record['subtotal_cad'] != '55.00':
+        if date_only or record['subtotal_cad'] != '55.00':
             self.assertNotIn('VIP10 saved CAD 5.50', html)
             self.assertNotIn('CAD 55.00 item subtotal', html)
         self.assertNotIn('No minimum order requirement is documented for VIP10', html)
@@ -117,11 +140,21 @@ class Vip10SourceSeo(unittest.TestCase):
             self.assertNotRegex(html, r'<script[^>]*src=["\x27]/_next/', str(file))
         for relative in ['index.html', 'vip10/index.html']:
             html = (root / relative).read_text()
+            if date_only:
+                self.assertIn('Ipamorelin 10 mg', html)
+                self.assertIn('CAD $7.00', html)
+                self.assertNotIn('TB-5005mg', html)
+                self.assertNotIn('CAD 48.80', html)
+                continue
             self.assertIn('Bitcoin savings are also a separate payment-method condition', html)
             self.assertIn('Manual checkout evidence' if p.Projection(record, state, relative).manual else 'Retained checkout evidence', html)
             self.assertIn('Interac e-Transfer', html)
         current = json.loads((root / 'api/current-record.json').read_text())
-        self.assertEqual(current['observed_at'], record['observed_at'])
+        if date_only:
+            self.assertEqual(set(current), {'code','status','verification_date','verification_date_precision','record_reference','record_url'})
+            self.assertEqual(current['verification_date'], record['verification_date'])
+        else:
+            self.assertEqual(current['observed_at'], record['observed_at'])
         self.assertEqual(current['record_reference'], record['record_reference'])
 
     def test_immutable_originals_and_lane_paths(self):

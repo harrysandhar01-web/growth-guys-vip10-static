@@ -11,7 +11,7 @@ import { assessFreshCheckout, verifyPublicationFreshness, vancouverDate } from '
 import { resolveManualCartRequest } from './resolve-manual-cart-request.mjs';
 import { readManualCheckout } from './read-manual-checkout.mjs';
 const root = process.cwd();
-const current = JSON.parse(fs.readFileSync('public/api/current-record.json'));
+const current = JSON.parse(fs.readFileSync('public/owner-records/vip10-checkout-20261216052600-49727167244/record.json'));
 const cartId = 'vip10-cart-6e3b85d025603a4004543c4e';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const gateEnv = { GITHUB_RUN_ID:'123', GITHUB_RUN_ATTEMPT:'2', GITHUB_SHA:'a'.repeat(40), PUBLICATION_DEPLOYMENT_OUTCOME:'success', PUBLICATION_READBACK_OUTCOME:'success' };
@@ -21,6 +21,9 @@ function isolated(callback) {
   try {
     for (const dir of ['public','scripts','operations']) fs.cpSync(path.join(root,dir),path.join(temp,dir),{recursive:true});
     process.chdir(temp);
+    for(const rel of ['public/api/current-record.json','public/owner-records/current.json'])fs.writeFileSync(rel,JSON.stringify(current,null,2)+'\n');
+    fs.writeFileSync('public/owner-publication-state.json',JSON.stringify({profile:'vip10',code:'VIP10',latest:current.record_reference,observedAt:current.observed_at,submittedAt:current.published_at}));
+    fs.writeFileSync('operations/manual-cart-observation.json',JSON.stringify({site:'VIP10',owner_confirmed:true,source_observation:'operations/manual-relay/cart-20261218.json',original_sha256:'6e3b85d025603a4004543c4eae8de588a45071379968abbd930cf91912d493b2'}));
     callback(temp);
   } finally { process.chdir(root); fs.rmSync(temp,{recursive:true,force:true}); }
 }
@@ -65,7 +68,10 @@ test('read-only freshness transport requests exact own-site surfaces with uncach
     else body=JSON.stringify(current);
     return {status:200,url:url.href,arrayBuffer:async()=>Buffer.from(body)};
   };
-  const result=await verifyPublicationFreshness({expectedDate:vancouverDate(current.observed_at),request});assert.deepEqual(result.failures,[]);assert.equal(calls.length,9);assert.equal(result.daily_checkout_acceptance_claimed,false);
+  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'vip10-freshness-fixture-'));
+  fs.mkdirSync(path.join(temp,'api'));fs.writeFileSync(path.join(temp,'api/current-record.json'),JSON.stringify(current));
+  try {const result=await verifyPublicationFreshness({publicRoot:temp,expectedDate:vancouverDate(current.observed_at),request});assert.deepEqual(result.failures,[]);assert.equal(calls.length,9);assert.equal(result.daily_checkout_acceptance_claimed,false);}
+  finally {fs.rmSync(temp,{recursive:true,force:true});}
 });
 test('immutable original cart pointer resolves date-only Toronto scope, quantity and unknown shipping idempotently',()=>isolated(()=>{
   const before=protectedSnapshot();const one=resolveManualCartRequest();assert.deepEqual(resolveManualCartRequest(),one);assert.equal(one.OBSERVED_EASTERN,'2026-12-18');assert.equal(one.OBSERVATION_TIMEZONE,'America/Toronto');assert.equal(one.QUANTITY,'1');assert.equal(one.DISPLAYED_SHIPPING,'Calculated at checkout');assert.equal(one.DISPLAYED_TOTAL,'36.00');assert.deepEqual(protectedSnapshot(),before);

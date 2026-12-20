@@ -1,4 +1,5 @@
 import {operationalPages} from './operational-pages.mjs';
+import {boundDateOnly, validateDateOnlyCurrent} from './date-only-current.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -7,6 +8,10 @@ import {APPROVED_STATUS, forbiddenStatus, finalCheckout, loadCheckoutConfirmatio
 const root = path.resolve(process.argv[2] || '.pages-deploy');
 let files = 0;
 const qualified = new Set();
+const acceptedConfirmation = loadCheckoutConfirmation(root);
+const activeRecord = JSON.parse(fs.readFileSync(path.join(root,'api/current-record.json')));
+const dateOnly = boundDateOnly(root,activeRecord,acceptedConfirmation);
+if (dateOnly) qualified.add(activeRecord.record_reference);
 for (const dir of fs.readdirSync(path.join(root,'owner-records'),{withFileTypes:true})) {
   if (!dir.isDirectory()) continue;
   const file = path.join(root,'owner-records',dir.name,'record.json');
@@ -40,6 +45,10 @@ const walk = dir => {
 walk(root);
 const confirmation = loadCheckoutConfirmation(root);
 operationalPages(root, confirmation, true);
+if (dateOnly) {
+  console.log(JSON.stringify({...validateDateOnlyCurrent(root,confirmation),files,qualified_record_count:qualified.size}));
+  process.exit(0);
+}
 if (confirmation) {
   const read = relative => JSON.parse(fs.readFileSync(path.join(root, relative), 'utf8'));
   const current = read('api/current-record.json');

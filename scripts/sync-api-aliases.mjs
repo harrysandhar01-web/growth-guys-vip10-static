@@ -20,6 +20,10 @@ const variants = {
   observed_at: current.observed_at,
   status: current.status,
   record: current,
+  ...(current.verification_date_precision === 'date' && !current.observed_at ? {
+    verification_date:current.verification_date,
+    checkout_confirmation:{code:current.code,verification_date:current.verification_date,status:current.status}
+  } : {}),
 };
 const variantsJson = `${JSON.stringify(variants, null, 2)}\n`;
 fs.writeFileSync(path.join(apiDir, "current-record"), json);

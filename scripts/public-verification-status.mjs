@@ -1,4 +1,5 @@
 import {operationalPages} from './operational-pages.mjs';
+import {boundDateOnly, projectDateOnlyCurrent} from './date-only-current.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -103,14 +104,16 @@ export function projectPublicStatuses(source, destination) {
   }
   const currentFile = path.join(source, 'api/current-record.json');
   const current = fs.existsSync(currentFile) ? JSON.parse(fs.readFileSync(currentFile, 'utf8')) : null;
+  const dateOnlyConfirmation = loadCheckoutConfirmation(source);
+  const dateOnly = boundDateOnly(source, current, dateOnlyConfirmation);
   // Synthetic font-only fixtures do not have a current record and authorize no status.
-  if (current && !finalCheckout(current, source)) throw Error('public_status_requires_retained_final_checkout');
+  if (current && !dateOnly && !finalCheckout(current, source)) throw Error('public_status_requires_retained_final_checkout');
   if (current) qualified.add(current.record_reference);
   const confirmation = loadCheckoutConfirmation(source);
-  if (confirmation && current?.public_date_convention === 'UTC' &&
+  if (!dateOnly && confirmation && current?.public_date_convention === 'UTC' &&
       (current.observed_timezone !== 'UTC' || confirmation.verification_date !== new Date(current.observed_at).toISOString().slice(0,10) ||
        current.public_verification_date !== confirmation.verification_date)) throw Error('public_utc_confirmation_date_mismatch');
-  if (confirmation && (!current || confirmation.verification_date < observationDate(current))) {
+  if (!dateOnly && confirmation && (!current || confirmation.verification_date < observationDate(current))) {
     throw Error('checkout_confirmation_older_than_current_observation');
   }
   const changed = [];
@@ -153,7 +156,7 @@ export function projectPublicStatuses(source, destination) {
         if (relative.endsWith('.xml')) text = text.replace(/<item>[\s\S]*?<\/item>/gi,
           item => cleanStatusText(item, [...qualified].some(ref => item.includes(ref))));
         after = cleanStatusText(text, approved);
-        if (confirmation && relative.endsWith('.html') && !historical && /<\/head>/i.test(after)) {
+        if (!dateOnly && confirmation && relative.endsWith('.html') && !historical && /<\/head>/i.test(after)) {
           after = after.replace(/<!-- CHECKOUT_CONFIRMATION_START -->[\s\S]*?<!-- CHECKOUT_CONFIRMATION_END -->/g, '')
             .replace(/<script\b[^>]*id="checkout-confirmation-schema"[^>]*>[\s\S]*?<\/script>/g, '')
             .replace(/<meta\b[^>]*name="verification:checkout-date"[^>]*>/g, '');
@@ -174,6 +177,11 @@ export function projectPublicStatuses(source, destination) {
     }
   };
   walk(destination);
+  if (dateOnly) {
+    projectDateOnlyCurrent(destination, confirmation, {modifiedAt:JSON.parse(fs.readFileSync(path.join(source,'date-only-publication.json'))).page_modified_at});
+    if (current) operationalPages(destination, confirmation);
+    return {approved_status:APPROVED_STATUS,qualified_record_references:[...qualified].sort(),current_record_reference:current.record_reference,verification_date:confirmation.verification_date,changed_files:changed};
+  }
   if (confirmation) {
     // The accepted calendar date is authoritative at the current API's top
     // level. Commercial observation facts remain unchanged and separately dated.

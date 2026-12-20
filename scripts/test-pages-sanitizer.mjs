@@ -9,6 +9,14 @@ try {
   const source = path.join(tmp, 'public');
   const out = path.join(tmp, 'deploy');
   fs.cpSync('public', source, { recursive: true });
+  const live=JSON.parse(fs.readFileSync(path.join(source,'api/current-record.json')));
+  if (live.verification_date_precision==='date' && !live.observed_at) {
+    const record=JSON.parse(fs.readFileSync(path.join(source,'owner-records/vip10-checkout-20261219041048-50445443359/record.json')));
+    for(const rel of ['api/current-record.json','owner-records/current.json'])fs.writeFileSync(path.join(source,rel),JSON.stringify(record));
+    fs.writeFileSync(path.join(source,'api/checkout-confirmation.json'),JSON.stringify({code:'VIP10',verification_date:'2026-12-19',status:'Verified at Checkout'}));
+    fs.writeFileSync(path.join(source,'owner-publication-state.json'),JSON.stringify({profile:'vip10',code:'VIP10',latest:record.record_reference,observedAt:record.observed_at,submittedAt:record.published_at}));
+    execFileSync('python3',['-B','scripts/project-existing-current-record.py','--public-dir',source],{stdio:'pipe'});
+  }
   const current = JSON.parse(fs.readFileSync(path.join(source, 'api/current-record.json'), 'utf8'));
   const acceptedFolder = current.evidence_url?.match(/\/evidence\/([^/]+)/)?.[1];
   assert.ok(acceptedFolder, 'fixture must contain accepted current evidence');

@@ -18,7 +18,7 @@ export function operationalPages(root, confirmation, verify = false) {
 <style>body{font:1.12rem/1.6 system-ui;color:#172d38;max-width:42rem;margin:7vh auto;padding:1rem}a{color:#095e60}h1{line-height:1.2}section{background:#eff8f5;padding:1.3rem;border-left:4px solid #14706a}</style></head>
 <body><nav><a href="/">Growth Guys VIP10</a></nav><main><h1>${title}</h1>
 <section><strong>VIP10: Verified at Checkout</strong><br>Last verified: ${display}</section>
-<p>Prices, discounts and screenshots belong to the <a href="${current.record_url}">original checkout record</a>. A later code check does not change that record.</p>
+<p><a href="${current.record_url}">View dated VIP10 record</a></p>
 <p><a href="/verification-archive/">Browse dated records</a> · <a href="/api/verification-history.json">Download verification history</a></p>
 </main></body></html>\n`;
     if (verify) {

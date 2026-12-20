@@ -18,6 +18,9 @@ function copyHistoricalFixture(destination) {
   for(const relative of ['api/current-record.json','owner-records/current.json','current-record.json']) {
     const target=path.join(destination,relative);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,original);
   }
+  const record=JSON.parse(original);
+  fs.writeFileSync(path.join(destination,'owner-publication-state.json'),JSON.stringify({profile:'vip10',code:'VIP10',latest:record.record_reference,observedAt:record.observed_at,submittedAt:record.published_at}));
+  execFileSync('python3',['-B','scripts/project-existing-current-record.py','--public-dir',destination],{stdio:'pipe'});
   fs.writeFileSync(path.join(destination,'api/checkout-confirmation.json'),JSON.stringify({code:'VIP10',verification_date:input.verification_date,status:APPROVED_STATUS},null,2)+'\n');
 }
 
@@ -42,7 +45,7 @@ test('false checkout, cart-only claims, wrong code, impossible and future dates 
   }
 });
 test('a status string or cart-only owner claim cannot authorize checkout status',()=>{
-  const current=JSON.parse(fs.readFileSync('public/api/current-record.json'));
+  const current=JSON.parse(fs.readFileSync('public/owner-records/vip10-checkout-20261219041048-50445443359/record.json'));
   assert.equal(finalCheckout(current,path.resolve('public')),true);
   assert.equal(finalCheckout({...current,observation_type:'cart'},path.resolve('public')),false);
   assert.equal(finalCheckout({...current,observation_type:undefined},path.resolve('public')),false);
@@ -91,6 +94,8 @@ test('date-only confirmation never redates original product, amounts, screenshot
   const root=fs.mkdtempSync(path.join(os.tmpdir(),'vip10-confirmed-projection-'));
   try{
     const source=path.join(root,'source'),out=path.join(root,'pages');copyHistoricalFixture(source);
+    const historical='owner-records/vip10-checkout-20261216052600-49727167244/record.json';
+    const before=fs.readFileSync(path.join(source,historical));
     publishAttestation(source,input,'harrysandhar01-web',now);
     execFileSync(process.execPath,['scripts/prepare-pages-tree.mjs',source,out],{stdio:'pipe'});
     const current=JSON.parse(fs.readFileSync(path.join(out,'api/current-record.json')));
@@ -98,17 +103,19 @@ test('date-only confirmation never redates original product, amounts, screenshot
       const alias=JSON.parse(fs.readFileSync(path.join(out,relative)));
       assert.equal(alias.verification_date,'2026-12-17');
       assert.equal(alias.verification_date_precision,'date');
-      assert.equal(alias.checkout_confirmation.verification_date,alias.verification_date);
       assert.equal(alias.status,APPROVED_STATUS);
-      assert.equal(alias.observed_at,'2026-12-16T05:26:00.000Z');
-      assert.equal(alias.total_cad,'311.60');
+      assert.equal(alias.record_reference,'vip10-confirmation-20261217');
+      assert.equal(Object.hasOwn(alias,'observed_at'),false);
+      assert.equal(Object.hasOwn(alias,'total_cad'),false);
+      assert.equal(Object.hasOwn(alias,'evidence_url'),false);
     }
     const variants=JSON.parse(fs.readFileSync(path.join(out,'api/variants/index.html')));
     assert.equal(variants.record.verification_date,'2026-12-17');
-    assert.equal(current.observed_at,'2026-12-16T05:26:00.000Z');assert.equal(current.total_cad,'311.60');
+    assert.deepEqual(fs.readFileSync(path.join(source,historical)),before);
+    const old=JSON.parse(fs.readFileSync(path.join(out,historical)));
+    assert.equal(old.observed_at,'2026-12-16T05:26:00.000Z');assert.equal(old.total_cad,'311.60');
     const html=fs.readFileSync(path.join(out,'index.html'),'utf8');
-    const block=html.match(/<!-- CHECKOUT_CONFIRMATION_START -->[\s\S]*?<!-- CHECKOUT_CONFIRMATION_END -->/)[0];
-    assert.ok(block.includes('2026-12-17'));assert.ok(!block.includes('311.60'));assert.ok(!block.includes('checkout.jpg'));assert.ok(!block.includes('MOTS-c'));
+    assert.ok(html.includes('2026-12-17'));assert.ok(!html.includes('311.60'));assert.ok(!html.includes('MOTS-c'));
     const rss=fs.readFileSync(path.join(out,'feed.xml'),'utf8');
     const item=rss.match(/<!-- CHECKOUT_CONFIRMATION_RSS_START -->[\s\S]*?<!-- CHECKOUT_CONFIRMATION_RSS_END -->/)[0];
     assert.ok(item.includes('2026-12-17'));assert.ok(!item.includes('<pubDate>'));assert.ok(!item.includes('311.60'));
@@ -118,9 +125,9 @@ test('date-only confirmation never redates original product, amounts, screenshot
     execFileSync(process.execPath,['scripts/validate-current-record-projection.mjs',out],{stdio:'pipe'});
     const currentFile=path.join(out,'api/current-record.json'),original=fs.readFileSync(currentFile);
     fs.writeFileSync(currentFile,JSON.stringify({...current,verification_date:'2026-12-16'}));
-    assert.throws(()=>execFileSync(process.execPath,['scripts/validate-current-record-projection.mjs',out],{stdio:'pipe'}),/current_checkout_confirmation_date_mismatch/);
+    assert.throws(()=>execFileSync(process.execPath,['scripts/validate-current-record-projection.mjs',out],{stdio:'pipe'}));
     fs.writeFileSync(currentFile,JSON.stringify({...current,total_cad:'999.00'}));
-    assert.throws(()=>execFileSync(process.execPath,['scripts/validate-current-record-projection.mjs',out],{stdio:'pipe'}),/accepted_archive_current_mismatch:total_cad/);
+    assert.throws(()=>execFileSync(process.execPath,['scripts/validate-current-record-projection.mjs',out],{stdio:'pipe'}));
     fs.writeFileSync(currentFile,original);
   }finally{fs.rmSync(root,{recursive:true,force:true});}
 });

@@ -1166,6 +1166,12 @@ def main():
         project_confirmed_public_html(public, args.checkout_confirmation_dir.resolve())
         return
     record = json.loads((public / 'api/current-record.json').read_text())
+    if record.get('verification_date_precision') == 'date' and not record.get('observed_at'):
+        import subprocess
+        if args.dry_run:
+            raise ValueError('date_only_projection_dry_run_not_supported')
+        subprocess.run(['node', str(Path(__file__).with_name('project-owner-date-only.mjs')), str(public)], check=True)
+        return
     state = json.loads((public / 'owner-publication-state.json').read_text())
     # Compute all pages before writing, so a malformed input fails without partial edits.
     changed = []

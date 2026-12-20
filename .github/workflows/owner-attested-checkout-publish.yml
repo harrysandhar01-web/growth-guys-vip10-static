@@ -54,7 +54,7 @@ jobs:
           git fetch --no-tags origin main
           test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
       - name: Test code and date-only publication policy
-        run: node --test scripts/test-date-intake.mjs scripts/test-public-verification-status.mjs scripts/test-daily-review-guide.mjs
+        run: node --test scripts/test-date-intake.mjs scripts/test-public-verification-status.mjs scripts/test-date-only-current.mjs scripts/test-daily-review-guide.mjs
       - name: Retain only confirmed code and calendar date
         env:
           CHECKOUT_CODE: ${{ inputs.code }}
@@ -68,18 +68,23 @@ jobs:
           node scripts/publish-owner-checkout-attestation.mjs
       - name: Project original dated evidence and public aliases
         run: |
-          python3 -B scripts/project-existing-current-record.py
-          node scripts/sync-api-aliases.mjs public
           node scripts/build-public-record-indexes.mjs
+          node scripts/project-owner-date-only.mjs public
           node scripts/sanitize-automated-checkout-tree.mjs public .pages-deploy
           node scripts/validate-canonical-snapshot.mjs .pages-deploy
           node scripts/validate-seo-snapshot.mjs .pages-deploy
           node scripts/validate-current-record-projection.mjs .pages-deploy
           node scripts/validate-public-verification-status.mjs .pages-deploy
       - name: Preserve original records and commit minimal confirmed date
+        env:
+          CHECKOUT_CODE: ${{ inputs.code }}
+          CHECKOUT_CONFIRMED: ${{ inputs.checkout_confirmed }}
+          VERIFICATION_DATE: ${{ inputs.verification_date }}
         run: |
           set -euo pipefail
-          git diff --exit-code -- evidence/ owner-uploads/ operations/ public/evidence/ public/owner-records/ 'public/verification-archive/*/record.json' public/api/current-record.json public/owner-records/current.json
+          node scripts/guard-owner-date-only.mjs
+          git fetch --no-tags origin main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
           git config user.name 'GitHub Checkout Publication'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add public/
@@ -100,13 +105,16 @@ jobs:
           SITE_ORIGIN: https://growthguysvip10.ca
           PAGES_DEPLOY_URL: ${{ steps.deploy.outputs.page_url }}
         run: |
+          export GITHUB_SHA="$(git rev-parse HEAD)"
           node scripts/confirm-live-publication.mjs
           curl -fsSL -H 'Cache-Control: no-cache, no-store' "https://growthguysvip10.ca/api/checkout-confirmation.json?check=$GITHUB_RUN_ID" -o /tmp/checkout-confirmation.json
           cmp public/api/checkout-confirmation.json /tmp/checkout-confirmation.json
       - name: Submit meaningfully changed URLs after successful readback
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/submit-indexnow.mjs
+        run: |
+          export GITHUB_SHA="$(git rev-parse HEAD)"
+          node scripts/submit-indexnow.mjs
       - name: Preserve publication diagnostics
         if: always()
         env:
@@ -114,7 +122,9 @@ jobs:
           PUBLICATION_DEPLOYMENT_URL: ${{ steps.deploy.outputs.page_url }}
           PUBLICATION_DEPLOYMENT_OUTCOME: ${{ steps.deploy.outcome }}
           PUBLICATION_READBACK_OUTCOME: ${{ steps.live_readback.outcome }}
-        run: node scripts/write-publication-execution-receipt.mjs
+        run: |
+          export GITHUB_SHA="$(git rev-parse HEAD)"
+          node scripts/write-publication-execution-receipt.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import {boundDateOnly, validateDateOnlyCurrent} from './date-only-current.mjs';
 import { join as joinFile, resolve as resolveDir } from "node:path";
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +8,12 @@ const ownerDir = resolveDir(process.argv[2] ?? "public");
 // Public output must not depend on shipping the private publication state.
 // Bind the sanitized current record to its independently retained accepted archive.
 const publicCurrent = JSON.parse(readFileSync(joinFile(ownerDir,"api/current-record.json"),"utf8"));
+const confirmationFile = joinFile(ownerDir,'api/checkout-confirmation.json');
+const confirmation = existsSync(confirmationFile) ? JSON.parse(readFileSync(confirmationFile,'utf8')) : null;
+if (boundDateOnly(ownerDir,publicCurrent,confirmation)) {
+  console.log(JSON.stringify(validateDateOnlyCurrent(ownerDir,confirmation)));
+  process.exit(0);
+}
 const retainedRef = typeof publicCurrent.record_reference === "string" && /^(vip10|growth10)-(?:checkout|owner)-[0-9]+-[0-9]+$/.test(publicCurrent.record_reference) ? publicCurrent.record_reference : null;
 const retainedArchive = retainedRef && joinFile(ownerDir,"owner-records",retainedRef,"record.json");
 if (existsSync(joinFile(ownerDir,"owner-publication-state.json")) || retainedRef) {

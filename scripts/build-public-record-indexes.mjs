@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import {boundDateOnly,projectDateOnlyCurrent} from './date-only-current.mjs';
 
 const root = path.resolve(process.argv[2] || 'public');
 const read = p => JSON.parse(fs.readFileSync(path.join(root,p),'utf8'));
@@ -80,4 +81,6 @@ for(const [name,data] of [['verification-history.json',ledger],['evidence-index.
   const temp=target+'.tmp';
   fs.writeFileSync(temp,JSON.stringify(data,null,2)+'\n');fs.renameSync(temp,target);
 }
+const confirmation=fs.existsSync(path.join(root,'api/checkout-confirmation.json'))?read('api/checkout-confirmation.json'):null;
+if (boundDateOnly(root,current,confirmation)) projectDateOnlyCurrent(root,confirmation,{html:false});
 console.log(JSON.stringify({status:'derived_indexes_built',site:code,current_record_reference:current.record_reference,record_count:ledger.record_count,evidence_count:evidenceIndex.evidence_count}));
