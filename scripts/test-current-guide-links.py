@@ -167,7 +167,11 @@ class GuideLinkTests(unittest.TestCase):
         self.assertEqual(g['reachable_count'], len(g['paths_from_root']))
         self.assertEqual(g['reachable_count'] + len(g['historical_orphans']),
                          g['canonical_content_page_count'])
-        self.assertEqual(len(g['historical_orphans']), 42)
+        # Historical records accumulate independently of important current pages.
+        # Keep the strict current-orphan assertion and graph accounting above.
+        for route in g['historical_orphans']:
+            self.assertTrue(g['nodes'][route]['historical'], route)
+            self.assertNotIn(route, g['paths_from_root'])
         self.assertEqual(g['alias_source_pages'], {
             '/research/recordal-studies-and-trials/': '/research/observational-studies-and-trials/',
             '/verification-history/': '/verification-archive/'})
