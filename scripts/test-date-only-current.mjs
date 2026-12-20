@@ -54,7 +54,8 @@ test('current HTML APIs feeds and metadata use only accepted date while all reta
   assert.equal(cart.paymentAdjustment,'6.30');assert.equal(cart.paymentAdjustmentLabel,'Interac e-Transfer discount (10%)');
   assert.equal(cart.totalIsEstimated,true);assert.equal(cart.quantity,1);assert.equal(cart.shippingDisplay,'Calculated at checkout');
   const rss=fs.readFileSync(path.join(out,'feed.xml'),'utf8');
-  assert.ok(rss.includes('<lastBuildDate>Sun, 20 Dec 2026 10:01:00 GMT</lastBuildDate>'));
+  const modified=read(root,'date-only-publication.json').page_modified_at;
+  assert.ok(rss.includes('<lastBuildDate>'+new Date(modified).toUTCString()+'</lastBuildDate>'));
   const item=rss.match(/<!-- CHECKOUT_CONFIRMATION_RSS_START -->[\s\S]*?<!-- CHECKOUT_CONFIRMATION_RSS_END -->/)[0];
   assert.ok(!item.includes('<pubDate>'));assert.ok(!item.includes('56.70'));
   assert.ok(rss.includes('checkout and cart observations'));

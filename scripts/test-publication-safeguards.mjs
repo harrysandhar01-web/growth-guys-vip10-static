@@ -103,6 +103,9 @@ test('missing live proof changes successful required diagnostics to failure and 
 test('freshness rejects off-site redirects before contacting the merchant', async()=>{
   const calls=[];
   const request=async url=>{calls.push(url.origin);return {status:302,url:url.href,headers:{get:()=> 'https://growthguys.com/checkout/'}};};
-  await assert.rejects(verifyPublicationFreshness({request}),/own_site_redirect_only/);
+  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'vip10-redirect-fixture-'));
+  fs.mkdirSync(path.join(temp,'api'));fs.writeFileSync(path.join(temp,'api/current-record.json'),JSON.stringify(current));
+  try {await assert.rejects(verifyPublicationFreshness({publicRoot:temp,request}),/own_site_redirect_only/);}
+  finally {fs.rmSync(temp,{recursive:true,force:true});}
   assert.ok(calls.length>0);assert.ok(calls.every(host=>host==='https://growthguysvip10.ca'));
 });
