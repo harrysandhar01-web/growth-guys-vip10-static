@@ -13,7 +13,10 @@ const input = {code:'VIP10',verification_date:'2026-12-17',checkout_confirmed:tr
 // Fixed historical assertions belong only to isolated copies. A later genuine
 // current record/date must never break the next owner's publication policy test.
 function copyHistoricalFixture(destination) {
-  fs.cpSync('public',destination,{recursive:true});
+  const archive=execFileSync('git',['archive','93a6ec969e4fa388a057e7503c93dc6d4f04e962','public'],{maxBuffer:64*1024*1024});
+  const fixture=fs.mkdtempSync(path.join(os.tmpdir(),'vip10-original-policy-'));
+  try {execFileSync('tar',['-x','-C',fixture],{input:archive});fs.renameSync(path.join(fixture,'public'),destination);}
+  finally {fs.rmSync(fixture,{recursive:true,force:true});}
   const original=fs.readFileSync('public/owner-records/vip10-checkout-20261216052600-49727167244/record.json');
   for(const relative of ['api/current-record.json','owner-records/current.json','current-record.json']) {
     const target=path.join(destination,relative);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,original);
