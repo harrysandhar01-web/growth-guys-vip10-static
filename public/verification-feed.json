@@ -1,7 +1,7 @@
 {
   "version": "2.0",
   "title": "VIP10 verification evidence feed",
-  "scope": "Current retained verified at checkout verification records. This public feed omits internal event keys, storage paths, hashes, and operational diagnostics.",
+  "scope": "Current VIP10 checkout confirmation and retained checkout and cart records, each with its original date and scope.",
   "records": [
     {
       "recordReference": "vip10-observed-20260918-005800",
@@ -984,7 +984,11 @@
       "discountAmount": "44.00",
       "cartSubtotal": "440.00",
       "displayedTotal": "356.40",
-      "evidenceUrl": "/evidence/2026-12-02-vip10-ghkcu-0409/vip10-cart.jpg"
+      "evidenceUrl": "/evidence/2026-12-02-vip10-ghkcu-0409/vip10-cart.jpg",
+      "observation_scope": "cart",
+      "paymentAdjustment": "39.60",
+      "paymentAdjustmentLabel": "Interac e-Transfer discount",
+      "totalIsEstimated": true
     },
     {
       "recordReference": "vip10-owner-20261204173300-47328343506",
@@ -1014,7 +1018,11 @@
       "discountAmount": "28.00",
       "cartSubtotal": "280.00",
       "displayedTotal": "252.00",
-      "evidenceUrl": "/evidence/2026-12-06-vip10-ipamorelin-10mg/23704.jpg"
+      "evidenceUrl": "/evidence/2026-12-06-vip10-ipamorelin-10mg/23704.jpg",
+      "observation_scope": "cart",
+      "paymentAdjustment": null,
+      "paymentAdjustmentLabel": null,
+      "totalIsEstimated": true
     },
     {
       "recordReference": "vip10-checkout-20261207172600-47987415054",
@@ -1077,7 +1085,11 @@
       "discountAmount": "15.00",
       "cartSubtotal": "150.00",
       "displayedTotal": "121.50",
-      "evidenceUrl": "/evidence/2026-12-09-vip10-kpv/vip10-cart.jpg"
+      "evidenceUrl": "/evidence/2026-12-09-vip10-kpv/vip10-cart.jpg",
+      "observation_scope": "cart",
+      "paymentAdjustment": "13.50",
+      "paymentAdjustmentLabel": "Interac e-Transfer discount",
+      "totalIsEstimated": true
     },
     {
       "recordReference": "vip10-owner-20261212050100-49007829177",
@@ -1107,7 +1119,11 @@
       "discountAmount": "18.00",
       "cartSubtotal": "180.00",
       "displayedTotal": "145.80",
-      "evidenceUrl": "/evidence/2026-12-13-vip10-bpc157-cart/vip10-cart.jpg"
+      "evidenceUrl": "/evidence/2026-12-13-vip10-bpc157-cart/vip10-cart.jpg",
+      "observation_scope": "cart",
+      "paymentAdjustment": "16.20",
+      "paymentAdjustmentLabel": "Interac e-Transfer discount",
+      "totalIsEstimated": true
     },
     {
       "recordReference": "vip10-owner-20261215091000-49497444531",
@@ -1153,7 +1169,13 @@
       "discountAmount": "8.00",
       "cartSubtotal": "80.00",
       "displayedTotal": "72.00",
-      "evidenceUrl": "/evidence/2026-12-17-vip10-bpc157/vip10-cart-original.jpg"
+      "evidenceUrl": "/evidence/2026-12-17-vip10-bpc157/vip10-cart-original.jpg",
+      "observation_scope": "cart",
+      "quantity": 2,
+      "paymentAdjustment": null,
+      "paymentAdjustmentLabel": null,
+      "totalIsEstimated": true,
+      "shippingDisplay": "Calculated at checkout"
     },
     {
       "recordReference": "vip10-cart-6e3b85d025603a4004543c4e",
@@ -1169,7 +1191,13 @@
       "discountAmount": "4.00",
       "cartSubtotal": "40.00",
       "displayedTotal": "36.00",
-      "evidenceUrl": "/evidence/manual-cart-20261218-vip10/original.jpg"
+      "evidenceUrl": "/evidence/manual-cart-20261218-vip10/original.jpg",
+      "observation_scope": "cart",
+      "quantity": 1,
+      "paymentAdjustment": null,
+      "paymentAdjustmentLabel": null,
+      "totalIsEstimated": true,
+      "shippingDisplay": "Calculated at checkout"
     },
     {
       "recordReference": "vip10-checkout-20261219041048-50445443359",
@@ -1204,238 +1232,87 @@
       "discountAmount": "7.00",
       "cartSubtotal": "70.00",
       "displayedTotal": "56.70",
-      "evidenceUrl": "/evidence/manual-cart-20261220-vip10/original.jpg"
+      "evidenceUrl": "/evidence/manual-cart-20261220-vip10/original.jpg",
+      "observation_scope": "cart",
+      "quantity": 1,
+      "paymentAdjustment": "6.30",
+      "paymentAdjustmentLabel": "Interac e-Transfer discount (10%)",
+      "totalIsEstimated": true,
+      "shippingDisplay": "Calculated at checkout"
+    },
+    {
+      "recordReference": "vip10-confirmation-20261220",
+      "recordUrl": "/owner-records/vip10-confirmation-20261220/",
+      "code": "VIP10",
+      "verification_date": "2026-12-20",
+      "verification_date_precision": "date",
+      "status": "Verified at Checkout",
+      "observation_scope": "checkout_confirmation"
     }
   ],
   "health": {
-    "retainedRecordCount": 32,
-    "outcomes": {
-      "accepted": 25,
-      "owner-reviewed": 3,
-      "Verified at checkout": 4
+    "retainedRecordCount": 79,
+    "currentCheckoutConfirmation": {
+      "recordReference": "vip10-confirmation-20261220",
+      "recordUrl": "/owner-records/vip10-confirmation-20261220/",
+      "code": "VIP10",
+      "verification_date": "2026-12-20",
+      "verification_date_precision": "date",
+      "status": "Verified at Checkout",
+      "observation_scope": "checkout_confirmation"
     },
-    "latestRecordedRun": {
-      "recordReference": "vip10-observed-20261025-134530",
-      "checkedAt": "2026-10-25T13:45:30Z",
-      "status": "accepted"
+    "latestRecordedRecord": {
+      "recordReference": "vip10-confirmation-20261220",
+      "recordUrl": "/owner-records/vip10-confirmation-20261220/",
+      "code": "VIP10",
+      "verification_date": "2026-12-20",
+      "verification_date_precision": "date",
+      "status": "Verified at Checkout",
+      "observation_scope": "checkout_confirmation"
     },
     "lastAcceptedResult": {
-      "recordReference": "vip10-observed-20261025-134530",
-      "checkedAt": "2026-10-25T13:45:30Z"
-    }
-  },
-  "ledger": {
-    "version": "2.0",
-    "scope": "Chronological public index of retained VIP10 verified at checkout records. It intentionally omits internal event keys, evidence storage paths, and operational metadata.",
-    "entries": [
-      {
-        "recordReference": "vip10-observed-20260918-005800",
-        "recordUrl": "/verification-archive/vip10-observed-20260918-005800/",
-        "checkedAt": "2026-09-18T04:58:00.000Z",
-        "status": "accepted",
-        "recordType": "Documented manual record"
-      },
-      {
-        "recordReference": "vip10-observed-20260919-160840",
-        "recordUrl": "/verification-archive/vip10-observed-20260919-160840/",
-        "checkedAt": "2026-09-19T20:08:40.000Z",
-        "status": "accepted",
-        "recordType": "Documented cart result"
-      },
-      {
-        "recordReference": "vip10-observed-20260920-012236",
-        "recordUrl": "/verification-archive/vip10-observed-20260920-012236/",
-        "checkedAt": "2026-09-20T05:22:36.000Z",
-        "status": "accepted",
-        "recordType": "Documented cart result"
-      },
-      {
-        "recordReference": "vip10-observed-20260921-001833",
-        "recordUrl": "/verification-archive/vip10-observed-20260921-001833/",
-        "checkedAt": "2026-09-21T04:18:33.000Z",
-        "status": "accepted",
-        "recordType": "Documented cart result"
-      },
-      {
-        "recordReference": "vip10-observed-20260922-002243",
-        "recordUrl": "/verification-archive/vip10-observed-20260922-002243/",
-        "checkedAt": "2026-09-22T04:22:43.000Z",
-        "status": "accepted",
-        "recordType": "Documented cart result"
-      },
-      {
-        "recordReference": "vip10-observed-20260923-003359",
-        "recordUrl": "/verification-archive/vip10-observed-20260923-003359/",
-        "checkedAt": "2026-09-23T04:33:59.000Z",
-        "status": "accepted",
-        "recordType": "Documented cart result"
-      },
-      {
-        "recordReference": "vip10-observed-20260924-001946",
-        "recordUrl": "/verification-archive/vip10-observed-20260924-001946/",
-        "checkedAt": "2026-09-24T04:19:46.000Z",
-        "status": "accepted",
-        "recordType": "Documented cart result"
-      },
-      {
-        "recordReference": "vip10-observed-20260925-003313",
-        "recordUrl": "/verification-archive/vip10-observed-20260925-003313/",
-        "checkedAt": "2026-09-25T04:33:13.000Z",
-        "status": "accepted",
-        "recordType": "Documented cart result"
-      },
-      {
-        "recordReference": "vip10-observed-20260926-011953",
-        "recordUrl": "/verification-archive/vip10-observed-20260926-011953/",
-        "checkedAt": "2026-09-26T05:19:53.000Z",
-        "status": "accepted",
-        "recordType": "Documented cart result"
-      },
-      {
-        "recordReference": "vip10-observed-20260927-011526",
-        "recordUrl": "/verification-archive/vip10-observed-20260927-011526/",
-        "checkedAt": "2026-09-27T05:15:26.000Z",
-        "status": "accepted",
-        "recordType": "Documented cart result"
-      },
-      {
-        "recordReference": "vip10-observed-20260928-005531",
-        "recordUrl": "/verification-archive/vip10-observed-20260928-005531/",
-        "checkedAt": "2026-09-28T04:55:31.000Z",
-        "status": "accepted",
-        "recordType": "Documented manual record"
-      },
-      {
-        "recordReference": "vip10-observed-20260929-012130",
-        "recordUrl": "/verification-archive/vip10-observed-20260929-012130/",
-        "checkedAt": "2026-09-29T05:21:30.000Z",
-        "status": "accepted",
-        "recordType": "Documented manual record"
-      },
-      {
-        "recordReference": "vip10-observed-20260930-004926",
-        "recordUrl": "/verification-archive/vip10-observed-20260930-004926/",
-        "checkedAt": "2026-09-30T04:49:26.000Z",
-        "status": "accepted",
-        "recordType": "Documented manual record"
-      },
-      {
-        "recordReference": "vip10-observed-20261001-011548",
-        "recordUrl": "/verification-archive/vip10-observed-20261001-011548/",
-        "checkedAt": "2026-10-01T05:15:48.000Z",
-        "status": "accepted",
-        "recordType": "Documented manual record"
-      },
-      {
-        "recordReference": "vip10-observed-20261002-001026",
-        "recordUrl": "/verification-archive/vip10-observed-20261002-001026/",
-        "checkedAt": "2026-10-02T04:10:26.000Z",
-        "status": "accepted",
-        "recordType": "Documented cart result"
-      },
-      {
-        "recordReference": "vip10-observed-20261003-000458",
-        "recordUrl": "/verification-archive/vip10-observed-20261003-000458/",
-        "checkedAt": "2026-10-03T04:04:58.000Z",
-        "status": "accepted",
-        "recordType": "Documented cart result"
-      },
-      {
-        "recordReference": "vip10-observed-20261004-000844",
-        "recordUrl": "/verification-archive/vip10-observed-20261004-000844/",
-        "checkedAt": "2026-10-04T04:08:44.000Z",
-        "status": "accepted",
-        "recordType": "Documented cart result"
-      },
-      {
-        "recordReference": "vip10-observed-20261005-000549",
-        "recordUrl": "/verification-archive/vip10-observed-20261005-000549/",
-        "checkedAt": "2026-10-05T04:05:49.000Z",
-        "status": "accepted",
-        "recordType": "Documented cart result"
-      },
-      {
-        "recordReference": "vip10-observed-20261006-000840",
-        "recordUrl": "/verification-archive/vip10-observed-20261006-000840/",
-        "checkedAt": "2026-10-06T04:08:40.000Z",
-        "status": "accepted",
-        "recordType": "Documented cart result"
-      },
-      {
-        "recordReference": "vip10-observed-20261007-000416",
-        "recordUrl": "/verification-archive/vip10-observed-20261007-000416/",
-        "checkedAt": "2026-10-07T04:04:16.000Z",
-        "status": "accepted",
-        "recordType": "Documented cart result"
-      },
-      {
-        "recordReference": "vip10-observed-20261008-034313",
-        "recordUrl": "/verification-archive/vip10-observed-20261008-034313/",
-        "checkedAt": "2026-10-08T07:43:13.000Z",
-        "status": "accepted",
-        "recordType": "Documented cart result"
-      },
-      {
-        "recordReference": "vip10-observed-20261009-190630",
-        "recordUrl": "/verification-archive/vip10-observed-20261009-190630/",
-        "checkedAt": "2026-10-09T23:06:30.000Z",
-        "status": "accepted",
-        "recordType": "Documented manual record"
-      },
-      {
-        "recordReference": "vip10-observed-20261012-042800",
-        "recordUrl": "/verification-archive/vip10-observed-20261012-042800/",
-        "checkedAt": "2026-10-12T08:28:00.000Z",
-        "status": "accepted",
-        "recordType": "Documented manual record"
-      },
-      {
-        "recordReference": "vip10-observed-20261013-064415",
-        "recordUrl": "/verification-archive/vip10-observed-20261013-064415/",
-        "checkedAt": "2026-10-13T10:44:15.000Z",
-        "status": "accepted",
-        "recordType": "Documented manual record"
-      },
-      {
-        "recordReference": "vip10-observed-20261018-230318",
-        "recordUrl": "/verification-archive/vip10-observed-20261018-230318/",
-        "checkedAt": "2026-10-18T23:03:18.177Z",
-        "status": "owner-reviewed",
-        "recordType": "Verified verified at checkout record"
-      },
-      {
-        "recordReference": "vip10-observed-20261020-112311",
-        "recordUrl": "/verification-archive/vip10-observed-20261020-112311/",
-        "checkedAt": "2026-10-20T11:23:11.000Z",
-        "status": "owner-reviewed",
-        "recordType": "Verified verified at checkout record"
-      },
-      {
-        "recordReference": "vip10-observed-20261020-114144",
-        "recordUrl": "/verification-archive/vip10-observed-20261020-114144/",
-        "checkedAt": "2026-10-20T11:41:44.000Z",
-        "status": "owner-reviewed",
-        "recordType": "Verified verified at checkout record"
-      },
-      {
-        "recordReference": "vip10-observed-20261025-134530",
-        "recordUrl": "/verification-archive/vip10-observed-20261025-134530/",
-        "checkedAt": "2026-10-25T13:45:30Z",
-        "status": "accepted",
-        "recordType": "Documented cart result"
-      }
-    ],
-    "latest": {
-      "recordReference": "vip10-observed-20261025-134530",
-      "recordUrl": "/verification-archive/vip10-observed-20261025-134530/",
-      "checkedAt": "2026-10-25T13:45:30Z",
-      "status": "accepted",
-      "recordType": "Documented cart result"
+      "recordReference": "vip10-confirmation-20261220",
+      "recordUrl": "/owner-records/vip10-confirmation-20261220/",
+      "code": "VIP10",
+      "verification_date": "2026-12-20",
+      "verification_date_precision": "date",
+      "status": "Verified at Checkout",
+      "observation_scope": "checkout_confirmation"
+    },
+    "latestCartObservation": {
+      "recordReference": "vip10-cart-cd9f2eb8d92def7c5e8731ba",
+      "recordUrl": "/owner-records/vip10-cart-cd9f2eb8d92def7c5e8731ba/",
+      "checkedAt": null,
+      "observedOn": "2026-12-20",
+      "observedTimezone": "UTC",
+      "status": "cart-observation",
+      "recordType": "Cart observation",
+      "productName": "Ipamorelin 10 mg",
+      "currency": "CAD",
+      "code": "VIP10",
+      "discountAmount": "7.00",
+      "cartSubtotal": "70.00",
+      "displayedTotal": "56.70",
+      "evidenceUrl": "/evidence/manual-cart-20261220-vip10/original.jpg",
+      "observation_scope": "cart",
+      "quantity": 1,
+      "paymentAdjustment": "6.30",
+      "paymentAdjustmentLabel": "Interac e-Transfer discount (10%)",
+      "totalIsEstimated": true,
+      "shippingDisplay": "Calculated at checkout"
+    },
+    "outcomes": {
+      "checkoutConfirmations": 1,
+      "cartObservations": 48,
+      "otherRetainedRecords": 30
     }
   },
   "checkout_confirmation": {
     "code": "VIP10",
-    "verification_date": "2026-12-19",
+    "verification_date": "2026-12-20",
     "status": "Verified at Checkout"
-  }
+  },
+  "current_record_reference": "vip10-confirmation-20261220",
+  "current_verification_date": "2026-12-20",
+  "built_at": "2026-12-20T10:27:08.873Z"
 }
