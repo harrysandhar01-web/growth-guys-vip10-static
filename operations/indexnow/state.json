@@ -1,14 +1,14 @@
 {
   "site": "VIP10",
-  "receivedAt": "2026-12-20T09:41:38.594Z",
-  "sourceRevision": "1def5eb80d5b5a7265ecb314e1bf72aa8344b28c",
-  "workflowRunId": "50608851290",
+  "receivedAt": "2026-12-20T10:27:29.247Z",
+  "sourceRevision": "015c575c0cd0ee480786030051a9874b2615817f",
+  "workflowRunId": "50613236996",
   "httpStatus": 200,
   "fingerprints": {
-    "https://growthguysvip10.ca/": "4dd5960db34da1bf68e8acd158aeef1269b310869178f570a5a96722889070e4",
-    "https://growthguysvip10.ca/vip10/": "ca76d322876fc6b42b1703ff924d9888ec1d38e9857f835e2c7f10d9c11efb1a",
-    "https://growthguysvip10.ca/how-we-verify/": "cbc52104b2201a67a03bf260d40f0fae0624c318b4e9c296ed7737a3cbc944e1",
-    "https://growthguysvip10.ca/verification-archive/": "64c549f7198f0909878f65e860a47c2af2eebeddb7e43861df98a6f24ebe406b",
-    "https://growthguysvip10.ca/about-the-desk/": "e1e6211a5bcc263315b49dc333a38912eee71708f6393c62337c3d04642ef4eb"
+    "https://growthguysvip10.ca/": "62444786458fcc9d8cafadad057232e878543c7c1285d7ef0f95e16b937d71b9",
+    "https://growthguysvip10.ca/vip10/": "257603e35b28a0eec8385d7c4fe6a3c6ea59892caa2f24f2ffe0743e883964b7",
+    "https://growthguysvip10.ca/how-we-verify/": "9cf4dfadcba741d0da03973868e529b9d79da177815fef39a04c7e332c829509",
+    "https://growthguysvip10.ca/verification-archive/": "de7de243bb9d1060352e241875c460bf0402a79ff36f4a5ec01be98a7def11e8",
+    "https://growthguysvip10.ca/about-the-desk/": "b016b844c67ecae2ae05dac18b1c8ac00cfcd71e9c5473b5e66dbfd63506da74"
   }
 }
