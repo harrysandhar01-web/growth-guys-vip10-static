@@ -270,7 +270,11 @@ jobs:
       - name: Submit meaningfully changed canonical URLs after confirmed live readback
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/submit-indexnow.mjs
+        # The owner publisher may create a new source commit before deploying.
+        # Bind IndexNow to that actual checked-out commit, not the triggering SHA.
+        run: |
+          set -euo pipefail
+          GITHUB_SHA="$(git rev-parse HEAD)" node scripts/submit-indexnow.mjs
       - name: Preserve private publication execution diagnostics
         if: always()
         env:
