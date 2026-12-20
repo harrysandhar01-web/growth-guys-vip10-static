@@ -11,6 +11,11 @@ try {
   fs.cpSync('public', source, { recursive: true });
   const live=JSON.parse(fs.readFileSync(path.join(source,'api/current-record.json')));
   if (live.verification_date_precision==='date' && !live.observed_at) {
+    // Restore the whole immutable commercial fixture, not a Dec 19 pointer
+    // mixed with Dec 20 projected HTML. Date-only sanitization has its own tests.
+    const archive=execFileSync('git',['archive','93a6ec969e4fa388a057e7503c93dc6d4f04e962','public'],{maxBuffer:64*1024*1024});
+    fs.rmSync(source,{recursive:true,force:true});
+    execFileSync('tar',['-x','-C',tmp],{input:archive});
     const record=JSON.parse(fs.readFileSync(path.join(source,'owner-records/vip10-checkout-20261219041048-50445443359/record.json')));
     for(const rel of ['api/current-record.json','owner-records/current.json'])fs.writeFileSync(path.join(source,rel),JSON.stringify(record));
     fs.writeFileSync(path.join(source,'api/checkout-confirmation.json'),JSON.stringify({code:'VIP10',verification_date:'2026-12-19',status:'Verified at Checkout'}));

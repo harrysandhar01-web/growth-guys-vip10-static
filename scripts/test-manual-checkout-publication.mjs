@@ -16,6 +16,11 @@ try {
   process.chdir(src);
 
   const current = 'public/api/current-record.json';
+  if (JSON.parse(fs.readFileSync(current)).verification_date_precision==='date') {
+    const fixture=execFileSync('git',['archive','93a6ec969e4fa388a057e7503c93dc6d4f04e962','public'],{cwd:originalCwd,maxBuffer:64*1024*1024});
+    fs.rmSync('public',{recursive:true,force:true});
+    execFileSync('tar',['-x','-C',src],{input:fixture});
+  }
   const previous = JSON.parse(fs.readFileSync(current));
   const code = previous.code;
   const date = new Date();

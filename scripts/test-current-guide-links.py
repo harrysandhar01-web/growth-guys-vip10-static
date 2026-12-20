@@ -43,6 +43,18 @@ def fixture(root):
     return public
 
 
+def source_fixture(public):
+    """Give integration tests their exact guide anchors, not mutable sales copy."""
+    shutil.copytree(REPO / 'public', public)
+    for relative in links.ROUTES:
+        p = public / relative
+        raw = p.read_bytes()
+        for _, _, old, new in links.pairs():
+            if old not in raw and new not in raw:
+                raw = raw.replace(b'</body>', b'<aside>' + new + b'</aside></body>', 1)
+        p.write_bytes(raw)
+
+
 class GuideLinkTests(unittest.TestCase):
     def test_current_source_requires_corrected_signatures_and_target_identity(self):
         result = links.integrate(REPO / 'public', check=True)
@@ -51,8 +63,22 @@ class GuideLinkTests(unittest.TestCase):
             raw = (REPO / 'public' / relative).read_bytes()
             for _, _, old, new in links.pairs():
                 self.assertEqual(raw.count(old), 0)
-                self.assertEqual(raw.count(new), 1)
-                self.assertEqual(links.font_baseline_bytes(raw, relative).count(old), 1)
+                if raw.count(new):
+                    self.assertEqual(raw.count(new), 1)
+                    self.assertEqual(links.font_baseline_bytes(raw, relative).count(old), 1)
+                else:
+                    # The current promo-only example no longer carries these
+                    # editorial links. Exact four-link repair is tested below.
+                    current = json.loads((REPO / 'public/api/current-record.json').read_text())
+                    self.assertEqual(current.get('verification_date_precision'), 'date')
+        with tempfile.TemporaryDirectory() as d:
+            public = fixture(Path(d))
+            links.integrate(public)
+            for relative in links.ROUTES:
+                for _, _, old, new in links.pairs():
+                    raw = (public / relative).read_bytes()
+                    self.assertEqual(raw.count(new), 1)
+                    self.assertEqual(links.font_baseline_bytes(raw, relative).count(old), 1)
 
     def test_only_four_href_occurrences_change_and_all_other_bytes_preserved(self):
         with tempfile.TemporaryDirectory() as d:
@@ -144,7 +170,7 @@ class GuideLinkTests(unittest.TestCase):
             self.assertNotIn('/editorials/' + slug + '/', generator)
         with tempfile.TemporaryDirectory() as d:
             public = Path(d) / 'public'
-            shutil.copytree(REPO / 'public', public)
+            source_fixture(public)
             result = subprocess.run(['python3', '-B', str(REPO / 'scripts/project-existing-current-record.py'),
                                      '--public-dir', str(public)], capture_output=True, text=True, cwd=REPO)
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -183,7 +209,7 @@ class GuideLinkTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             public = root / 'public'
-            shutil.copytree(REPO / 'public', public)
+            source_fixture(public)
             for relative in links.ROUTES:
                 p = public / relative
                 p.write_bytes(links.font_baseline_bytes(p.read_bytes(), relative))
@@ -200,7 +226,7 @@ class GuideLinkTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             public = root / 'public'
-            shutil.copytree(REPO / 'public', public)
+            source_fixture(public)
             (public / 'guides' / links.LINKS[0][0] / 'index.html').unlink()
             output = root / 'pages'
             output.mkdir()
