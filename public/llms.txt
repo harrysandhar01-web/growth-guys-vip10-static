@@ -1,7 +1,8 @@
 # VIP10 AI-readable site summary
 
 ## Latest verified checkout
-VIP10 was Verified at Checkout on 2026-12-19 (UTC). Original capture: 2026-12-19T04:10:48.372Z. TB-5005mg - Single vial, quantity 1; subtotal CAD 40.00, VIP10 coupon CAD 4.00, shipping CAD 20.00, separate Bitcoin adjustment CAD 7.20, final total CAD 48.80. Read: https://growthguysvip10.ca/owner-records/vip10-checkout-20261219041048-50445443359/.
+VIP10 was Verified at Checkout on 2026-12-22 (UTC). Original capture: 2026-12-22T05:27:34.329Z. Orforglipron 6mg Tablets, quantity 1; subtotal CAD 175.00, VIP10 coupon CAD 17.50, shipping CAD 20.00, separate Bitcoin adjustment CAD null, final total CAD 161.75. Read: https://growthguysvip10.ca/owner-records/vip10-checkout-20261222052734-50982874850/.
+
 
 ## Historical cart observation
 A retained December 10, 2026 cart observation shows VIP10 applying CAD 15.00 off a CAD 150.00 KPV 10 mg cart, with an estimated CAD 121.50 total before payment. Read: https://growthguysvip10.ca/owner-records/vip10-cart-ed5fccf3595639e57035b02b/.

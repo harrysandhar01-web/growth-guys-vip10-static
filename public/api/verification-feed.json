@@ -1248,6 +1248,25 @@
       "verification_date_precision": "date",
       "status": "Verified at Checkout",
       "observation_scope": "checkout_confirmation"
+    },
+    {
+      "recordReference": "vip10-checkout-20261222052734-50982874850",
+      "recordUrl": "/owner-records/vip10-checkout-20261222052734-50982874850/",
+      "checkedAt": "2026-12-22T05:27:34.329Z",
+      "status": "accepted",
+      "recordType": "Verified at checkout",
+      "productName": "Orforglipron 6mg Tablets",
+      "currency": "CAD",
+      "code": "VIP10",
+      "cartSubtotal": "175.00",
+      "discountAmount": "17.50",
+      "displayedTotal": "161.75",
+      "shipping": "20.00",
+      "currencyFeeDiscount": "15.75",
+      "quantity": 1,
+      "bitcoinAdjustment": null,
+      "paymentMethod": "Interac e-Transfer",
+      "evidenceUrl": "/evidence/vip10-checkout-20261222052734-50982874850/checkout.webp"
     }
   ],
   "health": {
@@ -1309,7 +1328,7 @@
   },
   "checkout_confirmation": {
     "code": "VIP10",
-    "verification_date": "2026-12-20",
+    "verification_date": "2026-12-22",
     "status": "Verified at Checkout"
   },
   "current_record_reference": "vip10-confirmation-20261220",

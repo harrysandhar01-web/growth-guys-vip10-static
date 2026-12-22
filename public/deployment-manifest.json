@@ -3,10 +3,10 @@
   "profileId": "vip10",
   "code": "VIP10",
   "canonicalOrigin": "https://growthguysvip10.ca",
-  "generatedAt": "2026-12-20T09:41:15.583Z",
+  "generatedAt": "2026-12-22T05:39:32.489Z",
   "source": "canonical_public_html_snapshot",
-  "eventKey": "vip10-checkout-20261219041048-50445443359",
-  "recordPublishedAt": "2026-12-19T04:50:33.506Z",
+  "eventKey": "vip10-checkout-20261222052734-50982874850",
+  "recordPublishedAt": "2026-12-22T05:39:32.489Z",
   "staticRoutes": {
     "/": "/index.html",
     "/about-the-desk/": "/about-the-desk/index.html",
@@ -225,12 +225,13 @@
     "/owner-records/vip10-checkout-20261216052600-49727167244/": "/owner-records/vip10-checkout-20261216052600-49727167244/index.html",
     "/guides/vip10-expiry-date/": "/guides/vip10-expiry-date/index.html",
     "/guides/daily-code-review/": "/guides/daily-code-review/index.html",
-    "/owner-records/vip10-checkout-20261219041048-50445443359/": "/owner-records/vip10-checkout-20261219041048-50445443359/index.html"
+    "/owner-records/vip10-checkout-20261219041048-50445443359/": "/owner-records/vip10-checkout-20261219041048-50445443359/index.html",
+    "/owner-records/vip10-checkout-20261222052734-50982874850/": "/owner-records/vip10-checkout-20261222052734-50982874850/index.html"
   },
   "deploymentState": "built_not_deployed",
   "canonicalSnapshot": {
     "generatedAt": "2026-10-19T16:29:50.000Z",
-    "publicRouteCount": 265,
+    "publicRouteCount": 266,
     "nextAssetCount": 125,
     "publicHostedAssetCount": 3,
     "currentRecordEventKey": "vip10-observed-20261019-161519",
