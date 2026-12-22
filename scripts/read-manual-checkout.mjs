@@ -70,7 +70,13 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
   const eventKey = 'manual-' + hash(code + ':' + evidenceHash);
   const reused = previous.evidence_event_key === eventKey;
   const siteDate = instant => publicSafe ? instant.toISOString().slice(0,10) : automated && instant >= new Date('2026-03-08T10:00:00.000Z') ? new Date(instant.getTime() - 7 * 3600000).toISOString().slice(0,10) : (automated ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver' }).format(instant) : toronto.format(instant));
-  if (!reused && (observed <= new Date(previous.observed_at) || siteDate(observed) === siteDate(new Date(previous.observed_at)))) {
+  // Older accepted records may intentionally be date-only. Keep the freshness gate
+  // by comparing the new observation to that record's verified date when no exact
+  // prior instant exists; never pass an invalid Date into a formatter.
+  const previousObserved = previous.observed_at === undefined ? null : new Date(previous.observed_at);
+  if (previousObserved && !Number.isFinite(previousObserved.getTime())) throw new Error('invalid_previous_checkout_observed_at');
+  const previousSiteDate = previousObserved ? siteDate(previousObserved) : previous.verification_date;
+  if (!reused && (!previousSiteDate || (previousObserved && observed <= previousObserved) || siteDate(observed) === previousSiteDate)) {
     throw new Error('manual_checkout_observation_must_advance_the_site_date');
   }
 
