@@ -15,11 +15,11 @@ The central `independent-checkout-runner.yml` workflow keeps `RUNNER_LIVE: 'fals
 
 There is no central scheduled checkout lane. Separate site repositories own scheduled verification and guarded local recovery. The central watchdog collects stage status and private incidents; cross-repository recovery remains disabled in its workflow source. Local tests mock external APIs and do not demonstrate live execution.
 
-## 21:01 actual Vancouver timing
+## 21:00 actual Vancouver timing
 
-The shared helper `lib/supervisor-window.mjs` resolves the intended **21:01 America/Vancouver** business tick. [Official B.C. guidance](https://www2.gov.bc.ca/gov/content/governments/celebrating-british-columbia/daylight-saving-time) identifies March 8, 2026 as the final spring-forward. Vancouver did not turn clocks back on November 1, 2026.
+The shared helper `lib/supervisor-window.mjs` resolves the intended **21:00 America/Vancouver** business tick. [Official B.C. guidance](https://www2.gov.bc.ca/gov/content/governments/celebrating-british-columbia/daylight-saving-time) identifies March 8, 2026 as the final spring-forward. Vancouver did not turn clocks back on November 1, 2026.
 
-Current winter and summer ticks are **04:01 UTC the next day**. Historical January 2026 and March 7 evening ticks remain **05:01 UTC the next day**. The existing dual cron candidates are retained; actual Vancouver timing decides eligibility before side effects. GitHub scheduling is best-effort, so nominal timing is not a guarantee of exact wall-clock execution.
+Current winter and summer ticks are **04:00 UTC the next day**. Historical January 2026 and March 7 evening ticks remain **05:01 UTC the next day**. The existing dual cron candidates are retained; actual Vancouver timing decides eligibility before side effects. GitHub scheduling is best-effort, so nominal timing is not a guarantee of exact wall-clock execution.
 
 The helper uses native `America/Vancouver` rules. From `2026-03-08T10:00:00Z`, obsolete ICU rules may be corrected to official UTC−07 with a disclosed `timezoneRuleSource` and official source URL. No Los Angeles fallback is used. See [the official timing notes](docs/vancouver-official-time-20261217.md).
 

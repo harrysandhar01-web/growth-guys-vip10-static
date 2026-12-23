@@ -4,7 +4,7 @@ import { SUPERVISOR_POLICY, captureAttemptAllowed, siteAttemptAllowed } from "..
 
 test("supervisor verification window is paired and bounded", () => {
   assert.deepEqual(SUPERVISOR_POLICY.verificationWindow.pairedSites, ["vip10", "growth10"]);
-  assert.equal(SUPERVISOR_POLICY.verificationWindow.start, "21:01");
+  assert.equal(SUPERVISOR_POLICY.verificationWindow.start, "21:00");
   assert.equal(SUPERVISOR_POLICY.verificationWindow.deadline, "21:15");
   assert.equal(SUPERVISOR_POLICY.verificationWindow.maxSiteAttempts, 6);
   assert.equal(SUPERVISOR_POLICY.verificationWindow.noDuplicateMerchantObservation, true);

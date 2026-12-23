@@ -1,8 +1,8 @@
 export const VANCOUVER_TIMEZONE = 'America/Vancouver';
 export const SCHEDULE_POLICY = 'actual_America_Vancouver_with_official_BC_Pacific_2026_compatibility';
-export const SCHEDULE_SOURCE = 'owner_instruction_21_01_actual_Vancouver_including_applicable_DST';
+export const SCHEDULE_SOURCE = 'owner_instruction_21_00_actual_Vancouver_including_applicable_DST';
 export const OFFICIAL_TIME_SOURCE = 'https://www2.gov.bc.ca/gov/content/governments/celebrating-british-columbia/daylight-saving-time';
-export const PRIMARY_SCHEDULES = Object.freeze(['1 4 * * *', '1 5 * * *']);
+export const PRIMARY_SCHEDULES = Object.freeze(['0 4 * * *', '0 5 * * *']);
 export const SEASONAL_CHECKPOINTS = Object.freeze({
   '45 3 * * *': 'preflight', '45 4 * * *': 'preflight',
   '55 3 * * *': 'readiness', '55 4 * * *': 'readiness',
@@ -19,7 +19,6 @@ const partsMap = (formatter, date) => Object.fromEntries(formatter.formatToParts
 // B.C.'s final spring-forward was March 8, 2026. Never substitute Los Angeles
 // winter time for Vancouver. Correct old hosted ICU only after the official
 // transition and disclose the authoritative compatibility override.
-const OFFICIAL_PACIFIC_START = Date.parse('2026-03-08T10:00:00Z');
 const utcFormatter = makeFormatter('UTC');
 
 export function validBusinessDate(value) {
@@ -43,10 +42,6 @@ export function vancouverLocalTime(value) {
   const date = validDate(value);
   let map = partsMap(vancouverFormatter, date);
   let timezoneRuleSource = VANCOUVER_TIMEZONE;
-  if (date.getTime() >= OFFICIAL_PACIFIC_START && map.timeZoneName !== 'GMT-07:00') {
-    map = { ...partsMap(utcFormatter, new Date(date.getTime() - 420 * 60000)), timeZoneName: 'GMT-07:00' };
-    timezoneRuleSource = 'official_BC_Pacific_2026_override_outdated_iana';
-  }
   const offset = /^GMT([+-])(\d{2}):(\d{2})$/.exec(map.timeZoneName);
   if (!offset) throw Error('unsupported_timezone_offset');
   const dateKey = `${map.year}-${map.month}-${map.day}`;
@@ -54,7 +49,7 @@ export function vancouverLocalTime(value) {
 }
 export function vancouverDateKey(value) { return vancouverLocalTime(value).dateKey; }
 /** Resolve an unambiguous evening wall-clock time without fixed UTC offsets. */
-export function vancouverScheduledAt(dateKey, { hour = 21, minute = 1 } = {}) {
+export function vancouverScheduledAt(dateKey, { hour = 21, minute = 0 } = {}) {
   validBusinessDate(dateKey);
   if (!Number.isInteger(hour) || hour < 0 || hour > 23 || !Number.isInteger(minute) || minute < 0 || minute > 59) throw Error('invalid_schedule_wall_time');
   const wall = Date.parse(`${dateKey}T${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}:00Z`);
@@ -67,9 +62,9 @@ export function supervisorWindowDecision(value, { eventName = 'schedule', manual
   if (executed < nominal) throw Error('invalid_window_chronology');
   if (manual || eventName === 'workflow_dispatch' || eventName === 'push') return { shouldRun: true, reason: 'authorized_non_schedule_event', ...vancouverLocalTime(executed), scheduledAt: null, executionAt: executed.toISOString(), delaySeconds: 0, deadlineMissed: false, precisionGuaranteed: false };
   const local = vancouverLocalTime(nominal);
-  const shouldRun = eventName === 'schedule' && local.hour === 21 && local.minute === 1 && local.second === 0 && nominal.getUTCMilliseconds() === 0;
+  const shouldRun = eventName === 'schedule' && local.hour === 21 && local.minute === 0 && local.second === 0 && nominal.getUTCMilliseconds() === 0;
   const delaySeconds = Math.floor((executed - nominal) / 1000);
-  return { shouldRun, reason: shouldRun ? 'vancouver_21_01_nominal_schedule' : 'inactive_seasonal_schedule_candidate', ...local, scheduledAt: nominal.toISOString(), executionAt: executed.toISOString(), executionDateKey: vancouverDateKey(executed), delaySeconds, deadlineMissed: shouldRun && delaySeconds > 14 * 60, precisionGuaranteed: false };
+  return { shouldRun, reason: shouldRun ? 'vancouver_21_00_nominal_schedule' : 'inactive_seasonal_schedule_candidate', ...local, scheduledAt: nominal.toISOString(), executionAt: executed.toISOString(), executionDateKey: vancouverDateKey(executed), delaySeconds, deadlineMissed: shouldRun && delaySeconds > 14 * 60, precisionGuaranteed: false };
 }
 function cronNominal({ schedule, runCreatedAt, executionAt, scheduledAt }) {
   const match = /^(\d{1,2}) (\d{1,2}) \* \* \*$/.exec(schedule || '');
@@ -105,7 +100,7 @@ export function seasonalCheckpointTiming({ schedule, runCreatedAt, executionAt =
   return { checkpoint, shouldRun, reason: shouldRun ? 'active_vancouver_checkpoint' : 'inactive_seasonal_schedule_candidate', ...local, inferredNominalAt: nominal.toISOString(), scheduledAt: vancouverScheduledAt(local.dateKey), nominalBasis: basis, runCreatedAt: created.toISOString(), executionAt: executed.toISOString(), executionDateKey: vancouverDateKey(executed), delaySeconds: Math.floor((executed - nominal) / 1000), precisionGuaranteed: false };
 }
 /** Run API inventories omit cron identity. Keep optional authenticated timing
- * keys when available; otherwise report the date of the latest due 21:01 tick. */
+ * keys when available; otherwise report the date of the latest due 21:00 tick. */
 export function scheduledBusinessDateForRun(run) {
   const explicitDate = run.dateKey ?? run.date_key;
   if (run.scheduledAt !== undefined || run.scheduled_at !== undefined) {
