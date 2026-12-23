@@ -24,13 +24,17 @@ export function missedRunDecision({ profile, dateKey, schedule, now, runCreatedA
   if (!SITES[profile] || (!SEASONAL_CHECKPOINTS[schedule] && !PRIMARY_SCHEDULES.includes(schedule))) throw Error('recovery_checkpoint_required');
   vancouverLocalTime(now); // Invalid input must fail closed, not become an overdue run.
   const scheduledAt = vancouverScheduledAt(dateKey);
-  if (['preflight', 'readiness'].includes(SEASONAL_CHECKPOINTS[schedule]) || new Date(now) < new Date(scheduledAt)) return deny('not_due');
   // Existing callers provide an explicit business date; newer callers can also
   // provide authenticated created_at for delayed checkpoints. Never gate by
   // the local hour at execution, which may be across either midnight.
   const candidate = new Date(scheduledAt);
   const [minute, hour] = schedule.split(' ').map(Number);
   candidate.setUTCHours(hour, minute, 0, 0);
+  // A checkpoint is due at its own authenticated cron minute, not at the
+  // primary 21:00 tick. This prevents a future checkpoint from dispatching
+  // the recovery engine early while preserving the existing business date.
+  if (new Date(now) < candidate) return deny('not_due');
+  if (['preflight', 'readiness'].includes(SEASONAL_CHECKPOINTS[schedule])) return deny('not_due');
   const timing = (PRIMARY_SCHEDULES.includes(schedule) ? scheduledRunDecision : seasonalCheckpointTiming)({ eventName: 'schedule', schedule, runCreatedAt: runCreatedAt ?? candidate.toISOString(), executionAt: runCreatedAt === undefined ? candidate.toISOString() : now });
   if (!timing.shouldRun) return deny('inactive_seasonal_schedule_candidate');
   if (timing.dateKey !== dateKey) return deny('nominal_business_date_mismatch');
