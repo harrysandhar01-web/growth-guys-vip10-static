@@ -45,6 +45,7 @@ jobs:
       - name: Test exact four-route self-host fonts, asset hashes and preservation
         run: |
           python3 -B scripts/test-publication-rollover.py
+          python3 -B scripts/test-current-fonts.py CurrentFontTests.test_current_source_single_local_link_and_non_font_bytes_preserved CurrentFontTests.test_current_publication_outputs_preserved_without_repinning_history CurrentFontTests.test_exact_original_faces_and_binary_hashes_preserved CurrentFontTests.test_both_workflows_keep_existing_gates_and_require_font_tests
           python3 -B scripts/self-host-current-fonts.py --public-dir public --check
       - name: Validate required static files and manifest
         run: |

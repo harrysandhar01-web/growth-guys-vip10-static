@@ -52,10 +52,5 @@ if __name__ == '__main__':
                         raise ValueError(f'Historical artifact changed: {key}')
         finally:
             run('git', 'worktree', 'remove', '--force', site)
-    for case in ('test_current_source_single_local_link_and_non_font_bytes_preserved',
-                 'test_current_publication_outputs_preserved_without_repinning_history',
-                 'test_exact_original_faces_and_binary_hashes_preserved'):
-        run(sys.executable, '-B', 'scripts/test-current-fonts.py', 'CurrentFontTests.' + case)
-    run(sys.executable, '-B', 'scripts/self-host-current-fonts.py', '--public-dir', 'public', '--check')
     if before != snapshot():
         raise ValueError('Regression tests modified live source files')
