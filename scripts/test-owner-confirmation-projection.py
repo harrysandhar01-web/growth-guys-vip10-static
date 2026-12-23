@@ -1,4 +1,6 @@
 """Offline owner-claim cleanup tests; original artifacts remain byte-identical."""
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import hashlib
 import json
 from pathlib import Path
@@ -32,7 +34,8 @@ class OwnerConfirmationTests(unittest.TestCase):
             self.assertNotIn('id="owner-confirmation-schema"',html)
             self.assertEqual(project_owner_confirmation(html,value,relative),html)
             self.assertEqual(len(Modules(html).modules),1)
-            self.assertIn('2026-12-16T05:26:00.000Z',html)
+            record=json.loads((ROOT/'public/api/current-record.json').read_text())
+            self.assertIn(record['observed_at'],html)
 
     def test_cleanup_removes_only_legacy_block_and_schema(self):
         block='<!-- OWNER_CONFIRMATION_START --><p>VIP10: Owner Verified</p><!-- OWNER_CONFIRMATION_END -->'
@@ -68,7 +71,9 @@ class OwnerConfirmationTests(unittest.TestCase):
             for relative in ROUTES:
                 html=(out/relative).read_text()
                 self.assertNotIn('id="owner-confirmation"',html)
-                self.assertIn('December 16, 2026',html)
+                observed=datetime.fromisoformat(source['observed_at'].replace('Z','+00:00'))
+                local=observed.astimezone(ZoneInfo(source['observed_timezone']))
+                self.assertIn(f'{local:%B} {local.day}, {local.year}',html)
                 self.assertIn('Verified at Checkout',html)
 
 

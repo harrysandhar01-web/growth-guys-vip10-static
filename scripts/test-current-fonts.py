@@ -127,10 +127,11 @@ class CurrentFontTests(unittest.TestCase):
         # Test the actual original font integration receipt, before its later
         # owner-confirmation projection. Neither retained manifest is rewritten.
         original = json.loads(subprocess.check_output(['git', 'show',
-            '15c7acf:scripts/vip10-fonts/route-preservation.json'], cwd=REPO))
+            '15c7acf:scripts/vip10-fonts/route-preservation.json'], cwd=Path(__file__).resolve().parents[1]))
         rows = original['files']
         for row in rows:
             raw = (REPO / 'public' / row['path']).read_bytes()
+            self.assertEqual(raw, (Path(__file__).resolve().parents[1] / 'public' / row['path']).read_bytes(), row['path'])
             self.assertEqual(raw.count(fonts.LOCAL_LINK), 1)
             self.assertNotIn(b'fonts.googleapis.com', raw)
             self.assertNotIn(b'fonts.gstatic.com', raw)
@@ -141,7 +142,7 @@ class CurrentFontTests(unittest.TestCase):
             self.assertEqual(projected, current_raw)
             self.assertEqual(removed, [])
             base = original['base_revision']
-            raw = subprocess.check_output(['git','show',base+':public/'+row['path']], cwd=REPO)
+            raw = subprocess.check_output(['git','show',base+':public/'+row['path']], cwd=Path(__file__).resolve().parents[1])
             raw = fonts.project(raw, row['path'])[0]
             # Every byte reaches the original full hash and length gates.
             self.assertEqual(fonts.digest(raw), row['after_sha256'])

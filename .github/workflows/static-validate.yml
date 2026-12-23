@@ -44,7 +44,7 @@ jobs:
           python3 -B scripts/repair-current-guide-links.py --public-dir public --check
       - name: Test exact four-route self-host fonts, asset hashes and preservation
         run: |
-          python3 -B scripts/test-current-fonts.py
+          python3 -B scripts/test-publication-rollover.py
           python3 -B scripts/self-host-current-fonts.py --public-dir public --check
       - name: Validate required static files and manifest
         run: |

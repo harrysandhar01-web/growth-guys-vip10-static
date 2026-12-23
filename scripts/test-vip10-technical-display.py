@@ -13,7 +13,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('vip10_technical_display', ROOT/'scripts/repair-vip10-technical-display.py')
 r = importlib.util.module_from_spec(spec); spec.loader.exec_module(r)
-BASE = 'caee05abc8ce6b573cbb7e5877bce66a826805ef'
+BASE = '9c14c69ff269be18ab0aa47e911483e5f9c20b79'
 
 
 def original(relative):

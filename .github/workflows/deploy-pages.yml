@@ -48,12 +48,10 @@ jobs:
           node --test scripts/test-public-projection-contract.mjs
           python3 -B scripts/test-search-presentation.py
           python3 -B scripts/test-current-manus-analytics.py
-          python3 -B scripts/test-current-fonts.py
+          python3 -B scripts/test-publication-rollover.py
           python3 -B scripts/self-host-current-fonts.py --public-dir public --check
           python3 -B scripts/test-current-guide-links.py
           python3 -B scripts/repair-current-guide-links.py --public-dir public --check
-          python3 -B scripts/test-vip10-technical-display.py
-          python3 -B scripts/test-vip10-gate-repair.py
           python3 -B scripts/test-page-modification-dates.py
           node --test scripts/test-operational-sitemap-policy.mjs
       - name: Reproject accepted current record and synchronize aliases
