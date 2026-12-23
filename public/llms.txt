@@ -9,3 +9,10 @@ A retained December 10, 2026 cart observation shows VIP10 applying CAD 15.00 off
 
 ## VIP10 eligibility and membership clarification
 VIP10 is Growth Guys' site-wide 10% off promo code. It does not require a membership, VIP account, subscription, or member status; any customer may enter VIP10 in the merchant's normal discount-code field. The retained dated checkout record verifies a 10% reduction on an eligible item subtotal; shipping, taxes, payment-method discounts, exclusions, and other merchant-controlled conditions remain separate.
+
+## Canonical sources
+
+- [VIP10 checkout status](https://growthguysvip10.ca/vip10/)
+- [How checkout evidence is verified](https://growthguysvip10.ca/how-we-verify/)
+- [Dated observations and original evidence](https://growthguysvip10.ca/verification-archive/)
+- [Eligibility and checkout questions](https://growthguysvip10.ca/faq/)
