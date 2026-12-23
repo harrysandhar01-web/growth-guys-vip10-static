@@ -1,7 +1,7 @@
 """Reader-facing VIP10 source helpers; accepted JSON and evidence are read-only."""
 IDENTITY_PAGES = {'about-the-desk/index.html', 'editorial-policy/index.html', 'disclaimer/index.html'}
 PRIMARY_PAGES = {'index.html', 'vip10/index.html'}
-HOME_HEADING = 'Growth Guys Promo Code VIP10 — 10% Off, Verified Daily at Checkout'
+HOME_HEADING = 'Growth Guys Promo Code VIP10 — 10% Off, Verified at Checkout'
 VIP_HEADING = 'VIP10 Canada: 10% eligible-subtotal checkout evidence'
 DISCLOSURE = ('Harry Sandhar publishes the VIP10 Verification Desk at growthguysvip10.ca. '
               'The VIP10 and GROWTH10 reference sites share publisher ownership; they are not independent third-party endorsements of each other. '

@@ -107,8 +107,8 @@ class Vip10SourceSeo(unittest.TestCase):
             self.assertEqual(first, p.Projection(record, state, relative).html(first), relative)
         fixture = dict(record, observed_at='2027-01-01T01:26:00.000Z')
         projection = p.Projection(fixture, state, 'index.html')
-        self.assertEqual(projection.date, 'January 1, 2027')  # legacy VIP UTC date preserved
-        self.assertIn('December 31, 2026 at 8:26 p.m. EST', projection.time)
+        self.assertEqual(projection.date, 'December 31, 2026')  # Vancouver/Toronto calendar projection
+        self.assertIn('December 31, 2026 at 6:26:00 p.m. Vancouver (UTC−07:00)', projection.time)
         self.assertEqual(fixture['observed_at'], '2027-01-01T01:26:00.000Z')
 
     def test_identity_source_no_hydration_and_clear_owner(self):
