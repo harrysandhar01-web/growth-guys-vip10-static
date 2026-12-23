@@ -1267,6 +1267,25 @@
       "bitcoinAdjustment": null,
       "paymentMethod": "Interac e-Transfer",
       "evidenceUrl": "/evidence/vip10-checkout-20261222052734-50982874850/checkout.webp"
+    },
+    {
+      "recordReference": "vip10-checkout-20261223152554-51371303442",
+      "recordUrl": "/owner-records/vip10-checkout-20261223152554-51371303442/",
+      "checkedAt": "2026-12-23T15:25:54.563Z",
+      "status": "accepted",
+      "recordType": "Verified at checkout",
+      "productName": "Tirzepatide 10mg",
+      "currency": "CAD",
+      "code": "VIP10",
+      "cartSubtotal": "50.00",
+      "discountAmount": "5.00",
+      "displayedTotal": "60.50",
+      "shipping": "20.00",
+      "currencyFeeDiscount": "4.50",
+      "quantity": 1,
+      "bitcoinAdjustment": "0.00",
+      "paymentMethod": "Interac e-Transfer",
+      "evidenceUrl": "/evidence/2026-12-23-vip10-tirzepatide-laptop-1798039554563/checkout-final.webp"
     }
   ],
   "health": {
@@ -1328,7 +1347,7 @@
   },
   "checkout_confirmation": {
     "code": "VIP10",
-    "verification_date": "2026-12-22",
+    "verification_date": "2026-12-23",
     "status": "Verified at Checkout"
   },
   "current_record_reference": "vip10-confirmation-20261220",
