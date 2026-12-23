@@ -1,3 +1,4 @@
+import { linkPublishedPages } from './link-published-pages.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -342,6 +343,8 @@ if (fs.existsSync(evidenceRoot)) {
     }
   }
 }
+linkPublishedPages(destination);
+
 const report = {
   status: 'sanitized_pages_tree',
   current_route_analytics: currentAnalytics,

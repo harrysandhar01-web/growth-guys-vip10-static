@@ -1,0 +1,69 @@
+// Apply only to the disposable Pages tree. Keep accepted records and feeds intact.
+import fs from 'node:fs';
+import path from 'node:path';
+
+export function linkPublishedPages(root) {
+  const file = rel => path.join(root, rel);
+  const origin = 'https://growthguysvip10.ca';
+  if (!fs.existsSync(file('sitemap.xml'))) return;
+  const sitemap = fs.readFileSync(file('sitemap.xml'), 'utf8');
+  const routes = new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)]
+    .map(m => m[1]).filter(url => url.startsWith(origin + '/')).map(url => url.slice(origin.length)));
+  const exists = route => /^\/[a-z0-9_-]+(?:\/[a-z0-9_-]+)*\/$/i.test(route)
+    && fs.existsSync(file(route + 'index.html'));
+  function edit(route, transform) {
+    if (!exists(route)) return;
+    const target = file(route + 'index.html');
+    const html = fs.readFileSync(target, 'utf8');
+    const updated = transform(html);
+    if (updated !== html) fs.writeFileSync(target, updated);
+  }
+
+  // Only link to an existing directory with the same site’s canonical sitemap URL.
+  for (const hub of ['/guides/', '/editorials/', '/library/']) {
+    edit(hub, html => html.replace(/<a\b[^>]*>/gi, tag =>
+      tag.replace(/(\shref=")(\/[a-z0-9_/-]+)"/i, (attr, prefix, href) =>
+        routes.has(href + '/') && exists(href + '/') ? prefix + href + '/"' : attr)));
+  }
+  edit('/library/', html => html.includes('id="more-reading"') ? html : html.replace('</main>',
+    '<section id="more-reading"><h2>Methods and study design</h2><p><a href="/verification-protocol/">How VIP10 checks are documented</a> · <a href="/research/observational-studies-and-trials/">Observational studies and trials</a></p></section></main>'));
+  const rows = [];
+  for (const route of routes) {
+    const match = route.match(/^\/(?:owner-records|verification-archive)\/vip10-(?:owner|observed|confirmation|checkout)(?:-date)?-(\d{4})(\d{2})(\d{2})[a-z0-9-]*\/$/);
+    if (!match || !exists(route)) continue;
+    const date = match.slice(1).join('-');
+    rows.push({date, route});
+    // Two legacy links point to absent source pages. A same-day observation
+    // can be a different transaction. Offer only this record's own public JSON.
+    if (['2026-10-27', '2026-10-29'].includes(date) && route.startsWith('/owner-records/')
+        && !exists('/records/' + date + '/') && fs.existsSync(file(route + 'record.json'))) {
+      const record = JSON.parse(fs.readFileSync(file(route + 'record.json'), 'utf8'));
+      if (record.record_url === route && record.code === 'vip10'.toUpperCase()) {
+        edit(route, html => html.replace('<a href="/records/' + date + '/">View evidence</a>',
+          'Original link unavailable. <a href="' + route + 'record.json">Read the archived record (JSON)</a>'));
+      }
+    }
+  }
+  rows.sort((a, b) => b.date.localeCompare(a.date) || b.route.localeCompare(a.route));
+  edit('/verification-archive/', html => {
+    if (!rows.length || html.includes('id="dated-record-links"')) return html;
+    const months = new Map();
+    for (const {date, route} of rows) {
+      const month = date.slice(0, 7);
+      if (!months.has(month)) months.set(month, []);
+      const ref = route.slice(0, -1).split('-').pop();
+      months.get(month).push('<li><a style="text-decoration:underline" href="' + route + '">' +
+        date + ' · ' + (route.startsWith('/owner') ? 'Record ' : 'Observation ') + ref + '</a></li>');
+    }
+    const groups = [...months].map(([month, links]) =>
+      '<details style="margin:.75rem 0"><summary style="cursor:pointer">' +
+      new Date(month + '-01T00:00Z').toLocaleString('en-CA', {month:'long', year:'numeric', timeZone:'UTC'}) +
+      ' (' + links.length + ')</summary><ul style="line-height:2;columns:16rem">' + links.join('') + '</ul></details>');
+    const section = '<section id="dated-record-links" style="margin:1.5rem auto;padding:1rem;max-width:68rem">' +
+      '<h2 style="font-size:1.4rem;font-weight:700">Browse VIP10 records by month</h2>' +
+      '<p>Choose a month to open a dated entry. Each entry describes a single check. Eligibility can change.</p>' +
+      groups.join('') + '</section>';
+    const marker = '<section class="live-history"';
+    return html.replace(marker, section + marker);
+  });
+}
