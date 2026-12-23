@@ -1058,6 +1058,27 @@ def project_confirmed_public_html(public, source):
     datetime.fromisoformat(confirmation['verification_date'])
     record = json.loads((source / 'api/current-record.json').read_text())
     changed = []
+    accepted_date = confirmation['verification_date']
+
+    def sync_confirmation_metadata(text):
+        # Keep both legacy and current checkout-date metadata aliases aligned.
+        text = re.sub(r'(<meta\b[^>]*name="verification:(?:date|checkout-date)"[^>]*content=")[^"]*(")',
+                      lambda m: m[1] + accepted_date + m[2], text)
+        # A few evergreen pages carry the current status as prose rather than
+        # inside a confirmation module; keep that authoritative sentence in
+        # step with the same accepted date.
+        text = re.sub(r'(VIP10:\s*' + re.escape(CONFIRMED_STATUS) + r'\s+on\s+)(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}',
+                      lambda m: m[1] + datetime.fromisoformat(accepted_date).strftime('%B %-d, %Y'), text)
+        # Only the dedicated checkout-confirmation JSON-LD block is current
+        # status; unrelated Article/Claim schemas retain their own dates.
+        def sync_schema(match):
+            block = match.group(0)
+            block = re.sub(r'("temporalCoverage"\s*:\s*")[^"]*(")',
+                           lambda m: m[1] + accepted_date + m[2], block)
+            return block
+        return re.sub(r'<script\b[^>]*id="checkout-confirmation-schema"[^>]*>.*?</script>',
+                      sync_schema, text, flags=re.IGNORECASE | re.DOTALL)
+
     for path in sorted(public.rglob('*.html')):
         relative = path.relative_to(public)
         if (relative.parts[0] in {'api', 'evidence', 'owner-records', 'observations', 'records', '_next'} or
@@ -1071,6 +1092,7 @@ def project_confirmed_public_html(public, source):
                                lambda m: m[1] + confirmation['verification_date'] + m[2], original)
         else:
             projected = project_checkout_confirmation(original, confirmation, record)
+        projected = sync_confirmation_metadata(projected)
         if projected != original:
             changed.append((path, projected))
     for path, projected in changed:

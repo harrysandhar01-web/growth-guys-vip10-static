@@ -51,10 +51,16 @@ const candidateFolder = manual ? 'evidence/' + id : path.relative(path.resolve('
 if (candidateFolder.startsWith('..') || path.isAbsolute(candidateFolder) || !/^evidence\/[a-zA-Z0-9_.\/-]+$/.test(candidateFolder)) throw new Error('candidate_must_be_same_site_evidence');
 const evidenceUrl = '/' + candidateFolder + '/' + candidate.original_screenshot.path;
 const excerptUrl = manual ? null : '/' + candidateFolder + '/' + candidate.source_excerpt.path;
-const explicitAutomated = manual && candidate.run_type === 'automated';
+// Accepted checkout packages are automated even when they arrive through the
+// evidence/ package lane rather than operations/manual-checkout/. Keeping this
+// distinction aligned with the package contract ensures VIP10's code-only
+// confirmation advances with the accepted checkout observation.
+const explicitAutomated = candidate.run_type === 'automated';
 const independent = (!manual && candidate.schemaVersion === 2) || explicitAutomated;
 const publicUtc = profile === 'vip10' && explicitAutomated && candidate.public_date_convention === 'UTC';
-const publicVerificationDate = publicUtc ? candidate.public_verification_date : candidate.verification_date;
+const publicVerificationDate = publicUtc
+  ? candidate.public_verification_date
+  : candidate.verification_date || candidate.evidence_date || candidate.observed_at.slice(0, 10);
 const record = {
   version: '1.1', status: publicUtc ? 'Verified at Checkout' : 'Verified at checkout', code: cfg.code,
   record_reference: id, record_url: recordUrl,
