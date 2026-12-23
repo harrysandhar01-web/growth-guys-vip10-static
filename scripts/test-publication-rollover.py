@@ -31,7 +31,15 @@ if __name__ == '__main__':
         site = Path(tmp) / 'fixture'
         run('git', 'worktree', 'add', '--quiet', '--detach', site, FIXTURE)
         try:
-            shutil.copytree(ROOT / 'scripts', site / 'scripts', dirs_exist_ok=True)
+            shutil.copytree(ROOT / 'scripts', site / 'scripts', dirs_exist_ok=True,
+                            ignore=shutil.ignore_patterns('source-preservation.json'))
+            manifest = Path('scripts/vip10-fonts/source-preservation.json')
+            original = json.loads((site / manifest).read_text())
+            current = json.loads((ROOT / manifest).read_text())
+            receipt = Path('operations/accepted-checkout.json')
+            original['files'][str(receipt)] = dict(sha256=before[receipt], bytes=(ROOT / receipt).stat().st_size)
+            if original != current:
+                raise ValueError('Unexpected preservation manifest or accepted receipt change')
             for name in ('current-fonts', 'vip10-technical-display', 'vip10-gate-repair'):
                 run(sys.executable, '-B', site / 'scripts' / f'test-{name}.py')
             # Archived evidence must still match the pre-rollover source.
