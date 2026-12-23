@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const workflow = fs.readFileSync(
-  path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../.github/workflows/owner-approved-publication.yml"),
+  path.resolve(process.env.SUPERVISOR_SOURCE_ROOT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.."), ".github/workflows/owner-approved-publication.yml"),
   "utf8",
 );
 

@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { SEASONAL_CHECKPOINTS } from '../lib/supervisor-window.mjs';
-const root=new URL('../../../',import.meta.url);
+import { pathToFileURL } from 'node:url';
+const root = process.env.SUPERVISOR_SOURCE_ROOT
+  ? pathToFileURL(process.env.SUPERVISOR_SOURCE_ROOT + '/')
+  : new URL('../../../', import.meta.url);
 const read=name=>fs.readFileSync(new URL(name,root),'utf8');
 const central=read('.github/workflows/independent-checkout-runner.yml');
 const monitor=read('.github/workflows/github-watchdog.yml');

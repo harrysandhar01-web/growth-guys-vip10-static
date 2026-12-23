@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { SOURCE_ROOTS } from './checkout-rehearsal-fixtures.mjs';
-import { PRIMARY_SCHEDULES, SEASONAL_CHECKPOINTS } from '../lib/supervisor-window.mjs';
+
 const source = path.resolve(new URL('..', import.meta.url).pathname);
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 function* files(directory) {
@@ -17,11 +17,12 @@ function* files(directory) {
 for (const profile of ['growth10', 'vip10']) {
   const root = process.env.SITE_SOURCE_ROOT && process.env.RUNNER_PROFILE === profile ? process.env.SITE_SOURCE_ROOT : SOURCE_ROOTS[profile];
   const file = path.join(root, '.github/workflows/automated-checkout-accept.yml');
+  const { PRIMARY_SCHEDULES } = await import((fs.existsSync(file) ? path.join(root, 'tools/independent-runner/lib/supervisor-window.mjs') : '../lib/supervisor-window.mjs'));
   const options = { skip: !fs.existsSync(file) ? 'actual source not available' : false };
-  test(`${profile}: dual seasonal primary and all paired checkpoints never queue behind capture`, options, () => {
+  test(`${profile}: site schedules only the two primary candidates and keeps timing independent`, options, () => {
     const workflow = fs.readFileSync(file, 'utf8');
     const schedules = [...workflow.matchAll(/^    - cron: '([^']+)'$/gm)].map(match => match[1]);
-    assert.deepEqual(new Set(schedules), new Set([...PRIMARY_SCHEDULES, ...Object.keys(SEASONAL_CHECKPOINTS)])); assert.equal(schedules.length, 16);
+    assert.deepEqual(new Set(schedules), new Set(PRIMARY_SCHEDULES)); assert.equal(schedules.length, 2);
     assert.doesNotMatch(workflow, /^concurrency:/m, 'timing must not queue behind stalled capture');
     const timing = workflow.split('  timing:\n')[1].split('  capture-and-accept:\n')[0], capture = workflow.split('  capture-and-accept:\n')[1];
     assert.doesNotMatch(timing, /^    concurrency:/m);
@@ -65,7 +66,7 @@ for (const profile of ['growth10', 'vip10']) {
     assert.match(workflow, /github\.actor == 'harrysandhar01-web' && github\.ref == 'refs\/heads\/main'/);
     assert.match(workflow, /OWNER_CONFIRMED: 'true'/); assert.match(workflow, /ACCEPTANCE_SOURCE_REVISION: \$\{\{ github\.sha \}\}/);
     assert.match(workflow, /if: steps\.handoff\.outputs\.candidate == 'true'/); assert.match(workflow, /Publisher remains independent/);
-    const manualGuard = workflow.indexOf('Block unfinished manual-live exact reservation adapter');
+    const manualGuard = workflow.indexOf('manual-live-identity.mjs verify\n');
     assert.ok(manualGuard >= 0 && manualGuard < workflow.indexOf('Restore only immediate previous attempt'));
     const publisher = fs.readFileSync(path.join(root, '.github/workflows/automated-checkout-publish.yml'), 'utf8');
     for (const gate of ['retrieve-automated-acceptance.mjs','verify-checkout-acceptance.mjs','owner-checkout-publish.mjs','validate-current-record-projection.mjs','validate-canonical-snapshot.mjs','sanitize-automated-checkout-tree.mjs','confirm-live-publication.mjs']) assert.ok(publisher.includes(gate), gate);
@@ -74,12 +75,15 @@ for (const profile of ['growth10', 'vip10']) {
     const config = JSON.parse(fs.readFileSync(path.join(root, `tools/independent-runner/config/merchant-access.${profile}.json`)));
     assert.equal(config.profileId, profile); assert.equal(config.enabled, false); assert.equal(config.authorizationState, 'not_provisioned'); assert.deepEqual(config.runnerLabels, []);
   });
-  test(`${profile}: every actual source helper and rehearsal dependency is byte-identical; site package/lock remains pinned`, options, () => {
+  test(`${profile}: every actual source helper and rehearsal dependency matches its site manifest; site package/lock remains pinned`, options, () => {
     const target = path.join(root, 'tools/independent-runner'), manifest = JSON.parse(fs.readFileSync(path.join(target, 'source-manifest.json')));
-    for (const sourceFile of files(source)) {
-      const relative = path.relative(source, sourceFile); if (['package.json','package-lock.json'].includes(relative)) continue;
-      assert.deepEqual(fs.readFileSync(path.join(target, relative)), fs.readFileSync(sourceFile), relative);
-      assert.equal(manifest.files[relative], hash(fs.readFileSync(sourceFile)), relative + ' manifest');
+    // Site-specific timing and host adapters diverge from the original supervisor snapshot.
+    const pinned = { ...manifest.files, ...manifest.siteOverrides };
+    const actual = [...files(target)].map(file => path.relative(target, file))
+      .filter(name => !['source-manifest.json', 'package.json', 'package-lock.json'].includes(name));
+    assert.deepEqual(actual.sort(), Object.keys(pinned).sort());
+    for (const relative of actual) {
+      assert.equal(hash(fs.readFileSync(path.join(target, relative))), pinned[relative], relative);
     }
     for (const match of fs.readFileSync(file, 'utf8').matchAll(/node (tools\/independent-runner\/scripts\/[^\s]+\.mjs)/g)) assert.ok(fs.existsSync(path.join(root, match[1])), match[1]);
     const pkg = JSON.parse(fs.readFileSync(path.join(target, 'package.json'))), lock = JSON.parse(fs.readFileSync(path.join(target, 'package-lock.json')));
