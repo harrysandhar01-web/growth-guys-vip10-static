@@ -223,7 +223,9 @@ function ensureRecordMetadata(directory) {
     if (entry.isDirectory()) ensureRecordMetadata(file);
     else if (entry.isFile() && file.endsWith('.html') && file.includes(`${path.sep}owner-records${path.sep}`)) {
       let html = fs.readFileSync(file, 'utf8');
-      if (!/<meta\s+name=["']description["']/i.test(html) || !/<meta\s+property=["']og:url["']/i.test(html)) {
+      const hasDescription = /<meta\s+name=["']description["']/i.test(html);
+      const hasOgUrl = /<meta\s+property=["']og:url["']/i.test(html);
+      if (!hasDescription || !hasOgUrl) {
         const canonical = html.match(/<link\s+rel=["']canonical["']\s+href=["']([^"']+)["']/i)?.[1];
         if (!canonical) continue;
         const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() || 'Checkout verification record';
@@ -232,7 +234,7 @@ function ensureRecordMetadata(directory) {
         const code = html.match(/<strong>Code discount:<\/strong>\s*([^<]+)/i)?.[1]?.replace(/\s+/g, ' ').trim() || '';
         const description = `${title}${observed ? ` observed ${observed}` : ''}${product ? ` for ${product}` : ''}${code ? ` with a code discount of ${code}` : ''}.`;
         const safe = value => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-        const metadata = `<meta name="description" content="${safe(description.slice(0, 240))}"><meta property="og:url" content="${safe(canonical)}">`;
+        const metadata = `${hasDescription ? '' : `<meta name="description" content="${safe(description.slice(0, 240))}">`}${hasOgUrl ? '' : `<meta property="og:url" content="${safe(canonical)}">`}`;
         html = html.replace(/<\/head>/i, `${metadata}</head>`);
       }
       // If same-day legacy pages share a generic title, distinguish them by their visible observation time.
