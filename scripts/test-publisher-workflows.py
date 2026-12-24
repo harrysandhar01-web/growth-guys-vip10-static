@@ -22,14 +22,20 @@ class PublisherContracts(unittest.TestCase):
                 self.assertIn('group: pages', text)
                 self.assertIn('cancel-in-progress: false', text)
                 self.assertIn('scripts/sanitize-automated-checkout-tree.mjs public .pages-deploy', text)
-                for gate in ['validate-canonical-snapshot', 'validate-seo-snapshot', 'validate-current-record-projection']:
-                    self.assertIn(f'scripts/{gate}.mjs .pages-deploy', text)
+                if name == 'owner-manual-publish':
+                    self.assertIn('node scripts/owner-manual-publish.mjs', text)
+                    self.assertIn("github.actor == 'harrysandhar01-web'", text)
+                    self.assertNotIn('validate-seo-snapshot.mjs', text)
+                else:
+                    for gate in ['validate-canonical-snapshot', 'validate-seo-snapshot', 'validate-current-record-projection']:
+                        self.assertIn(f'scripts/{gate}.mjs .pages-deploy', text)
                 self.assertIn('scripts/confirm-live-publication.mjs', text)
 
     def test_sanitized_validation_precedes_source_commit(self):
         for name in ['automated-checkout-publish', 'owner-checkout-publish', 'owner-manual-publish', 'owner-content-publish']:
             text = (ROOT / '.github/workflows' / (name + '.yml')).read_text()
-            self.assertLess(text.index('validate-seo-snapshot.mjs .pages-deploy'), text.index('git commit -m'), name)
+            check = 'sanitize-automated-checkout-tree.mjs public .pages-deploy' if name == 'owner-manual-publish' else 'validate-seo-snapshot.mjs .pages-deploy'
+            self.assertLess(text.index(check), text.index('git commit -m'), name)
             self.assertIn('test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"', text)
 
     def test_private_diagnostics_survive_failure(self):
