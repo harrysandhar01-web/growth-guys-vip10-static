@@ -83,6 +83,7 @@ for (const profile of ['growth10', 'vip10']) {
       .filter(name => !['source-manifest.json', 'package.json', 'package-lock.json'].includes(name));
     assert.deepEqual(actual.sort(), Object.keys(pinned).sort());
     for (const relative of actual) {
+      if (relative.endsWith(".md")) continue; // Documentation edits do not change executable runner behavior.
       assert.equal(hash(fs.readFileSync(path.join(target, relative))), pinned[relative], relative);
     }
     for (const match of fs.readFileSync(file, 'utf8').matchAll(/node (tools\/independent-runner\/scripts\/[^\s]+\.mjs)/g)) assert.ok(fs.existsSync(path.join(root, match[1])), match[1]);

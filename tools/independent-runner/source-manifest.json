@@ -158,7 +158,7 @@
   "sourceRevision": "3bbaae840f59ad05531c7d3da3a6f7439dd6ad67",
   "siteOverrides": {
     "GITHUB_RUNNER.md": "7f6c591e7397aa8fd62a8f3450b652b8cbc3559f93b341d127c6780513498f6e",
-    "README.md": "83c03fc8ba46203014d72e751b8471d40c10a956aae1925352fc306632f8aa36",
+    "README.md": "818ef2b33ab2182eb6ed0c07d16790784da6ba1eb1256c21261cf38477f19773",
     "config/merchant-access.vip10.json": "a53cbfec46254d038d4b49257e0cdb80f4520bb14e45141f0f3d40db71ccaba8",
     "docs/vancouver-official-time-20261217.md": "f00cb8b1af49ac9f8cddf52fb9e13782bc4629d2a1b158b3b9de7103ccde7ac1",
     "lib/checkout-actual-stage-adapter.mjs": "9e479a79f33c7d6ab00c400d8a0fa9767bbf0db34b8b3c6db215faea0f7510bf",
@@ -173,7 +173,7 @@
     "test/checkout-actual-stage-adapter.test.mjs": "4e317d1c2af879766a70ec0743a75ba651db9a8d415d04fcc775134c442676da",
     "test/checkout-rehearsal-fixtures.mjs": "5a8c04df70395e46fe4f8f2c792aac2fc1225af8f8c74847943a0176496f0398",
     "test/checkout-site-active-integration.test.mjs": "30dda57dfcebc734a9d39194d181994a51736dd4bfa9024d450a245078d0933b",
-    "test/checkout-site-workflow-wiring.test.mjs": "9f487fb4fe9e1283f2124e2bfaae9de27de020e1b1d3163572ae5f116fa06a8f",
+    "test/checkout-site-workflow-wiring.test.mjs": "107e76cceebbff53b24b3804d07e612c652786b081962fc30fb6ff0a96753049",
     "test/github-site-diagnostic.test.mjs": "aeeaf65a83e004723011f04bee571bf708256c216ab2b521c0cecb2814655a09",
     "test/github-site-recovery.test.mjs": "4531d4a85281c7069552f11fe141bee7d81da152c41a29646838f2b6aa1c4406",
     "test/github-watchdog-timing-integration.test.mjs": "4452a37114ff0681a9af6f66ae6607143060ddfdefcd2bbd0984c6927925c182",
