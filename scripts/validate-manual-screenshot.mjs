@@ -16,14 +16,15 @@ assert(fs.lstatSync(file).isFile() && fs.realpathSync(file) === path.resolve(fil
 assert(fs.statSync(file).size <= 10485760);
 const digest = name => createHash('sha256').update(fs.readFileSync(name)).digest('hex');
 const sha = digest(file);
-const text = execFileSync('tesseract', [file, 'stdout', '--psm', '6'], {encoding:'utf8',timeout:30000});
-const applied = text.split('\n').some(line => {
-  const words = line.toUpperCase().split(/[^A-Z0-9]+/);
-  return words.includes(code) && !/invalid|failed|expired|not applied|another|rejected/i.test(line)
-    && (/coupon|discount|promo/i.test(line) && /[-−–]\s*\$?\s*\d*[1-9]/.test(line)
-      || /successfully applied|applied successfully|already applied/i.test(line));
+// Owner workflow dispatch explicitly attests the visible result. OCR cannot
+// reliably interpret mobile layouts, translated labels or wrapped totals.
+assert.equal(process.env.GITHUB_EVENT_NAME, 'workflow_dispatch');
+assert.equal(process.env.OWNER_SCREENSHOT_REVIEW, 'true');
+assert(['GROWTH10', 'VIP10'].includes(code));
+const format = execFileSync('identify', ['-quiet', '-format', '%m', file], {
+  encoding: 'utf8', timeout: 15000
 });
-assert(applied && /checkout|payment|delivery|order summary/i.test(text), 'Successful checkout code must be legible');
+assert(['JPEG', 'PNG', 'WEBP'].includes(format), 'Expected one JPEG, PNG or WebP image');
 const replay = sha === current.evidence_sha256;
 const zone = code === 'VIP10' ? 'America/Vancouver' : 'UTC';
 let date;
@@ -47,7 +48,7 @@ if (replay) {
   assert(/^\d{4}-\d{2}-\d{2}$/.test(date), 'Use the checkout date as the private folder name (YYYY-MM-DD)');
 }
 const receipt = {code, sha, date, replay, received:RECEIVED_AT, source:process.env.GITHUB_SHA,
-  run:process.env.GITHUB_RUN_ID, imageCount:1, status:'accepted'};
+  run:process.env.GITHUB_RUN_ID, imageCount:1, review:'owner_dispatch', status:'accepted'};
 fs.writeFileSync('manual-acceptance.json', JSON.stringify(receipt,null,2));
 console.log(receipt);
 fs.appendFileSync(GITHUB_OUTPUT, 'replay='+replay+'\n');

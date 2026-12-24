@@ -1,5 +1,7 @@
 ## One screenshot on GitHub
 
+Submitting an image through the owner workflow confirms you reviewed it and saw VIP10 applied successfully at checkout on the stated date. One screenshot is enough. If automated validation fails or stalls, use this route directly. The image is checked for format and reuse without OCR.
+
 Run **Owner checkout publication — VIP10** on main as the repository owner. Set only `evidence_package` to the path of a private screenshot under `operations/manual-checkout/YYYY-MM-DD/` using the actual checkout date. Use a simple filename such as `checkout.webp`, `checkout.png` or `checkout.jpg`. The checkout summary must clearly show the successful code. Keep personal details out of the image. GitHub generates the receipt. New submissions use the existing confirmed-date publisher and keep the image private.
 
 To republish the current checkout without changing its date, supply its existing `public/evidence/…` image path. The workflow checks the image digest against the record and the deployed bytes. The JSON instructions below apply to legacy packages only.

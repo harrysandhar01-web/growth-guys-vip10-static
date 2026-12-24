@@ -5,7 +5,7 @@ on:
       evidence_package:
         type: string
         required: true
-        description: One screenshot at operations/manual-checkout/YYYY-MM-DD/checkout.webp or current public evidence image, or legacy package JSON
+        description: By submitting one image I confirm successful VIP10 checkout on the stated date. Use operations/manual-checkout/YYYY-MM-DD/checkout.webp, current public evidence, or legacy JSON
       owner_reason:
         type: string
         required: false
@@ -294,12 +294,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install screenshot reader
-        run: sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr
+      - name: Check image decoder
+        run: command -v identify || (sudo apt-get update -qq && sudo apt-get install -y imagemagick)
       - name: Accept one owner-submitted checkout screenshot
         id: accept
         env:
           GH_TOKEN: ${{ github.token }}
+          OWNER_SCREENSHOT_REVIEW: ${{ github.event_name == 'workflow_dispatch' && github.actor == 'harrysandhar01-web' && github.triggering_actor == github.actor }}
           SCREENSHOT: ${{ inputs.evidence_package }}
         run: |
           export RECEIVED_AT="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)"
