@@ -1369,7 +1369,6 @@
     "verification_date": "2026-12-23",
     "status": "Verified at Checkout"
   },
-  "current_record_reference": "vip10-confirmation-20261220",
-  "current_verification_date": "2026-12-20",
-  "built_at": "2026-12-20T10:27:08.873Z"
+  "current_record_reference": "vip10-checkout-20261224041443-51508018312",
+  "current_verification_date": "2026-12-23"
 }

@@ -83,4 +83,21 @@ for(const [name,data] of [['verification-history.json',ledger],['evidence-index.
 }
 const confirmation=fs.existsSync(path.join(root,'api/checkout-confirmation.json'))?read('api/checkout-confirmation.json'):null;
 if (boundDateOnly(root,current,confirmation)) projectDateOnlyCurrent(root,confirmation,{html:false});
+else if (code === 'VIP10' && Array.isArray(feed.records) && current.observed_at &&
+         feed.records.some(row => row.recordReference === current.record_reference &&
+           row.checkedAt === current.observed_at && row.recordUrl === current.record_url)) {
+  // A timestamped publication can follow a date-only confirmation.
+  // Use the current owner record, never the last array position or build clock.
+  const date = current.verification_date || current.public_verification_date ||
+    current.checkout_confirmation?.verification_date;
+  if (feed.current_record_reference !== current.record_reference) delete feed.built_at;
+  feed.current_record_reference = current.record_reference;
+  if (date) feed.current_verification_date = date;
+  else delete feed.current_verification_date;
+  for (const name of ['verification-feed.json', 'api/verification-feed.json']) {
+    const target = path.join(root, name);
+    fs.writeFileSync(target + '.tmp', JSON.stringify(feed, null, 2) + '\n');
+    fs.renameSync(target + '.tmp', target);
+  }
+}
 console.log(JSON.stringify({status:'derived_indexes_built',site:code,current_record_reference:current.record_reference,record_count:ledger.record_count,evidence_count:evidenceIndex.evidence_count}));
