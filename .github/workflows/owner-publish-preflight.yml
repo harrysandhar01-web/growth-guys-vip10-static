@@ -145,7 +145,7 @@ jobs:
           SITE_PROFILE: vip10
           PUBLICATION_MODE: new
           OBSERVATION_SCOPE: checkout-payment-screen
-          OBSERVED_EASTERN: '2026-11-23 00:20'
+          EVIDENCE_PACKAGE: operations/manual-checkout/2026-12-16-vip10-motsc/observation.json
           OWNER_REASON: 'Regression test: stale observation must not replace the current record'
         run: |
           set -euo pipefail
@@ -153,5 +153,5 @@ jobs:
             echo '::error::Stale observation was accepted'
             exit 1
           fi
-          grep -q 'new_record_cannot_precede_existing_record' "$RUNNER_TEMP/stale.log"
+          grep -q 'manual_checkout_observation_must_advance_the_site_date' "$RUNNER_TEMP/stale.log"
           git diff --exit-code -- public

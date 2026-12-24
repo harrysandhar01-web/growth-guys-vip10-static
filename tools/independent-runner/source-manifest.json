@@ -187,6 +187,7 @@
     "lib/checkout-runner-integrity.mjs": "ec03157a7a416c0e6d2813d29f973f840e5d8b85a2a6700a8883973d3c9e2031",
     "test/autonomous-recovery-rehearsal.test.mjs": "a8c1c7dad7e96d910e14f0d9f3eb4ffafd05eecd3bdeaa5c961f2677c8f8788c",
     "test/checkout-runner-integrity.test.mjs": "b83c55e8276682b13518f6fd4fda0205ea0c624bffabc6d57fd9ba2743d78b85",
-    "test/github-watchdog-active-recovery.test.mjs": "c6a519894fdaf374eb85015797bae3cf4d1b4cb10df38accf1cf027014d260ec"
+    "test/github-watchdog-active-recovery.test.mjs": "c6a519894fdaf374eb85015797bae3cf4d1b4cb10df38accf1cf027014d260ec",
+    "test/checkout-capture-handoff.test.mjs": "36f3186a99e42e49e75cc0dd8e6a683af4c0700308670e49e2e31ec760f99f2d"
   }
 }

@@ -143,7 +143,7 @@ for (const profile of profiles) {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'automated-source-' + profile + '-'));
     try {
       const f = await preparedFixture(tmp, profile);
-      const env = { ...f.env, ACCEPTANCE_WORKFLOW_NAME: 'Automated checkout acceptance (nonpublishing)', ACCEPTANCE_ARTIFACT_NAME: 'automated-checkout-acceptance' };
+      const env = { ...f.env, GITHUB_EVENT_NAME: 'schedule', ACCEPTANCE_WORKFLOW_NAME: 'Automated checkout acceptance (nonpublishing)', ACCEPTANCE_ARTIFACT_NAME: 'automated-checkout-acceptance' };
       runSite(f.site, 'accept-checkout-evidence.mjs', env);
       const zip = buildArtifact(f.site, path.join(tmp, 'exact-artifact.zip'), [env.ACCEPTANCE_RECEIPT, f.packagePath, f.officialPath, path.dirname(f.packagePath) + '/' + f.pkg.original_screenshot.path, path.dirname(f.packagePath) + '/' + f.pkg.source_excerpt.path]);
       const api = apiFixture(profile), mockBin = mockGh(tmp, { ...api, artifactZip: zip });
