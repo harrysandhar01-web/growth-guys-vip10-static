@@ -2,12 +2,26 @@
   "schema_version": "1.0",
   "site": "VIP10",
   "canonical_origin": "https://growthguysvip10.ca",
-  "current_record_reference": "vip10-checkout-20261223152554-51371303442",
-  "current_observed_at": "2026-12-23T15:25:54.563Z",
+  "current_record_reference": "vip10-checkout-20261224041443-51508018312",
+  "current_observed_at": "2026-12-24T04:14:43.166Z",
   "current_record_url": "https://growthguysvip10.ca/api/current-record.json",
   "scope": "Derived index of existing public records only; not a new verification or an independent validation. Historical corrections may have multiple references for one observation.",
-  "record_count": 66,
+  "record_count": 67,
   "records": [
+    {
+      "record_reference": "vip10-checkout-20261224041443-51508018312",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-checkout-20261224041443-51508018312/",
+      "observed_at": "2026-12-24T04:14:43.166Z",
+      "published_at": "2026-12-24T04:19:45.101Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_current_record",
+      "current": true,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/2026-12-23-vip10-hcg7000-laptop-1798085683166/checkout-final.webp",
+        "https://growthguysvip10.ca/evidence/2026-12-23-vip10-hcg7000-laptop-1798085683166/source-excerpt.html"
+      ]
+    },
     {
       "record_reference": "vip10-checkout-20261223152554-51371303442",
       "record_url": "https://growthguysvip10.ca/owner-records/vip10-checkout-20261223152554-51371303442/",
@@ -15,8 +29,8 @@
       "published_at": "2026-12-23T15:39:26.724Z",
       "source_status": "Verified at checkout",
       "observation_scope": "checkout",
-      "record_source": "existing_current_record",
-      "current": true,
+      "record_source": "existing_public_record",
+      "current": false,
       "evidence_urls": [
         "https://growthguysvip10.ca/evidence/2026-12-23-vip10-tirzepatide-laptop-1798039554563/checkout-final.webp",
         "https://growthguysvip10.ca/evidence/2026-12-23-vip10-tirzepatide-laptop-1798039554563/source-excerpt.html"

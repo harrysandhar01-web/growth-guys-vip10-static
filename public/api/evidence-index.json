@@ -2,12 +2,36 @@
   "schema_version": "1.0",
   "site": "VIP10",
   "canonical_origin": "https://growthguysvip10.ca",
-  "current_record_reference": "vip10-checkout-20261223152554-51371303442",
-  "current_observed_at": "2026-12-23T15:25:54.563Z",
+  "current_record_reference": "vip10-checkout-20261224041443-51508018312",
+  "current_observed_at": "2026-12-24T04:14:43.166Z",
   "current_record_url": "https://growthguysvip10.ca/api/current-record.json",
   "scope": "Derived index of existing public records only; not a new verification or an independent validation. Historical corrections may have multiple references for one observation.",
-  "evidence_count": 65,
+  "evidence_count": 67,
   "evidence": [
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-12-23-vip10-hcg7000-laptop-1798085683166/checkout-final.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "caa25750f0dac7f41cfa8d5db87d878a6cb37efe181c583b75ccaaa1cdf646f1",
+      "bytes": 41152,
+      "record_references": [
+        "vip10-checkout-20261224041443-51508018312"
+      ],
+      "declared_hashes": [
+        "caa25750f0dac7f41cfa8d5db87d878a6cb37efe181c583b75ccaaa1cdf646f1"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-12-23-vip10-hcg7000-laptop-1798085683166/source-excerpt.html",
+      "availability": "file_present_in_snapshot",
+      "sha256": "2b3f45dbaf4c7a7fe9ac140407a15132dad1847e8a7614ca7ab0dbff45d88e00",
+      "bytes": 973,
+      "record_references": [
+        "vip10-checkout-20261224041443-51508018312"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
     {
       "evidence_url": "https://growthguysvip10.ca/evidence/2026-12-23-vip10-tirzepatide-laptop-1798039554563/checkout-final.webp",
       "availability": "file_present_in_snapshot",
