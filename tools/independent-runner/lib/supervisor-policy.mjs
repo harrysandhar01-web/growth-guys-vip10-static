@@ -9,7 +9,7 @@ export const SUPERVISOR_POLICY = Object.freeze({
     noDuplicateMerchantObservation: true,
   }),
   imageCapture: Object.freeze({
-    maxAttemptsPerObservation: 5,
+    maxAttemptsPerObservation: 7,
     samePageOnly: true,
     preserveOriginals: true,
     noCartOrPaymentStateChange: true,

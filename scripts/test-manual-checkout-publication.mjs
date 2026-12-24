@@ -27,7 +27,7 @@ try {
   date.setUTCDate(date.getUTCDate() - 1);
   date.setUTCHours(12, 15, 0, 0);
   const older = new Date(date);
-  older.setUTCDate(older.getUTCDate() - 1);
+  older.setUTCMinutes(older.getUTCMinutes() - 1);
   previous.observed_at = older.toISOString();
   fs.writeFileSync(current, JSON.stringify(previous));
 
@@ -59,8 +59,14 @@ try {
   assert.throws(() => readManualCheckout(file, code, previous), /requires_reviewed_checkout/);
   fs.writeFileSync(file, JSON.stringify(request));
 
-  execFileSync(process.execPath, ['scripts/owner-checkout-publish.mjs', '--preview', output], {
-    env: { ...process.env, SITE_PROFILE: code.toLowerCase(), EVIDENCE_PACKAGE: file },
+  // A single owner image is insufficient for the automated package validator.
+  const { validateCheckoutPackage } = await import('./validate-checkout-evidence.mjs');
+  assert.throws(() => validateCheckoutPackage(file, code.toLowerCase()));
+  assert.throws(() => readManualCheckout(file, code, { ...previous, observed_at: date.toISOString() }), /advance/);
+  execFileSync(process.execPath, ['scripts/owner-manual-publish.mjs', '--preview', output], {
+    env: { ...process.env, SITE_PROFILE: code.toLowerCase(), EVIDENCE_PACKAGE: file,
+      GITHUB_ACTOR: "harrysandhar01-web", OWNER_CONFIRMED: "true", OWNER_REASON: "Isolated owner fallback test",
+      PUBLICATION_MODE: "new", OBSERVATION_SCOPE: "checkout-payment-screen" },
     stdio: 'inherit',
   });
   const result = JSON.parse(fs.readFileSync(path.join(output, current)));

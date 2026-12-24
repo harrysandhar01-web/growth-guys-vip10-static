@@ -46,7 +46,7 @@ for (const profile of ['growth10', 'vip10']) {
     assert.match(capture.slice(download, guard), /GH_TOKEN: \$\{\{ github\.token \}\}/);
     assert.doesNotMatch(workflow, /restore-runner-state\.mjs|recover-original-capture-source\.mjs|recover-original-only:/);
     assert.match(capture, /id: exact_state/); assert.match(capture, /steps\.exact_state\.outputs\.handoff_only != 'true'/);
-    assert.match(capture, /SCREENSHOT_RETRIES: '5'/); assert.match(capture, /SITE_ATTEMPT_LIMIT: '6'/);
+    assert.match(capture, /SCREENSHOT_RETRIES: '7'/); assert.match(capture, /SITE_ATTEMPT_LIMIT: '6'/);
     assert.ok(capture.includes(`name: checkout-state-${profile}-\${{ github.run_id }}\${{ github.run_attempt > 1`));
   });
   test(`${profile}: real readiness, acceptance and publisher gates remain substantive; permission stays disabled`, options, () => {

@@ -18,7 +18,7 @@ export function bindRecoveryState({ profile, dateKey, source, run, artifact, fil
   const relative = `${profile}/${dateKey}/attempt-ledger.json`;
   if (names.length !== 1 || names[0] !== relative) throw Error('unique_same_lane_date_ledger_required');
   const ledger = JSON.parse(files[names[0]]);
-  if (ledger.schemaVersion !== 2 || ledger.profile !== profile || ledger.dateKey !== dateKey || !Array.isArray(ledger.attempts) || ledger.attempts.length > 6 || typeof ledger.terminal !== 'boolean' || typeof ledger.stage !== 'string' || !Number.isInteger(ledger.captureAttempts || 0) || (ledger.captureAttempts || 0) < 0 || (ledger.captureAttempts || 0) > 5 || ledger.attempts.some((item, index) => item.attempt !== index + 1)) throw Error('durable_attempt_budget_binding_required');
+  if (ledger.schemaVersion !== 2 || ledger.profile !== profile || ledger.dateKey !== dateKey || !Array.isArray(ledger.attempts) || ledger.attempts.length > 6 || typeof ledger.terminal !== 'boolean' || typeof ledger.stage !== 'string' || !Number.isInteger(ledger.captureAttempts || 0) || (ledger.captureAttempts || 0) < 0 || (ledger.captureAttempts || 0) > 7 || ledger.attempts.some((item, index) => item.attempt !== index + 1)) throw Error('durable_attempt_budget_binding_required');
   if (ledger.browserRecoveries !== undefined && (!Number.isInteger(ledger.browserRecoveries) || ledger.browserRecoveries < 0 || ledger.browserRecoveries > 6)) throw Error('durable_browser_recovery_budget_required');
   let handoffBound = false;
   if (ledger.stage === 'handoff_ready') {
@@ -67,7 +67,7 @@ export function stageRecoveryPlan({ profile, dateKey, result, observation, state
   if (!state?.sourceAuthenticated || state.sourceRunId !== source.runId || state.sourceSha !== source.sourceSha || state.dateKey !== dateKey) return deny('bound_retained_original_state_required_no_fresh_capture');
   if (state.terminal || state.stage === 'capture_in_progress' || state.stage === 'accepted') return deny('terminal_or_interrupted_original_no_recapture');
   if (!['failure', 'cancelled', 'timed_out', 'startup_failure'].includes(run.conclusion)) return deny('failed_original_jobs_required_no_full_rerun');
-  if (!state.handoffBound && (state.attemptsUsed >= 6 || state.captureAttempts >= 5 || state.browserRecoveries >= 6)) return deny('durable_runtime_attempts_exhausted');
+  if (!state.handoffBound && (state.attemptsUsed >= 6 || state.captureAttempts >= 7 || state.browserRecoveries >= 6)) return deny('durable_runtime_attempts_exhausted');
   if (['validation', 'evidence'].includes(result.stage) && !state.handoffBound) return deny('original_handoff_required_no_screenshot_recapture');
   if (!state.handoffBound && accessReady !== true) return deny('merchant_security_clearance_required');
   if (!['browser-startup', 'browser-readiness', 'product-selection', 'checkout-navigation', 'evidence', 'validation', 'execution'].includes(result.stage) || /mismatch|integrity|facts_incomplete|not_blank|unconfirmed|code.*reject/i.test(result.reason || '')) return deny('nonretryable_integrity_or_business_failure');

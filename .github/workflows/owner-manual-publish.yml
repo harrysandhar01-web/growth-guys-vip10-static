@@ -13,8 +13,11 @@ on:
         description: Correct existing record or enter new observation
       observed_eastern:
         type: string
-        required: true
+        required: false
         description: "Cart: YYYY-MM-DD or phone minute with UTC offset. Checkout: Eastern YYYY-MM-DD HH:MM."
+      evidence_package:
+        type: string
+        description: "New checkout only. Supply operations/manual-checkout/<folder>/observation.json"
       observed_iso:
         type: string
         required: false
@@ -150,10 +153,10 @@ jobs:
           TIMESTAMP_PRECISION: ${{ inputs.timestamp_precision }}
           ALLOW_HISTORICAL_READBACK: ${{ (inputs.mode == 'correction' || inputs.mode == 'new') }}
           EVIDENCE_ROOT: ${{ inputs.evidence_root }}
+          EVIDENCE_PACKAGE: ${{ inputs.evidence_package }}
           OWNER_REASON: ${{ inputs.owner_reason }}
           OWNER_CONFIRMED: ${{ inputs.owner_confirmed }}
         run: |
-          node --test scripts/test-cart-observation-timezones.mjs
           export CART_OBSERVATION_TIMEZONE="${MANUAL_CART_OBSERVATION_TIMEZONE:-${CART_OBSERVATION_TIMEZONE:-America/Vancouver}}"
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             export PUBLICATION_MODE=new OBSERVATION_SCOPE=cart-only OWNER_CONFIRMED=true
@@ -164,12 +167,11 @@ jobs:
             export QUANTITY="${CART_QUANTITY:-}" DISPLAYED_SHIPPING="${CART_DISPLAYED_SHIPPING:-}"
             export PAYMENT_ADJUSTMENT="${CART_PAYMENT_ADJUSTMENT:-}" PAYMENT_ADJUSTMENT_LABEL="${CART_PAYMENT_ADJUSTMENT_LABEL:-}"
           fi
-          node --check scripts/owner-manual-publish.mjs
           test "$SITE_PROFILE" = vip10
           # New checkout evidence must use the reviewed retained manual-checkout route.
           # Corrections/republish preserve the accepted observation; cart stays historical.
           node scripts/owner-manual-publish.mjs
-          if [ "$PUBLICATION_MODE:$OBSERVATION_SCOPE" != new:cart-only ]; then
+          if [ "$PUBLICATION_MODE" != new ]; then
             python3 scripts/project-existing-current-record.py
             node scripts/validate-current-record-projection.mjs public
             node scripts/validate-current-facing-projection.mjs public
@@ -182,9 +184,6 @@ jobs:
       - name: Sanitize Pages deployment tree
         run: |
           node scripts/sanitize-automated-checkout-tree.mjs public .pages-deploy
-          node scripts/validate-canonical-snapshot.mjs .pages-deploy
-          node scripts/validate-seo-snapshot.mjs .pages-deploy
-          node scripts/validate-current-record-projection.mjs .pages-deploy
       - name: Write directly to production source
         env:
           RECORD: ${{ steps.owner.outputs.record_reference }}

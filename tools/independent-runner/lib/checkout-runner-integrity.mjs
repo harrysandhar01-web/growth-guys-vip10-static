@@ -19,7 +19,7 @@ export function assessCouponRow({code, rowText, bodyText}) {
   return exact && /(?:[-−]\s*(?:CAD\s*)?\$?\s*[1-9]\d*(?:[.,]\d+)?|[-−]\s*(?:CAD\s*)?\$?\s*0[.,]\d*[1-9]\d*|\(\s*\$\s*[1-9]\d*(?:[.,]\d+)?\s*\))/.test(text);
 }
 export async function retainScreenshot({page, outputRoot, maxAttempts, allowed, log, delay, startAttempt = 1, onAttempt = () => {}, validateFacts = async () => {}}) {
-  if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 5 || !Number.isInteger(startAttempt) || startAttempt < 1) throw Error('capture_attempt_policy_violation');
+  if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 7 || !Number.isInteger(startAttempt) || startAttempt < 1) throw Error('capture_attempt_policy_violation');
   fs.mkdirSync(outputRoot, { recursive: true });
   for (let attempt=startAttempt; attempt<=maxAttempts; attempt++) {
     if (!allowed(attempt)) throw new Error('capture_attempt_policy_violation');

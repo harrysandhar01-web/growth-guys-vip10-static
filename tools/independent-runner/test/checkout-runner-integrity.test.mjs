@@ -32,8 +32,8 @@ test('five screenshot failures do not create evidence or return a bogus path',as
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'capture-'));
   let calls=0;
   try {
-    const r=await retainScreenshot({page:{screenshot:async({path:p})=>{calls++;fs.writeFileSync(p,'bad');throw Error('failed');}},outputRoot:dir,maxAttempts:5,allowed:()=>true,log:()=>{},delay:async()=>{}});
-    assert.equal(calls,5);assert.equal(r,null);assert.equal(fs.readdirSync(dir).length,5);
+    const r=await retainScreenshot({page:{screenshot:async({path:p})=>{calls++;fs.writeFileSync(p,'bad');throw Error('failed');}},outputRoot:dir,maxAttempts:7,allowed:()=>true,log:()=>{},delay:async()=>{}});
+    assert.equal(calls,7);assert.equal(r,null);assert.equal(fs.readdirSync(dir).length,7);
     assert.ok(fs.readdirSync(dir).every(file=>fs.readFileSync(path.join(dir,file),'utf8')==='bad'));
   } finally {fs.rmSync(dir,{recursive:true,force:true});}
 });

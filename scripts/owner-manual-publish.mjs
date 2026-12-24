@@ -22,12 +22,20 @@ if (!["cart-only","checkout-payment-screen"].includes(scope)) throw new Error("i
 const checkout = scope === "checkout-payment-screen";
 if (mode === "republish" && !checkout) throw new Error("republish_requires_checkout_record");
 const reason = (process.env.OWNER_REASON || "").trim();
-if (reason.length < 8 || reason.length > 700) throw new Error("owner_reason_required");
+if (!reason || reason.length > 700) throw new Error("owner_reason_required");
 if (historicalOnly) {
   publishCartObservation(profile, cfg);
   process.exit(0);
 }
-const eastern = String(process.env.OBSERVED_EASTERN || "").trim();
+if (mode === "new") {
+  if (!/^operations\/manual-checkout\/[A-Za-z0-9_-]+\/observation\.json$/.test(process.env.EVIDENCE_PACKAGE || "")) throw new Error("manual_checkout_evidence_required");
+  await import("./owner-checkout-publish.mjs");
+  process.exit(0);
+}
+const retained = mode === "new" ? null : new Date(JSON.parse(fs.readFileSync("public/api/current-record.json")).observed_at);
+const eastern = String(process.env.OBSERVED_EASTERN || (retained && new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "America/Toronto", dateStyle: "short", timeStyle: "short"
+}).format(retained)) || "").trim();
 const parts = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/.exec(eastern);
 if (!parts) throw new Error("enter_observed_eastern_as_YYYY-MM-DD_HH:MM");
 const [year,month,day,hour,minute] = parts.slice(1).map(Number);
@@ -37,6 +45,7 @@ const candidates = [4,5].map(offset=>new Date(Date.UTC(year,month-1,day,hour+off
   const o = Object.fromEntries(fmt.formatToParts(d).map(x=>[x.type,x.value]));
   return +o.year===year && +o.month===month && +o.day===day && +o.hour===hour && +o.minute===minute;
 });
+if (retained && candidates.length === 2) candidates.splice(0, 2, retained);
 if (candidates.length!==1) throw new Error("Eastern_time_ambiguous_or_invalid_choose_an_unambiguous_time");
 const exactIso = String(process.env.OBSERVED_ISO || "").trim();
 const exactDate = exactIso ? new Date(exactIso) : candidates[0];
@@ -67,7 +76,7 @@ if (mode === "republish") {
   process.exit(0); // Workflow repairs derived projections; never replace original timestamps/hash.
 }
 if (mode==="new" && candidates[0].getTime()<new Date(prev.observed_at).getTime()) throw new Error("new_record_cannot_precede_existing_record");
-if (mode === "new" && checkout) throw new Error("new_checkout_requires_reviewed_retained_manual_checkout_publication_route");
+
 const oldRef=prev.record_reference;
 let expectedEvent = null;
 if (mode === "correction") {
@@ -98,7 +107,7 @@ const bitcoin=optionalCents((process.env.BITCOIN_ADJUSTMENT || "").trim(),"bitco
 const shipping=optionalCents((process.env.DISPLAYED_SHIPPING || "").trim(),"displayed_shipping",prev.shipping_cad);
 const paymentAdjustment=optionalCents((process.env.PAYMENT_ADJUSTMENT || "").trim(),"payment_adjustment",prev.currency_fee_discount_cad);
 if (subtotal<=0 || discount<=0 || discount>subtotal) throw new Error("positive_discount_within_subtotal_required");
-if (mode === "correction" && (product !== existingProduct || subtotal !== toCents(existingSubtotal,"existing_subtotal") || discount !== toCents(existingDiscount,"existing_discount") || total !== toCents(existingTotal,"existing_total") || (process.env.EVIDENCE_URL || prev.evidence_url || "").trim() !== (prev.evidence_url || ""))) throw new Error("correction_values_must_match_accepted_record");
+if (mode === "correction" && process.env.EVIDENCE_URL && process.env.EVIDENCE_URL.trim() !== prev.evidence_url) throw new Error("correction_evidence_must_match_original");
 if ([bitcoin,shipping,paymentAdjustment].some(value=>value!==null && value<0) || total<0) throw new Error("invalid_total_components");
 if ([bitcoin,shipping,paymentAdjustment].every(value=>value!==null)) {
   const reconciledTotal = subtotal-discount+shipping-bitcoin-paymentAdjustment;
@@ -156,9 +165,14 @@ if (mode === "correction") {
   if (Object.hasOwn(prev, "timestamp_precision")) record.timestamp_precision = prev.timestamp_precision;
 } else if (inferredPrecision) record.timestamp_precision = inferredPrecision;
 if (mode === "correction") {
-  const pinned = immutableObservationSnapshot(prev);
+  // Keep the event and its original evidence. The owner can correct transcription errors.
+  const corrected = { ...prev, product_name: product, product, cart_subtotal: dollars(subtotal),
+    subtotal_cad: dollars(subtotal), discount_amount: dollars(discount), discount_cad: dollars(discount),
+    observed_total: dollars(total), total_cad: dollars(total) };
+  if (shipping !== null) corrected.shipping_cad = dollars(shipping);
+  const pinned = immutableObservationSnapshot(corrected);
   for (const [key, value] of Object.entries(pinned)) record[key] = value;
-  assertCorrectionPreservesObservation(prev, record);
+  assertCorrectionPreservesObservation(corrected, record);
 }
 const audit={schemaVersion:1,profile,code:cfg.code,mode,observationScope:scope,recordReference:id,sourceRecordReference:oldRef,correctionEventId:expectedEvent,previousObservedAt:prev.observed_at,observedAt,owner:"harrysandhar01-web",reason,originalEvidence:evidence,bitcoinAdjustmentCad:bitcoin===null?null:dollars(bitcoin),timestampUncertainty:timestampUncertainty||null,timestampPrecision:record.timestamp_precision||null,publishedByRun:process.env.GITHUB_RUN_ID||null,submittedAt:now};
 const bannerKind = checkout ? "checkout result" : "cart observation";

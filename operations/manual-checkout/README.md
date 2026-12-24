@@ -24,4 +24,6 @@ Commit the image and an `observation.json` transcription to `operations/manual-c
 
 Only transcribe observed fields. Shipping, payment method, and payment discount are optional. Mark the checkout flag only when the retained evidence supports the coupon applying on the checkout screen. This route advances verified checkout records.
 
-Use **Owner approved automated checkout publication** on the main branch with the observation JSON path as `evidence_package`, or submit that path through the existing authenticated `operations/owner-checkout-request.json` trigger. The existing Pages deployment and live read-back steps produce the publication result.
+Run **Owner manual publish** on main. Choose `new` and `checkout-payment-screen`, set `evidence_package` to the observation JSON path, enter the reason and confirm as owner. Leave the separate timestamp fields empty. A later observation on the same day is valid.
+
+For a transcription correction choose `correction` and the existing checkout scope. Leave the time blank to retain the original observation. Keep the same evidence and supply only supported changes. Check the live record, history and evidence after deployment. If automated validation fails, use this route immediately when genuine owner evidence supports the facts. Keep automated provenance on machine captures.

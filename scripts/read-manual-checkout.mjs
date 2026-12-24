@@ -69,14 +69,10 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
   if (request.source_image_sha256 !== undefined && request.source_image_sha256 !== evidenceHash) throw new Error('manual_original_image_hash_mismatch');
   const eventKey = 'manual-' + hash(code + ':' + evidenceHash);
   const reused = previous.evidence_event_key === eventKey;
-  const siteDate = instant => publicSafe ? instant.toISOString().slice(0,10) : automated && instant >= new Date('2026-03-08T10:00:00.000Z') ? new Date(instant.getTime() - 7 * 3600000).toISOString().slice(0,10) : (automated ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver' }).format(instant) : toronto.format(instant));
-  // Older accepted records may intentionally be date-only. Keep the freshness gate
-  // by comparing the new observation to that record's verified date when no exact
-  // prior instant exists; never pass an invalid Date into a formatter.
-  const previousObserved = previous.observed_at === undefined ? null : new Date(previous.observed_at);
-  if (previousObserved && !Number.isFinite(previousObserved.getTime())) throw new Error('invalid_previous_checkout_observed_at');
-  const previousSiteDate = previousObserved ? siteDate(previousObserved) : previous.verification_date;
-  if (!reused && (!previousSiteDate || (previousObserved && observed <= previousObserved) || siteDate(observed) === previousSiteDate)) {
+  const prior = previous.observed_at ? Date.parse(previous.observed_at) : null;
+  const day = publicSafe ? observed.toISOString().slice(0, 10) : automated
+    ? request.verification_date : toronto.format(observed);
+  if (!reused && (prior === null ? !(day > previous.verification_date) : !(observed.getTime() > prior))) {
     throw new Error('manual_checkout_observation_must_advance_the_site_date');
   }
 

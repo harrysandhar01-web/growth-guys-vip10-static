@@ -75,7 +75,7 @@ for (const [name, mutate] of [
   ['wrong SHA', f => f.artifact.workflow_run.head_sha = 'b'.repeat(40)],
   ['old attempt artifact', f => f.run.run_attempt = 2],
   ['invalid attempt order', f => f.ledger.attempts[0].attempt = 2],
-  ['oversized capture budget', f => f.ledger.captureAttempts = 6],
+  ['oversized capture budget', f => f.ledger.captureAttempts = 8],
   ['invalid recovery count', f => f.ledger.browserRecoveries = -1],
 ]) test(`retained state rejects ${name}`, () => { const f = fixture(); mutate(f); assert.throws(f.bind); });
 for (const [name, mutate] of [
