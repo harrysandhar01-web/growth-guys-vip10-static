@@ -11,9 +11,9 @@ import { missedRunDecision } from '../lib/github-site-recovery.mjs';
 // Official source: https://www2.gov.bc.ca/gov/content/governments/celebrating-british-columbia/daylight-saving-time
 // Final spring-forward March 8, 2026; Vancouver stays UTC-07 after that instant.
 for (const [at, local, offset] of [
-  ['2026-01-18T05:00:00Z', '2026-01-17T21:00:00-08:00', -480],
-  ['2026-12-18T04:00:00Z', '2026-12-17T21:00:00-07:00', -420],
-  ['2026-07-18T04:00:00Z', '2026-07-17T21:00:00-07:00', -420],
+  ['2026-01-18T05:01:00Z', '2026-01-17T21:01:00-08:00', -480],
+  ['2026-12-18T04:01:00Z', '2026-12-17T21:01:00-07:00', -420],
+  ['2026-07-18T04:01:00Z', '2026-07-17T21:01:00-07:00', -420],
   ['2026-03-08T09:59:59Z', '2026-03-08T01:59:59-08:00', -480],
   ['2026-03-08T10:00:00Z', '2026-03-08T03:00:00-07:00', -420],
   ['2026-11-01T08:59:59Z', '2026-11-01T01:59:59-07:00', -420],
@@ -58,16 +58,16 @@ for (const [date, expectedDate, activeHour, inactiveHour] of [['2026-01-17', '20
 }
 test('late checkpoint uses original cron date, not execution date', () => {
   const r = seasonalCheckpointTiming({ schedule: '5 4 * * *', runCreatedAt: '2026-12-17T06:00:00Z', executionAt: '2026-12-18T09:00:00Z' });
-  assert.equal(r.shouldRun, true); assert.equal(r.dateKey, '2026-12-16'); assert.equal(r.executionDateKey, '2026-12-18'); assert.equal(r.scheduledAt, '2026-12-17T04:00:00.000Z'); assert.equal(r.inferredNominalAt, '2026-12-17T04:05:00.000Z'); assert.equal(r.precisionGuaranteed, false);
+  assert.equal(r.shouldRun, true); assert.equal(r.dateKey, '2026-12-16'); assert.equal(r.executionDateKey, '2026-12-18'); assert.equal(r.scheduledAt, '2026-12-17T04:01:00.000Z'); assert.equal(r.inferredNominalAt, '2026-12-17T04:05:00.000Z'); assert.equal(r.precisionGuaranteed, false);
 });
-test('latest due date inference switches at exact local 21:00, not UTC midnight', () => {
-  for (const [created_at, expected] of [['2026-12-18T03:59:59Z', '2026-12-16'], ['2026-12-18T04:00:00Z', '2026-12-17'], ['2026-12-18T23:59:59Z', '2026-12-17'], ['2026-07-18T03:59:59Z', '2026-07-16'], ['2026-07-18T04:00:00Z', '2026-07-17'], ['2026-01-18T04:59:59Z', '2026-01-16'], ['2026-01-18T05:00:00Z', '2026-01-17']]) assert.equal(scheduledBusinessDateForRun({ created_at }), expected);
+test('latest due date inference switches at exact local 21:01, not UTC midnight', () => {
+  for (const [created_at, expected] of [['2026-12-18T04:00:59Z', '2026-12-16'], ['2026-12-18T04:01:00Z', '2026-12-17'], ['2026-12-18T23:59:59Z', '2026-12-17'], ['2026-07-18T04:00:59Z', '2026-07-16'], ['2026-07-18T04:01:00Z', '2026-07-17'], ['2026-01-18T05:00:59Z', '2026-01-16'], ['2026-01-18T05:01:00Z', '2026-01-17']]) assert.equal(scheduledBusinessDateForRun({ created_at }), expected);
   assert.equal(scheduledBusinessDateForRun({ schedule: '45 3 * * *', created_at: '2026-12-18T03:45:00Z' }), '2026-12-17');
   assert.equal(scheduledBusinessDateForRun({ date_key: '2026-12-16', created_at: '2026-12-20T04:00:00Z' }), '2026-12-16');
-  assert.equal(scheduledBusinessDateForRun({ scheduled_at: '2026-12-17T04:00:00Z', date_key: '2026-12-16' }), '2026-12-16');
-  assert.throws(() => scheduledBusinessDateForRun({ scheduled_at: '2026-12-17T04:00:00Z', date_key: '2026-12-17' }), /nominal_business_date_mismatch/);
+  assert.equal(scheduledBusinessDateForRun({ scheduled_at: '2026-12-17T04:01:00Z', date_key: '2026-12-16' }), '2026-12-16');
+  assert.throws(() => scheduledBusinessDateForRun({ scheduled_at: '2026-12-17T04:01:00Z', date_key: '2026-12-17' }), /nominal_business_date_mismatch/);
 });
-function timingContext(schedule = '0 4 * * *') {
+function timingContext(schedule = '1 4 * * *') {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vancouver-timing-'));
   const env = { GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'schedule', GITHUB_RUN_ID: '123', GITHUB_REPOSITORY: 'owner/site', GITHUB_EVENT_PATH: path.join(dir, 'event.json'), TIMING_RECEIPT: path.join(dir, 'receipt.json'), GITHUB_OUTPUT: path.join(dir, 'output') };
   fs.writeFileSync(env.GITHUB_EVENT_PATH, JSON.stringify({ schedule, scheduledAt: '1900-01-01T00:00:00Z' }));
@@ -80,13 +80,13 @@ test('resolver preserves real GitHub dates and emits no synthetic observation', 
     const r = resolveRunTiming(env, { getRun: (repository, id) => { assert.equal(repository, 'owner/site'); assert.equal(id, '123'); return run; }, clock: () => '2026-12-18T09:01:00Z' });
     assert.equal(r.shouldRun, true); assert.equal(r.dateKey, '2026-12-16'); assert.equal(r.executionAt, '2026-12-18T09:01:00.000Z'); assert.equal(r.apiRunStartedAt, run.run_started_at); assert.equal(r.observationTimestamp, null); assert.equal(r.runCreatedAtBasis, 'authenticated_github_run_API');
     assert.deepEqual(JSON.parse(fs.readFileSync(env.TIMING_RECEIPT, 'utf8')), r);
-    assert.match(fs.readFileSync(env.GITHUB_OUTPUT, 'utf8'), /should_run=true\ndate_key=2026-12-16\nscheduled_at=2026-12-17T04:00:00.000Z\ndeadline_missed=true/);
+    assert.match(fs.readFileSync(env.GITHUB_OUTPUT, 'utf8'), /should_run=true\ndate_key=2026-12-16\nscheduled_at=2026-12-17T04:01:00.000Z\ndeadline_missed=true/);
     assert.equal(run.created_at, '2026-12-17T05:02:00Z');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 test('resolver skips inactive cron even after queue reaches active local time', () => {
-  const { dir, env, run } = timingContext('0 5 * * *');
-  try { const r = resolveRunTiming(env, { getRun: () => run, clock: () => '2026-12-18T04:00:00Z' }); assert.equal(r.shouldRun, false); assert.match(fs.readFileSync(env.GITHUB_OUTPUT, 'utf8'), /should_run=false/); }
+  const { dir, env, run } = timingContext('1 5 * * *');
+  try { const r = resolveRunTiming(env, { getRun: () => run, clock: () => '2026-12-18T04:01:00Z' }); assert.equal(r.shouldRun, false); assert.match(fs.readFileSync(env.GITHUB_OUTPUT, 'utf8'), /should_run=false/); }
   finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 test('resolver fails closed for missing API dates, mismatched identity or unauthenticated schedule', () => {
@@ -101,21 +101,21 @@ test('resolver fails closed for missing API dates, mismatched identity or unauth
 const recovery = { profile: 'vip10', dateKey: '2026-12-16', schedule: '5 4 * * *', now: '2026-12-17T05:05:00Z', runs: [], inventoryComplete: true, currentRecord: { code: 'VIP10', status: 'Verified at checkout', observed_at: '2026-12-16T05:26:00Z' }, merchantStop: { cleared: true } };
 test('current winter missed-run recovery resolves exact 04:01 UTC and retains evidence', () => {
   const saved = JSON.stringify(recovery.currentRecord), r = missedRunDecision(recovery);
-  assert.equal(r.shouldRun, true); assert.equal(r.scheduledAt, '2026-12-17T04:00:00.000Z'); assert.equal(JSON.stringify(recovery.currentRecord), saved);
+  assert.equal(r.shouldRun, true); assert.equal(r.scheduledAt, '2026-12-17T04:01:00.000Z'); assert.equal(JSON.stringify(recovery.currentRecord), saved);
   assert.equal(missedRunDecision({ ...recovery, now: '2026-12-18T09:00:00Z', runCreatedAt: recovery.now }).shouldRun, true);
 });
 test('inactive recovery candidates cannot start duplicate observation', () => {
-  for (const schedule of ['0 5 * * *', '5 5 * * *']) assert.equal(missedRunDecision({ ...recovery, schedule }).reason, 'inactive_seasonal_schedule_candidate');
-  assert.equal(missedRunDecision({ ...recovery, now: '2026-12-17T03:59:59Z' }).reason, 'not_due');
+  for (const schedule of ['1 5 * * *', '5 5 * * *']) assert.equal(missedRunDecision({ ...recovery, schedule }).reason, 'inactive_seasonal_schedule_candidate');
+  assert.equal(missedRunDecision({ ...recovery, now: '2026-12-17T04:00:59Z' }).reason, 'not_due');
   assert.equal(missedRunDecision({ ...recovery, currentRecord: { ...recovery.currentRecord, observed_at: '2026-12-17T05:02:00Z' } }).reason, 'accepted_same_date_no_repeat');
   assert.equal(missedRunDecision({ ...recovery, runs: [{ id: 123, status: 'queued' }] }).reason, 'due_run_exists_no_full_run_retry');
   assert.equal(missedRunDecision({ ...recovery, merchantStop: { cleared: false } }).reason, 'known_HTTP403_security_stop_no_retry');
 });
 test('summer recovery uses 04:01 UTC and invalid now is not mistaken for lateness', () => {
   const r = missedRunDecision({ ...recovery, dateKey: '2026-07-16', currentRecord: { ...recovery.currentRecord, observed_at: '2026-07-16T04:05:00Z' }, schedule: '5 4 * * *', now: '2026-07-17T04:05:00Z' });
-  assert.equal(r.shouldRun, true); assert.equal(r.scheduledAt, '2026-07-17T04:00:00.000Z');
+  assert.equal(r.shouldRun, true); assert.equal(r.scheduledAt, '2026-07-17T04:01:00.000Z');
   assert.throws(() => missedRunDecision({ ...recovery, now: 'bad-date' }), /invalid_window_timestamp/);
-  assert.deepEqual(PRIMARY_SCHEDULES, ['0 4 * * *', '0 5 * * *']);
+  assert.deepEqual(PRIMARY_SCHEDULES, ['1 4 * * *', '1 5 * * *']);
 });
 
 test('every 2026 business date has exactly one eligible primary cron, including transition dates', async () => {
@@ -124,7 +124,7 @@ test('every 2026 business date has exactly one eligible primary cron, including 
     const businessDate = day.toISOString().slice(0, 10);
     const utcDay = new Date(day); utcDay.setUTCDate(utcDay.getUTCDate() + 1);
     const results = PRIMARY_SCHEDULES.map(schedule => {
-      const at = new Date(utcDay); at.setUTCHours(Number(schedule.split(' ')[1]), Number(schedule.split(' ')[0]), 0, 0);
+      const at = new Date(utcDay); at.setUTCHours(Number(schedule.split(' ')[1]), 1, 0, 0);
       return scheduledRunDecision({ eventName: 'schedule', schedule, runCreatedAt: at, executionAt: at });
     });
     assert.equal(results.filter(r => r.shouldRun).length, 1, businessDate);
@@ -143,8 +143,8 @@ test('explicit UTC offsets and numeric epochs resolve to the same instant withou
 });
 
 for (const [schedule, runCreatedAt, executionAt, dateKey] of [
-  ['0 5 * * *', '2026-03-08T05:02:00Z', '2026-03-09T15:00:00Z', '2026-03-07'],
-  ['0 4 * * *', '2026-11-01T04:02:00Z', '2026-11-02T15:00:00Z', '2026-10-31'],
+  ['1 5 * * *', '2026-03-08T05:02:00Z', '2026-03-09T15:00:00Z', '2026-03-07'],
+  ['1 4 * * *', '2026-11-01T04:02:00Z', '2026-11-02T15:00:00Z', '2026-10-31'],
 ]) test(`delayed execution across March transition or unchanged November clock preserves nominal eligibility ${dateKey}`, async () => {
   const { scheduledRunDecision } = await import('../lib/supervisor-window.mjs');
   const r = scheduledRunDecision({ eventName: 'schedule', schedule, runCreatedAt, executionAt });
@@ -153,13 +153,69 @@ for (const [schedule, runCreatedAt, executionAt, dateKey] of [
 test('site lanes do not share timing state or consume each other recovery eligibility', () => {
   const vip = missedRunDecision({ ...recovery, runs: [{ id: 123, status: 'queued' }] });
   const growth = missedRunDecision({ ...recovery, profile: 'growth10', currentRecord: { ...recovery.currentRecord, code: 'GROWTH10' } });
-  assert.equal(vip.shouldRun, false); assert.equal(growth.shouldRun, true); assert.equal(growth.scheduledAt, '2026-12-17T04:00:00.000Z');
+  assert.equal(vip.shouldRun, false); assert.equal(growth.shouldRun, true); assert.equal(growth.scheduledAt, '2026-12-17T04:01:00.000Z');
 });
 
-test('native Vancouver formatter remains authoritative without a fixed Pacific override', () => {
-  const winter = vancouverLocalTime('2026-12-18T04:00:00Z');
-  assert.equal(winter.local, '2026-12-17T21:00:00-07:00');
-  assert.equal(winter.timezoneRuleSource, 'America/Vancouver');
-  assert.equal(vancouverScheduledAt('2026-12-17'), '2026-12-18T04:00:00.000Z');
-  assert.equal(vancouverScheduledAt('2026-01-17'), '2026-01-18T05:00:00.000Z');
+test('isolated obsolete ICU formatter uses official override only from March 8 10:00Z and discloses its source', () => {
+  // Simulate obsolete Vancouver data without mutating Intl in this test process
+  // and without substituting another region's timezone. UTC formatting stays native.
+  const helper = new URL('../lib/supervisor-window.mjs', import.meta.url).href;
+  const script = `
+    import assert from 'node:assert/strict';
+    const NativeFormatter = Intl.DateTimeFormat;
+    const zones = [];
+    let frozenStandardTime = false;
+    Intl.DateTimeFormat = function(locale, options) {
+      zones.push(options.timeZone);
+      if (options.timeZone !== 'America/Vancouver') return new NativeFormatter(locale, options);
+      const utc = new NativeFormatter(locale, { ...options, timeZone: 'UTC' });
+      return { formatToParts(date) {
+        const ms = new Date(date).getTime();
+        const daylight = !frozenStandardTime && ms >= Date.parse('2026-03-08T10:00:00Z') && ms < Date.parse('2026-11-01T09:00:00Z');
+        const offset = daylight ? 420 : 480;
+        return utc.formatToParts(new Date(ms - offset * 60000)).map(p => p.type === 'timeZoneName' ? { ...p, value: daylight ? 'GMT-07:00' : 'GMT-08:00' } : p);
+      } };
+    };
+    const h = await import(${JSON.stringify(helper)});
+    const cases = [
+      ['2026-01-18T05:01:00Z', '2026-01-17T21:01:00-08:00', 'America/Vancouver'],
+      ['2026-03-08T09:59:59Z', '2026-03-08T01:59:59-08:00', 'America/Vancouver'],
+      ['2026-03-08T10:00:00Z', '2026-03-08T03:00:00-07:00', 'America/Vancouver'],
+      ['2026-11-01T08:59:59Z', '2026-11-01T01:59:59-07:00', 'America/Vancouver'],
+      ['2026-11-01T09:00:00Z', '2026-11-01T02:00:00-07:00', 'official_BC_Pacific_2026_override_outdated_iana'],
+      ['2026-12-18T04:01:00Z', '2026-12-17T21:01:00-07:00', 'official_BC_Pacific_2026_override_outdated_iana'],
+      ['2027-01-01T07:00:00Z', '2027-01-01T00:00:00-07:00', 'official_BC_Pacific_2026_override_outdated_iana'],
+    ];
+    for (const [at, local, source] of cases) {
+      const p = h.vancouverLocalTime(at);
+      assert.equal(p.local, local); assert.equal(p.timezoneRuleSource, source);
+      assert.equal(p.officialTimeSource, ${JSON.stringify(OFFICIAL_TIME_SOURCE)});
+      assert.equal(p.offsetPolicy, h.SCHEDULE_POLICY);
+    }
+    assert.equal(h.vancouverScheduledAt('2026-03-07'), '2026-03-08T05:01:00.000Z');
+    assert.equal(h.vancouverScheduledAt('2026-12-17'), '2026-12-18T04:01:00.000Z');
+    assert.equal(h.vancouverScheduledAt('2026-11-01', { hour: 1, minute: 30 }), '2026-11-01T08:30:00.000Z');
+    assert.equal(h.supervisorWindowDecision('2026-12-18T04:01:00Z').shouldRun, true);
+    assert.equal(h.supervisorWindowDecision('2026-12-18T05:01:00Z').shouldRun, false);
+    // Even data frozen at UTC-08 must not be overridden before the official instant.
+    frozenStandardTime = true;
+    const before = h.vancouverLocalTime('2026-03-08T09:59:59Z');
+    assert.equal(before.local, '2026-03-08T01:59:59-08:00');
+    assert.equal(before.timezoneRuleSource, 'America/Vancouver');
+    const transition = h.vancouverLocalTime('2026-03-08T10:00:00Z');
+    assert.equal(transition.local, '2026-03-08T03:00:00-07:00');
+    assert.equal(transition.timezoneRuleSource, 'official_BC_Pacific_2026_override_outdated_iana');
+    assert.equal(transition.officialTimeSource, ${JSON.stringify(OFFICIAL_TIME_SOURCE)});
+    assert.deepEqual(zones, ['America/Vancouver', 'UTC']);
+    process.stdout.write(JSON.stringify({ checked: cases.length + 2, zones }));
+  `;
+  const output = execFileSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8', timeout: 10000 });
+  assert.deepEqual(JSON.parse(output), { checked: 9, zones: ['America/Vancouver', 'UTC'] });
+});
+
+test('site workflow registers each primary and recovery tick exactly once', () => {
+  const yaml = fs.readFileSync(new URL('../../../.github/workflows/automated-checkout-accept.yml', import.meta.url), 'utf8');
+  const ticks = Array.from(yaml.matchAll(/^    - cron: '([^']+)'/gm), match => match[1]);
+  assert.deepEqual(PRIMARY_SCHEDULES, ['1 4 * * *', '1 5 * * *']);
+  assert.deepEqual(ticks.sort(), [...PRIMARY_SCHEDULES, ...Object.keys(SEASONAL_CHECKPOINTS)].sort());
 });

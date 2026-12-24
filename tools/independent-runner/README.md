@@ -8,11 +8,11 @@ The central `independent-checkout-runner.yml` workflow provides preflight, local
 
 ## Actual Vancouver schedule
 
-The intended daily business tick is **21:00 America/Vancouver**. [Official B.C. guidance](https://www2.gov.bc.ca/gov/content/governments/celebrating-british-columbia/daylight-saving-time) states that March 8, 2026 was the final spring-forward. There was no November fallback. Current winter ticks therefore occur at **04:00 UTC on the following calendar day**. Historical dates before that transition retain their applicable UTC−08 winter offset.
+The intended daily business tick is **21:01 America/Vancouver**. [Official B.C. guidance](https://www2.gov.bc.ca/gov/content/governments/celebrating-british-columbia/daylight-saving-time) states that March 8, 2026 was the final spring-forward. There was no November fallback. Current winter ticks therefore occur at **04:01 UTC on the following calendar day**. Historical dates before that transition retain their applicable UTC−08 winter offset.
 
 `lib/supervisor-window.mjs` is the shared timing authority. It uses `America/Vancouver`, with a disclosed official UTC−07 compatibility override for obsolete ICU data only from `2026-03-08T10:00:00Z`. Existing dual UTC cron candidates remain in source; actual local time makes one eligible. See [the timing correction notes](docs/vancouver-official-time-20261217.md).
 
-Authenticated GitHub run creation time and cron identity determine the nominal business date. Queue delay is telemetry, not a blanket rejection. GitHub cron is best-effort and does not guarantee execution at exactly 21:00. Observation timestamps and protected accepted records must not be rewritten to fit a schedule.
+Authenticated GitHub run creation time and cron identity determine the nominal business date. Queue delay is telemetry, not a blanket rejection. GitHub cron is best-effort and does not guarantee execution at exactly 21:01. Observation timestamps and protected accepted records must not be rewritten to fit a schedule.
 
 ## Evidence and recovery boundaries
 

@@ -31,7 +31,7 @@ export function missedRunDecision({ profile, dateKey, schedule, now, runCreatedA
   const [minute, hour] = schedule.split(' ').map(Number);
   candidate.setUTCHours(hour, minute, 0, 0);
   // A checkpoint is due at its own authenticated cron minute, not at the
-  // primary 21:00 tick. This prevents a future checkpoint from dispatching
+  // primary 21:01 tick. This prevents a future checkpoint from dispatching
   // the recovery engine early while preserving the existing business date.
   if (new Date(now) < candidate) return deny('not_due');
   if (['preflight', 'readiness'].includes(SEASONAL_CHECKPOINTS[schedule])) return deny('not_due');

@@ -1,7 +1,7 @@
 export const SUPERVISOR_POLICY = Object.freeze({
   verificationWindow: Object.freeze({
     timezone: "America/Vancouver",
-    start: "21:00",
+    start: "21:01",
     deadline: "21:15",
     maxSiteAttempts: 6,
     pairedSites: Object.freeze(["vip10", "growth10"]),

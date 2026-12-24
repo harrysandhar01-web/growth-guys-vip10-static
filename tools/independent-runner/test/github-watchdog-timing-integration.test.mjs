@@ -87,7 +87,7 @@ for (const season of seasons) {
       } finally { fs.rmSync(c.dir, { recursive: true, force: true }); }
     });
   }
-  test(`${season.name}: central due boundary, primary resolver and missed-run recovery use the same 21:00 instant`, () => {
+  test(`${season.name}: central due boundary, primary resolver and missed-run recovery use the same 21:01 instant`, () => {
     const at = vancouverScheduledAt(season.dateKey), before = new Date(Date.parse(at) - 1).toISOString();
     for (const profile of Object.keys(SITES)) {
       const classify = now => classifySite({ profile, dateKey: season.dateKey, checkpoint: 'missed-start', run: null, now });
@@ -96,7 +96,7 @@ for (const season of seasons) {
       const recovery = missedRunDecision({ profile, dateKey: season.dateKey, schedule: `5 ${season.hour} * * *`, now: cronAt(season.day, `5 ${season.hour} * * *`), runs: [], inventoryComplete: true, currentRecord: { code: SITES[profile].code, status: 'Verified at checkout', observed_at: '2026-01-01T12:00:00Z' }, merchantStop: { cleared: true } });
       assert.equal(recovery.shouldRun, true); assert.equal(recovery.scheduledAt, at);
     }
-    const c = context(`0 ${season.hour} * * *`, at, 'audit');
+    const c = context(`1 ${season.hour} * * *`, at, 'audit');
     try {
       const r = resolveRunTiming({ ...c.env, TIMING_RECEIPT: path.join(c.dir, 'primary.json') }, { getRun: () => c.self, clock: () => at });
       assert.equal(r.shouldRun, true); assert.equal(r.scheduledAt, at); assert.equal(r.dateKey, season.dateKey); assert.equal(r.observationTimestamp, null);
@@ -171,10 +171,10 @@ for (const season of seasons) test(`${season.name}: central real collector binds
 });
 
 test('central date inference retains explicit nominal provenance and rejects conflicting dates without rewriting source', () => {
-  const run = { created_at: '2026-12-18T09:00:00Z', scheduled_at: '2026-12-17T04:00:00Z', date_key: '2026-12-16' }, saved = JSON.stringify(run);
+  const run = { created_at: '2026-12-18T09:00:00Z', scheduled_at: '2026-12-17T04:01:00Z', date_key: '2026-12-16' }, saved = JSON.stringify(run);
   assert.equal(scheduledBusinessDate(run), '2026-12-16'); assert.equal(JSON.stringify(run), saved);
   assert.throws(() => scheduledBusinessDate({ ...run, date_key: '2026-12-17' }), /nominal_business_date_mismatch/);
-  assert.throws(() => scheduledBusinessDate({ ...run, scheduled_at: '2026-12-17T05:00:00Z' }), /nominal_schedule_identity_mismatch/);
+  assert.throws(() => scheduledBusinessDate({ ...run, scheduled_at: '2026-12-17T05:01:00Z' }), /nominal_schedule_identity_mismatch/);
   assert.equal(scheduledBusinessDate({ schedule: '45 3 * * *', created_at: '2026-12-17T03:45:00Z' }), '2026-12-16');
   for (const value of ['2026-02-30', '2026-13-01', '', null]) assert.throws(() => validDateKey(value), /invalid_business_date/);
 });

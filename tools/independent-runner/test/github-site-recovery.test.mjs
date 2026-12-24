@@ -9,7 +9,7 @@ import { recoveryPlan, SITES } from '../lib/github-watchdog.mjs';
 import { SafeApiError } from '../lib/github-watchdog-storage.mjs';
 const now = '2026-12-17T05:05:00.000Z', sha = 'a'.repeat(40), dateKey = '2026-12-16';
 const base = { profile: 'vip10', dateKey, schedule: '5 4 * * *', now, runs: [], inventoryComplete: true, currentRecord: { code: 'VIP10', status: 'Verified at checkout', observed_at: '2026-12-16T05:26:00Z' }, merchantStop: { cleared: true } };
-test('missed original tick can run only the existing same-date engine after authenticated security clearance', () => { const x = missedRunDecision(base); assert.equal(x.shouldRun, true); assert.equal(x.scheduledAt, '2026-12-17T04:00:00.000Z'); assert.equal(x.precisionGuaranteed, false); });
+test('missed original tick can run only the existing same-date engine after authenticated security clearance', () => { const x = missedRunDecision(base); assert.equal(x.shouldRun, true); assert.equal(x.scheduledAt, '2026-12-17T04:01:00.000Z'); assert.equal(x.precisionGuaranteed, false); });
 for (const [label, patch, reason] of [
   ['known403', { merchantStop: { cleared: false } }, 'known_HTTP403_security_stop_no_retry'],
   ['accepted same date', { currentRecord: { ...base.currentRecord, observed_at: '2026-12-17T05:02:00Z' } }, 'accepted_same_date_no_repeat'],
@@ -22,7 +22,7 @@ for (const [label, patch, reason] of [
   ['preflight', { schedule: '45 3 * * *' }, 'not_due'],
   ['future nominal', { now: '2026-12-17T04:00:00Z' }, 'not_due'],
 ]) test(`missed-run guard: ${label}`, () => assert.equal(missedRunDecision({ ...base, ...patch }).reason, reason));
-test('primary uses identical security guard, not a merchant-security bypass', () => assert.equal(missedRunDecision({ ...base, schedule: '0 4 * * *', merchantStop: { cleared: false } }).shouldRun, false));
+test('primary uses identical security guard, not a merchant-security bypass', () => assert.equal(missedRunDecision({ ...base, schedule: '1 4 * * *', merchantStop: { cleared: false } }).shouldRun, false));
 for (const profile of ['vip10', 'growth10']) test(`${profile} atomic reservation creates only own-repo ID/date ref before side effects`, async () => {
   const calls = []; const api = async (endpoint, options) => { calls.push([endpoint, options]); if (!options) throw new SafeApiError(404, 'GET'); return { ref: options.body.ref, object: { sha: options.body.sha } }; };
   const result = await reserveSiteRecovery({ api, profile, dateKey, kind: 'publication', sourceRunId: '123', sha });
