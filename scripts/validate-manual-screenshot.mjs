@@ -42,6 +42,8 @@ if (replay) {
     assert(old.evidence_sha256 !== sha, 'Archived evidence cannot refresh verification');
   }
   date = file.split('/')[2].slice(0,10);
+  const last = current.verification_date || current.public_verification_date || current.observed_at?.slice(0,10);
+  assert(!last || date >= last, 'Older evidence cannot replace the current checkout');
   assert(/^\d{4}-\d{2}-\d{2}$/.test(date), 'Use the checkout date as the private folder name (YYYY-MM-DD)');
 }
 const receipt = {code, sha, date, replay, received:RECEIVED_AT, source:process.env.GITHUB_SHA,

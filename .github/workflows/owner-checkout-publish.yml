@@ -9,12 +9,12 @@ on:
       owner_reason:
         type: string
         required: false
-        description: Owner's publication instruction for this verified observation
+        description: Legacy automated package instruction only
       owner_confirmed:
         type: boolean
         required: false
         default: false
-        description: I approve publication of this retained verified evidence
+        description: Legacy automated package approval only
   repository_dispatch:
     types: [owner-checkout-package]
   push:
