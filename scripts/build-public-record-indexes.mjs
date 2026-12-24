@@ -23,25 +23,25 @@ const local = value => {
 };
 const validId = value => typeof value==='string' && value.startsWith(code.toLowerCase()+'-') && /^[a-z0-9_-]+$/i.test(value);
 const timestamp = value => typeof value==='string' && Number.isFinite(Date.parse(value)) ? value : null;
-function add({id,url,observed,published,status,scope,evidence,source,hash,event}){
+function add({id,url,observed,published,status,scope,evidence,source,hash,event,paymentMethod,paymentAdjustment,paymentAdjustmentLabel,bitcoinAdjustment}){
   if(!validId(id)) return;
   const route=local(url);
   if(!route || !/^\/(?:owner-records|verification-archive)\//.test(route))return;
   const old=refs.get(id);
-  const row={record_reference:id,record_url:origin+route,observed_at:timestamp(observed),published_at:timestamp(published),source_status:status||null,observation_scope:scope||null,record_source:source,current:id===current.record_reference,evidence:[]};
+  const row={record_reference:id,record_url:origin+route,observed_at:timestamp(observed),published_at:timestamp(published),source_status:status||null,observation_scope:scope||null,record_source:source,current:id===current.record_reference,evidence:[],payment_method:paymentMethod||null,payment_adjustment_cad:paymentAdjustment??null,payment_adjustment_label:paymentAdjustmentLabel||null,bitcoin_adjustment_cad:bitcoinAdjustment??null};
   for(const candidate of evidence||[]){
     const p=local(candidate);
     if(p && /^\/(?:evidence|verification-archive|owner-records)\//.test(p)&&!row.evidence.includes(p))row.evidence.push(p);
   }
   if(hash && /^[a-f0-9]{64}$/.test(hash))row.declared_sha256=hash;
   if(event && typeof event==='string')row.event_key=event;
-  if(old){row.evidence=[...new Set([...old.evidence,...row.evidence])];row.observed_at??=old.observed_at;row.published_at??=old.published_at;row.observation_scope??=old.observation_scope;row.source_status??=old.source_status;}
+  if(old){row.evidence=[...new Set([...old.evidence,...row.evidence])];row.observed_at??=old.observed_at;row.published_at??=old.published_at;row.observation_scope??=old.observation_scope;row.source_status??=old.source_status;row.payment_method??=old.payment_method;row.payment_adjustment_cad??=old.payment_adjustment_cad;row.payment_adjustment_label??=old.payment_adjustment_label;row.bitcoin_adjustment_cad??=old.bitcoin_adjustment_cad;}
   refs.set(id,row);
 }
 for(const r of feed.records||feed.items||[]){
   if(r.code&&r.code!==code)continue;
   if(feed.records && r.status!=='accepted')continue;
-  add({id:r.recordReference||r.id,url:r.recordUrl||r.url,observed:r.checkedAt||r.date_published,published:r.date_modified,status:r.status||'listed_in_existing_verification_feed',scope:r.recordType,evidence:[r.evidenceUrl,...(r.attachments||[]).map(a=>a.url)],source:'existing_public_verification_feed'});
+  add({id:r.recordReference||r.id,url:r.recordUrl||r.url,observed:r.checkedAt||r.date_published,published:r.date_modified,status:r.status||'listed_in_existing_verification_feed',scope:r.recordType,evidence:[r.evidenceUrl,...(r.attachments||[]).map(a=>a.url)],source:'existing_public_verification_feed',paymentMethod:r.paymentMethod||r.payment_method,paymentAdjustment:r.currencyFeeDiscount??r.payment_adjustment_cad,paymentAdjustmentLabel:r.paymentAdjustmentLabel||r.payment_adjustment_label,bitcoinAdjustment:r.bitcoinAdjustment??r.bitcoin_adjustment_cad});
 }
 const ownerDir=path.join(root,'owner-records');
 for(const dir of fs.readdirSync(ownerDir,{withFileTypes:true})){
@@ -49,10 +49,10 @@ for(const dir of fs.readdirSync(ownerDir,{withFileTypes:true})){
   try {
     const r=read('owner-records/'+dir.name+'/record.json');
     if(r.code!==code||r.record_reference!==dir.name||!refs.has(dir.name)&&dir.name!==current.record_reference)continue;
-    add({id:r.record_reference,url:r.record_url||'/owner-records/'+dir.name+'/',observed:r.observed_at,published:r.published_at,status:r.status,scope:r.observation_type||r.scope,evidence:[r.evidence_url,r.source_excerpt_url],source:'existing_public_record',hash:r.evidence_sha256,event:r.evidence_event_key});
+    add({id:r.record_reference,url:r.record_url||'/owner-records/'+dir.name+'/',observed:r.observed_at,published:r.published_at,status:r.status,scope:r.observation_type||r.scope,evidence:[r.evidence_url,r.source_excerpt_url],source:'existing_public_record',hash:r.evidence_sha256,event:r.evidence_event_key,paymentMethod:r.payment_method,paymentAdjustment:r.currency_fee_discount_cad,paymentAdjustmentLabel:r.payment_adjustment_label,bitcoinAdjustment:r.bitcoin_adjustment_cad});
   }catch(e){console.warn('Existing archive could not be read: '+dir.name);}
 }
-add({id:current.record_reference,url:current.record_url,observed:current.observed_at,published:current.published_at,status:current.status,scope:current.observation_type||current.scope,evidence:[current.evidence_url,current.source_excerpt_url],source:'existing_current_record',hash:current.evidence_sha256,event:current.evidence_event_key});
+add({id:current.record_reference,url:current.record_url,observed:current.observed_at,published:current.published_at,status:current.status,scope:current.observation_type||current.scope,evidence:[current.evidence_url,current.source_excerpt_url],source:'existing_current_record',hash:current.evidence_sha256,event:current.evidence_event_key,paymentMethod:current.payment_method,paymentAdjustment:current.currency_fee_discount_cad,paymentAdjustmentLabel:current.payment_adjustment_label,bitcoinAdjustment:current.bitcoin_adjustment_cad});
 if(!refs.has(current.record_reference))throw Error('current_reference_not_indexed');
 const sorted=[...refs.values()].sort((a,b)=>Number(b.current)-Number(a.current)||(Date.parse(b.observed_at||0)||0)-(Date.parse(a.observed_at||0)||0)||a.record_reference.localeCompare(b.record_reference));
 const evidenceMap=new Map();
