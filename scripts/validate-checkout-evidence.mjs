@@ -98,7 +98,23 @@ export function validateCheckoutPackage(packagePath, profile) {
   expect(previous.code === cfg.code, 'previous_authoritative_site_record_mismatch');
   const alreadyCurrent = previous.evidence_event_key === p.event_key;
   if (alreadyCurrent) {
-    expect(previous.source_record_reference === p.previous_record_reference && previous.observed_at === p.observed_at &&
+    // A publication may have reconciled a stale capture-time predecessor.
+    // Only recognize the exact already-published package and recorded lineage.
+    if (previous.source_record_reference !== p.previous_record_reference) {
+      const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
+      const accepted = read('operations/accepted-checkout.json');
+      const state = read('public/owner-publication-state.json');
+      expect(previous.publication_phase === 'published' && accepted.status === 'authoritative_acceptance' &&
+        accepted.profile === profile && accepted.event_key === p.event_key && accepted.observed_at === p.observed_at &&
+        accepted.screenshot_sha256 === p.original_screenshot.sha256 &&
+        path.resolve(accepted.evidence_package) === absolute && digest(fs.readFileSync(absolute)) === accepted.package_sha256 &&
+        state.profile === profile && state.latest === previous.record_reference && state.evidenceEventKey === p.event_key &&
+        state.previousReference === previous.source_record_reference && state.observedAt === previous.observed_at &&
+        /^[a-z0-9_-]+$/.test(state.previousReference) && state.previousReference.startsWith(profile + '-') &&
+        read('public/owner-records/' + state.previousReference + '/record.json').record_reference === state.previousReference,
+        'already_current_evidence_mismatch');
+    }
+    expect(previous.observed_at === p.observed_at &&
       previous.evidence_sha256 === p.original_screenshot.sha256 && previous.product_name === p.product &&
       previous.product_url === p.product_url && previous.subtotal_cad === p.subtotal && previous.discount_cad === p.discount &&
       previous.shipping_cad === p.shipping && previous.currency_fee_discount_cad === p.currency_fee_discount &&
