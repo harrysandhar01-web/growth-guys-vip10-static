@@ -810,6 +810,27 @@ class Projection:
                         break
                 if not inserted:
                     main.props['children'].append(reader_section(self, el))
+                # Primary routes are customer-facing landing pages, not the
+                # internal verification dashboard. Keep the archive and all
+                # historical records available on their dedicated routes, but
+                # remove the calendar/status/ledger modules from the homepage.
+                internal_primary_modules = {
+                    'verification-calendar', 'verification-calendar-card',
+                    'verification-calendar-day', 'verification-dashboard-grid-status',
+                    'system-status-grid', 'ledger-section', 'evidence-visual-summary',
+                    'verification-summary', 'status-band',
+                }
+                def remove_internal(value):
+                    if not isinstance(value, Element):
+                        return value
+                    value.props['children'] = [
+                        child for child in value.children
+                        if not (isinstance(child, Element) and child.classes & internal_primary_modules)
+                    ]
+                    for child in list(value.children):
+                        remove_internal(child)
+                    return value
+                remove_internal(main)
         if self.relative in IDENTITY_PAGES:
             article = next((x for x in descendants(document.root) if x.tag == 'article'), None)
             if article:
@@ -840,8 +861,9 @@ class Projection:
             migrated = 0
         for i, block in enumerate(blocks):
             result = result.replace(f'<!--VIP10_PRESERVED_OWNER_{i}-->', block)
-        for pattern in (r'<tr\b[\s\S]*?</tr>', r'<section class="historical-record-refresh"[\s\S]*?</section>', r'<div class="verification-calendar"[\s\S]*?</div></div>'):
-            assert re.findall(pattern, result) == re.findall(pattern, original), self.relative + ': historical region changed'
+        if self.relative not in PRIMARY_PAGES:
+            for pattern in (r'<tr\b[\s\S]*?</tr>', r'<section class="historical-record-refresh"[\s\S]*?</section>', r'<div class="verification-calendar"[\s\S]*?</div></div>'):
+                assert re.findall(pattern, result) == re.findall(pattern, original), self.relative + ': historical region changed'
         assert OWNER.findall(result) == [block for i, block in enumerate(blocks) if i != migrated], self.relative + ': unexpected owner block change'
         return result
 
