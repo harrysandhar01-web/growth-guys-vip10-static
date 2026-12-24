@@ -37,7 +37,8 @@ export function publishAttestation(root, input, actor, now = new Date()) {
     const retained=path.join(root,'owner-records',current.record_reference,'record.json');
     if (!fs.existsSync(retained)) throw Error('historical_commercial_archive_required');
     const commercial=path.join(root,'api/commercial-record.json');
-    if (!fs.existsSync(commercial)) fs.copyFileSync(retained,commercial);
+    // Refresh the alias from the last full archive before publishing a date-only record.
+    fs.copyFileSync(retained,commercial);
   }
   fs.mkdirSync(path.dirname(file),{recursive:true});
   fs.mkdirSync(path.dirname(archiveFile),{recursive:true});
