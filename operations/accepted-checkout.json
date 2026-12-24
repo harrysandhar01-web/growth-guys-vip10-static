@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 2,
+  "status": "authoritative_acceptance",
+  "profile": "vip10",
+  "site": "VIP10",
+  "code": "VIP10",
+  "event_key": "vip10-2026-12-23-laptop-1798085683166",
+  "observed_at": "2026-12-24T04:14:43.166Z",
+  "evidence_package": "public/evidence/2026-12-23-vip10-hcg7000-laptop-1798085683166/checkout-package.json",
+  "package_sha256": "876f03868aace7681eca5a42880ca1a028221b650ef0b60e5745675b51e2646f",
+  "screenshot_sha256": "caa25750f0dac7f41cfa8d5db87d878a6cb37efe181c583b75ccaaa1cdf646f1",
+  "official_validation_receipt": "public/evidence/2026-12-23-vip10-hcg7000-laptop-1798085683166/validation-receipt.json",
+  "official_validation_package_sha256": "876f03868aace7681eca5a42880ca1a028221b650ef0b60e5745675b51e2646f",
+  "acceptance_workflow_name": "Owner accepted checkout evidence (nonpublishing)",
+  "acceptance_workflow_run_id": "51507631002",
+  "acceptance_artifact_name": "checkout-acceptance-receipt",
+  "acceptance_source_revision": "08843b5a64d8a941ac528b9e8c7017b8f3c2d8e4",
+  "owner": "harrysandhar01-web",
+  "owner_reason": "Accept genuine December 23 connected-laptop VIP10 checkout evidence for hCG 7,000 IU.",
+  "accepted_at": "2026-12-24T04:16:55.256Z",
+  "publication_authorized": false,
+  "note": "Nonpublishing acceptance receipt. Publication requires the exact successful authenticated GitHub Actions acceptance run and artifact."
+}
