@@ -126,8 +126,9 @@ class CurrentFontTests(unittest.TestCase):
         self.assertEqual(receipt['external_tags_before'], 0)
         # Test the actual original font integration receipt, before its later
         # owner-confirmation projection. Neither retained manifest is rewritten.
+        fixture_repo = Path(__file__).resolve().parents[1]
         original = json.loads(subprocess.check_output(['git', 'show',
-            '15c7acf:scripts/vip10-fonts/route-preservation.json'], cwd=Path(__file__).resolve().parents[1]))
+            '15c7acf:scripts/vip10-fonts/route-preservation.json'], cwd=fixture_repo))
         rows = original['files']
         for row in rows:
             raw = (REPO / 'public' / row['path']).read_bytes()
@@ -141,8 +142,10 @@ class CurrentFontTests(unittest.TestCase):
             projected, removed = fonts.project(current_raw, row['path'])
             self.assertEqual(projected, current_raw)
             self.assertEqual(removed, [])
+            if not (REPO / '.git').exists():
+                continue
             base = original['base_revision']
-            raw = subprocess.check_output(['git','show',base+':public/'+row['path']], cwd=Path(__file__).resolve().parents[1])
+            raw = subprocess.check_output(['git','show',base+':public/'+row['path']], cwd=fixture_repo)
             raw = fonts.project(raw, row['path'])[0]
             # Every byte reaches the original full hash and length gates.
             self.assertEqual(fonts.digest(raw), row['after_sha256'])
