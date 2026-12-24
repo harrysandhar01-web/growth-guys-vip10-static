@@ -12,6 +12,11 @@ ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = '42823791d952074f4913168f57ccbe22accb3e96'
 
 
+# Pair the historical byte and mutation assertions with their original inputs.
+# Publishers, sanitizers and rendering helpers still come from the current tree.
+HISTORICAL_TESTS = '02ff07f53f97076c28e4ae4ecafe4d12dfebaa67'
+
+
 def run(*args):
     subprocess.run(args, cwd=ROOT, check=True)
 
@@ -41,7 +46,10 @@ if __name__ == '__main__':
             if original != current:
                 raise ValueError('Unexpected preservation manifest or accepted receipt change')
             for name in ('current-fonts', 'vip10-technical-display', 'vip10-gate-repair'):
-                run(sys.executable, '-B', site / 'scripts' / f'test-{name}.py')
+                test = Path('scripts') / f'test-{name}.py'
+                (site / test).write_bytes(subprocess.check_output(
+                    ['git', 'show', f'{HISTORICAL_TESTS}:{test}'], cwd=ROOT))
+                run(sys.executable, '-B', site / test)
             # Archived evidence must still match the pre-rollover source.
             for folder in ('evidence', 'public/evidence', 'public/owner-records', 'public/observations'):
                 for p in (site / folder).rglob('*'):
