@@ -107,7 +107,7 @@ jobs:
       RECOVERY_REF: ${{ needs.timing.outputs.recovery_ref }}
       RECOVERY_RECEIPT: private-results/site-recovery.json
       MANUAL_LIVE_RECEIPT: private-results/manual-live-identity.json
-      SCREENSHOT_RETRIES: '5'
+      SCREENSHOT_RETRIES: '7'
       SITE_ATTEMPT_LIMIT: '6'
       MERCHANT_APPROVAL_PATH: ${{ needs.timing.outputs.approval_path }}
       CURRENT_RECORD_URL: https://growthguysvip10.ca/api/current-record.json
