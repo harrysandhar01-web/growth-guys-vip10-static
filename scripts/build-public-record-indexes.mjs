@@ -84,8 +84,19 @@ for(const [name,data] of [['verification-history.json',ledger],['evidence-index.
 const confirmation=fs.existsSync(path.join(root,'api/checkout-confirmation.json'))?read('api/checkout-confirmation.json'):null;
 if (boundDateOnly(root,current,confirmation)) projectDateOnlyCurrent(root,confirmation,{html:false});
 else if (code === 'VIP10' && Array.isArray(feed.records) && current.observed_at &&
-         feed.records.some(row => row.recordReference === current.record_reference &&
-           row.checkedAt === current.observed_at && row.recordUrl === current.record_url)) {
+         current.observation_type === 'checkout') {
+  refreshCheckoutFeed();
+}
+
+function refreshCheckoutFeed() {
+  const matches = feed.records.filter(row => row.recordReference === current.record_reference);
+  const row = matches[0];
+  if (matches.length !== 1 || !['accepted', 'verified at checkout'].includes(row.status?.toLowerCase()) ||
+      row.code !== code || row.checkedAt !== current.observed_at ||
+      row.recordUrl !== current.record_url || row.evidenceUrl !== current.evidence_url) {
+    console.warn('vip10_current_feed_identity_mismatch');
+    return;
+  }
   // A timestamped publication can follow a date-only confirmation.
   // Use the current owner record, never the last array position or build clock.
   const date = current.verification_date || current.public_verification_date ||
@@ -94,6 +105,21 @@ else if (code === 'VIP10' && Array.isArray(feed.records) && current.observed_at 
   feed.current_record_reference = current.record_reference;
   if (date) feed.current_verification_date = date;
   else delete feed.current_verification_date;
+  // Keep the date-only projector's outcome categories. Do not reclassify historical rows.
+  const carts = feed.records.filter(item => item.observation_scope === 'cart' || /cart/i.test(item.recordType || ''));
+  const confirmations = feed.records.filter(item => item.observation_scope === 'checkout_confirmation');
+  feed.health = {
+    ...feed.health,
+    retainedRecordCount: feed.records.length,
+    currentCheckoutConfirmation: row,
+    latestRecordedRecord: row,
+    lastAcceptedResult: row,
+    outcomes: {
+      checkoutConfirmations: confirmations.length,
+      cartObservations: carts.length,
+      otherRetainedRecords: feed.records.length - carts.length - confirmations.length
+    }
+  };
   for (const name of ['verification-feed.json', 'api/verification-feed.json']) {
     const target = path.join(root, name);
     fs.writeFileSync(target + '.tmp', JSON.stringify(feed, null, 2) + '\n');

@@ -1308,33 +1308,63 @@
     }
   ],
   "health": {
-    "retainedRecordCount": 79,
+    "retainedRecordCount": 82,
     "currentCheckoutConfirmation": {
-      "recordReference": "vip10-confirmation-20261220",
-      "recordUrl": "/owner-records/vip10-confirmation-20261220/",
+      "recordReference": "vip10-checkout-20261224041443-51508018312",
+      "recordUrl": "/owner-records/vip10-checkout-20261224041443-51508018312/",
+      "checkedAt": "2026-12-24T04:14:43.166Z",
+      "status": "accepted",
+      "recordType": "Verified at checkout",
+      "productName": "hCG 7,000 IU",
+      "currency": "CAD",
       "code": "VIP10",
-      "verification_date": "2026-12-20",
-      "verification_date_precision": "date",
-      "status": "Verified at Checkout",
-      "observation_scope": "checkout_confirmation"
+      "cartSubtotal": "40.00",
+      "discountAmount": "4.00",
+      "displayedTotal": "52.40",
+      "shipping": "20.00",
+      "currencyFeeDiscount": "3.60",
+      "quantity": 1,
+      "bitcoinAdjustment": "0.00",
+      "paymentMethod": "Interac e-Transfer",
+      "evidenceUrl": "/evidence/2026-12-23-vip10-hcg7000-laptop-1798085683166/checkout-final.webp"
     },
     "latestRecordedRecord": {
-      "recordReference": "vip10-confirmation-20261220",
-      "recordUrl": "/owner-records/vip10-confirmation-20261220/",
+      "recordReference": "vip10-checkout-20261224041443-51508018312",
+      "recordUrl": "/owner-records/vip10-checkout-20261224041443-51508018312/",
+      "checkedAt": "2026-12-24T04:14:43.166Z",
+      "status": "accepted",
+      "recordType": "Verified at checkout",
+      "productName": "hCG 7,000 IU",
+      "currency": "CAD",
       "code": "VIP10",
-      "verification_date": "2026-12-20",
-      "verification_date_precision": "date",
-      "status": "Verified at Checkout",
-      "observation_scope": "checkout_confirmation"
+      "cartSubtotal": "40.00",
+      "discountAmount": "4.00",
+      "displayedTotal": "52.40",
+      "shipping": "20.00",
+      "currencyFeeDiscount": "3.60",
+      "quantity": 1,
+      "bitcoinAdjustment": "0.00",
+      "paymentMethod": "Interac e-Transfer",
+      "evidenceUrl": "/evidence/2026-12-23-vip10-hcg7000-laptop-1798085683166/checkout-final.webp"
     },
     "lastAcceptedResult": {
-      "recordReference": "vip10-confirmation-20261220",
-      "recordUrl": "/owner-records/vip10-confirmation-20261220/",
+      "recordReference": "vip10-checkout-20261224041443-51508018312",
+      "recordUrl": "/owner-records/vip10-checkout-20261224041443-51508018312/",
+      "checkedAt": "2026-12-24T04:14:43.166Z",
+      "status": "accepted",
+      "recordType": "Verified at checkout",
+      "productName": "hCG 7,000 IU",
+      "currency": "CAD",
       "code": "VIP10",
-      "verification_date": "2026-12-20",
-      "verification_date_precision": "date",
-      "status": "Verified at Checkout",
-      "observation_scope": "checkout_confirmation"
+      "cartSubtotal": "40.00",
+      "discountAmount": "4.00",
+      "displayedTotal": "52.40",
+      "shipping": "20.00",
+      "currencyFeeDiscount": "3.60",
+      "quantity": 1,
+      "bitcoinAdjustment": "0.00",
+      "paymentMethod": "Interac e-Transfer",
+      "evidenceUrl": "/evidence/2026-12-23-vip10-hcg7000-laptop-1798085683166/checkout-final.webp"
     },
     "latestCartObservation": {
       "recordReference": "vip10-cart-cd9f2eb8d92def7c5e8731ba",
@@ -1361,7 +1391,7 @@
     "outcomes": {
       "checkoutConfirmations": 1,
       "cartObservations": 48,
-      "otherRetainedRecords": 30
+      "otherRetainedRecords": 33
     }
   },
   "checkout_confirmation": {
