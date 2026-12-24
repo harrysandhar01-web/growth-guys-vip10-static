@@ -368,6 +368,17 @@ class Projection:
                 child.props['style'] = style
         return found
 
+    def payment_highlight(self):
+        items = []
+        if self.adjustment is not None and Decimal(self.adjustment) > 0:
+            items.append('Interac e-Transfer savings: CAD ' + self.adjustment)
+        if self.bitcoin is not None and Decimal(self.bitcoin) > 0:
+            items.append('Bitcoin savings: CAD ' + self.bitcoin)
+        if not items:
+            return []
+        return [el('p', el('strong', 'Payment savings'), ' · '.join(items),
+                    style='margin:12px 0;padding:12px 14px;border:2px solid #12663b;border-radius:10px;background:#edf8ef;color:#123d27;font-weight:700')]
+
     def card(self, node):
         links = self.links(node)
         if self.relative in ('index.html', 'vip10/index.html'):
@@ -379,10 +390,8 @@ class Projection:
             evidence_note = [el('p', self.evidence_note, className='evidence-scope-note')] if self.evidence_note else []
             node.put(el('div',
                         el('h2', 'Growth Guys promo code: VIP10', **({'id': heading_id} if heading_id else {})),
-                        el('p', el('strong', self.benefit), ' ', self.method, ' · ',
-                           el('time', self.time, dateTime=self.record['observed_at'])),
-                        el('p', self.breakdown),
-                        el('p', self.scope),
+                        el('p', el('strong', 'Code: VIP10'), ' · Product: ', self.product, ' · Discount: CAD ', self.discount, ' (10%) · Verified: ', self.date, '.'),
+                        *self.payment_highlight(),
                         *evidence_note,
                         el('div', el('a', 'View dated VIP10 record', href=self.record['record_url'], style='min-height:48px;display:inline-flex;align-items:center'),
                            ' · ', el('a', evidence_label, href=self.record['evidence_url'], style='min-height:48px;display:inline-flex;align-items:center'),
@@ -393,10 +402,8 @@ class Projection:
         heading = el('h2', 'VIP10: 10% item discount verified at checkout' if self.checkout else 'VIP10: dated cart discount evidence', **({'id': heading_id} if heading_id else {}))
         evidence_note = [el('p', self.evidence_note, className='evidence-scope-note')] if self.evidence_note else []
         node.put(el('div', heading,
-                    el('p', el('strong', self.status + ' · Dated record')),
-                    el('p', self.benefit),
-                    el('p', self.method + ' · ', el('time', self.time, dateTime=self.record['observed_at'])),
-                    el('p', self.breakdown), el('p', self.scope),
+                    el('p', el('strong', 'Code: VIP10'), ' · Product: ', self.product, ' · Discount: CAD ', self.discount, ' (10%) · Verified: ', self.date, '.'),
+                    *self.payment_highlight(),
                     *evidence_note,
                     el('div', *links, className='reader-notice-links'),
                     className='current-projection-card'))
@@ -826,6 +833,9 @@ class Projection:
             current = el('section', id='current-record', className='current-record-refresh')
             self.card(current)
             result = result.replace('<!--VIP10_PRESERVED_OWNER_0-->', render(current), 1)
+        if self.relative in PRIMARY_PAGES:
+            result = re.sub(r'Checked before payment\.\s*No personal, contact, identity, address or payment details were entered, and no order or payment was submitted\.', '', result)
+            result = result.replace('affiliate statement', 'third-party statement')
             result = normalize_primary_current_modules(result, self.relative)
             migrated = 0
         for i, block in enumerate(blocks):

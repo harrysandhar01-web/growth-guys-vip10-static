@@ -29,7 +29,7 @@ for (const file of pages) {
     assert(block.includes(record.record_url), file + ': stale current record link');
     assert(!hasStaleDatedCopy(block) && !staleLegacyAmountPattern.test(block) && !/BPC-157/.test(block), file + ': stale current module field');
     if (/current-record-refresh|verification-record-summary|search-evidence-module/.test(block.split('>')[0])) {
-      assert(block.includes(record.total_cad), file + ': current total missing');
+      assert(block.includes(record.discount_cad), file + ': current discount missing');
     }
   }
   if (baseline) {
