@@ -174,6 +174,9 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund --prefix tools/independent-runner
           npm exec --prefix tools/independent-runner -- playwright install --with-deps chromium
+      - name: Give the first checkout a bounded head start on the shared nightly tick
+        if: github.event_name == 'schedule' && github.run_attempt == 1 && steps.exact_state.outputs.handoff_only != 'true'
+        run: node scripts/wait-for-growth10.mjs
       - name: Capture exact-code checkout safely with same-day guard
         if: (github.event_name == 'schedule' || inputs.mode == 'live')
         env:
