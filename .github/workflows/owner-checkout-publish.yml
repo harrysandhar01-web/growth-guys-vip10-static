@@ -1,18 +1,18 @@
-name: Owner approved automated checkout publication
+name: Owner checkout publication — VIP10
 on:
   workflow_dispatch:
     inputs:
       evidence_package:
         type: string
         required: true
-        description: Site-specific checkout package or operations/manual-checkout/<event>/observation.json
+        description: One screenshot at operations/manual-checkout/YYYY-MM-DD/checkout.webp or current public evidence image, or legacy package JSON
       owner_reason:
         type: string
-        required: true
+        required: false
         description: Owner's publication instruction for this verified observation
       owner_confirmed:
         type: boolean
-        required: true
+        required: false
         default: false
         description: I approve publication of this retained verified evidence
   repository_dispatch:
@@ -29,6 +29,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   authorize:
+    if: github.event_name != 'workflow_dispatch' || endsWith(inputs.evidence_package, '.json')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -270,3 +271,103 @@ jobs:
             pages-deploy-receipt.json
           if-no-files-found: error
           retention-days: 30
+
+  screenshot:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'harrysandhar01-web' && !endsWith(inputs.evidence_package, '.json')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      SITE_CODE: VIP10
+      SITE_ORIGIN: https://growthguysvip10.ca
+      CHECKOUT_CODE: VIP10
+      CHECKOUT_CONFIRMED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install screenshot reader
+        run: sudo apt-get update -qq && sudo apt-get install -y tesseract-ocr
+      - name: Accept one owner-submitted checkout screenshot
+        id: accept
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCREENSHOT: ${{ inputs.evidence_package }}
+        run: |
+          export RECEIVED_AT="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)"
+          echo "RECEIVED_AT=$RECEIVED_AT" >> "$GITHUB_ENV"
+          node scripts/validate-manual-screenshot.mjs
+      - name: Project new verification through the owner date publisher
+        if: steps.accept.outputs.replay == 'false'
+        run: |
+          node scripts/record-date-intake.mjs
+          node scripts/publish-owner-checkout-attestation.mjs
+          node scripts/build-public-record-indexes.mjs
+          node scripts/project-owner-date-only.mjs public
+          node scripts/guard-owner-date-only.mjs
+      - name: Build and validate public projections
+        run: |
+          node scripts/build-public-record-indexes.mjs
+          node scripts/sanitize-automated-checkout-tree.mjs public .pages-deploy
+          node scripts/validate-canonical-snapshot.mjs .pages-deploy
+          node scripts/validate-seo-snapshot.mjs .pages-deploy
+          if [[ "${{ steps.accept.outputs.replay }}" == true ]]; then
+            node scripts/validate-current-record-projection.mjs .pages-deploy
+            git diff --exit-code -- public/api/current-record.json public/owner-records
+          else
+            node scripts/validate-public-verification-status.mjs .pages-deploy
+          fi
+      - name: Preserve validated source and refuse stale snapshots
+        run: |
+          git fetch origin main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
+          if [[ "${{ steps.accept.outputs.replay }}" == false ]]; then
+            git config user.name 'GitHub Checkout Publication'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add public/
+            git diff --cached --quiet || git commit -m 'Publish screenshot-backed checkout confirmation'
+            git push origin HEAD:main
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./.pages-deploy
+      - uses: actions/deploy-pages@v4
+        id: deploy
+      - name: Verify live publication
+        env:
+          PAGES_DEPLOY_URL: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          export GITHUB_SHA="$(git rev-parse HEAD)"
+          if [[ "${{ steps.accept.outputs.replay }}" == true ]]; then
+            node scripts/confirm-live-publication.mjs
+            url=$(node -p 'require("./public/api/current-record.json").evidence_url')
+            curl -fsSL "$SITE_ORIGIN$url?check=$GITHUB_RUN_ID" -o /tmp/live-image
+            echo "$(node -p 'require("./manual-acceptance.json").sha')  /tmp/live-image" | sha256sum -c -
+          else
+            node scripts/confirm-live-publication.mjs
+          fi
+      - name: Submit changed URLs
+        if: steps.accept.outputs.replay == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export GITHUB_SHA="$(git rev-parse HEAD)"
+          true
+          node scripts/submit-indexnow.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: manual-publication-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            manual-acceptance.json
+            *readback-receipt.json
+            private-date-intake.json
