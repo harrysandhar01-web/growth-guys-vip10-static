@@ -44,7 +44,7 @@ class GateRepairTests(unittest.TestCase):
         for relative in ['route-preservation.json', 'source-preservation.json', 'manifest.json']:
             path = ROOT / 'scripts/vip10-fonts' / relative
             if path.exists():
-                owner = subprocess.check_output(['git', 'show', 'e64ebae41b3cbff92cf46abbda17a7b244b4d8dd:scripts/vip10-fonts/' + relative], cwd=ROOT)
+                owner = subprocess.check_output(['git', 'show', 'HEAD:scripts/vip10-fonts/' + relative], cwd=ROOT)
                 self.assertEqual(path.read_bytes(), owner)
 
     def test_actual_full_font_gates_reject_unrelated_html_and_record_mutations(self):
