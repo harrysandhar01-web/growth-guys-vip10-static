@@ -1,6 +1,7 @@
 """Run historical byte-level regressions with today's code, then check live inputs."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -42,7 +43,17 @@ if __name__ == '__main__':
             original = json.loads((site / manifest).read_text())
             current = json.loads((ROOT / manifest).read_text())
             receipt = Path('operations/accepted-checkout.json')
-            original['files'][str(receipt)] = dict(sha256=before[receipt], bytes=(ROOT / receipt).stat().st_size)
+            # Verify the pinned historical receipt at its original revision.
+            baseline = subprocess.check_output(
+                ['git', 'show', f'e64ebae41b3cbff92cf46abbda17a7b244b4d8dd:{receipt}'], cwd=ROOT)
+            original['files'][str(receipt)] = dict(sha256=hashlib.sha256(baseline).hexdigest(), bytes=len(baseline))
+            # Bind the rolling receipt to its authoritative package and validation.
+            accepted = json.loads((ROOT / receipt).read_bytes())
+            if accepted['observed_at'] != json.loads((ROOT / 'public/api/current-record.json').read_bytes())['observed_at']:
+                raise ValueError('Acceptance does not match current observation')
+            subprocess.run(['node', 'scripts/verify-checkout-acceptance.mjs'], cwd=ROOT, check=True,
+                           env=dict(os.environ, SITE_PROFILE='vip10', ACCEPTANCE_RECEIPT=str(receipt),
+                                    EVIDENCE_PACKAGE=accepted['evidence_package']))
             if original != current:
                 raise ValueError('Unexpected preservation manifest or accepted receipt change')
             for name in ('current-fonts', 'vip10-technical-display', 'vip10-gate-repair'):
