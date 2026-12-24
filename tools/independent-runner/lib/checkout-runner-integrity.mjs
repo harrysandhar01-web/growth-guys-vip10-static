@@ -23,7 +23,7 @@ export async function retainScreenshot({page, outputRoot, maxAttempts, allowed, 
   fs.mkdirSync(outputRoot, { recursive: true });
   for (let attempt=startAttempt; attempt<=maxAttempts; attempt++) {
     if (!allowed(attempt)) throw new Error('capture_attempt_policy_violation');
-    onAttempt(attempt); // Persist before capture so interruption cannot reset the five-attempt limit.
+    onAttempt(attempt); // Persist before capture so interruption cannot reset the capture budget.
     const file = outputRoot + '/checkout-' + attempt + '.png';
     if (fs.existsSync(file)) throw Error('original_screenshot_collision');
     try {

@@ -158,7 +158,7 @@
   "sourceRevision": "3bbaae840f59ad05531c7d3da3a6f7439dd6ad67",
   "siteOverrides": {
     "GITHUB_RUNNER.md": "7f6c591e7397aa8fd62a8f3450b652b8cbc3559f93b341d127c6780513498f6e",
-    "README.md": "2ac2f713df7317e747eddfe745e60b3c2dfc1aa55bb513953b6660eade0b6aa3",
+    "README.md": "83c03fc8ba46203014d72e751b8471d40c10a956aae1925352fc306632f8aa36",
     "config/merchant-access.vip10.json": "a53cbfec46254d038d4b49257e0cdb80f4520bb14e45141f0f3d40db71ccaba8",
     "docs/vancouver-official-time-20261217.md": "f00cb8b1af49ac9f8cddf52fb9e13782bc4629d2a1b158b3b9de7103ccde7ac1",
     "lib/checkout-actual-stage-adapter.mjs": "9e479a79f33c7d6ab00c400d8a0fa9767bbf0db34b8b3c6db215faea0f7510bf",
@@ -184,10 +184,11 @@
     "test/supervisor-policy.test.mjs": "f1752426f582315fb7a1edc4767dc7660f518fc04e1b6850452107c315f48aec",
     "test/supervisor-window.test.mjs": "cd8834d6584e436d7442a75f915a03239837cfd0cca2363ed1112093cfef41cc",
     "test/vancouver-timezone.test.mjs": "c6eec6a4d6df811e221c88d1fbbe0abcc33a33641ec21856e46c6192211cb9e2",
-    "lib/checkout-runner-integrity.mjs": "ec03157a7a416c0e6d2813d29f973f840e5d8b85a2a6700a8883973d3c9e2031",
+    "lib/checkout-runner-integrity.mjs": "fc3979d30846ffd84145e22e3ef04e9f985ce216171eb8533e276ad3fe28d9bc",
     "test/autonomous-recovery-rehearsal.test.mjs": "a8c1c7dad7e96d910e14f0d9f3eb4ffafd05eecd3bdeaa5c961f2677c8f8788c",
     "test/checkout-runner-integrity.test.mjs": "b83c55e8276682b13518f6fd4fda0205ea0c624bffabc6d57fd9ba2743d78b85",
     "test/github-watchdog-active-recovery.test.mjs": "c6a519894fdaf374eb85015797bae3cf4d1b4cb10df38accf1cf027014d260ec",
-    "test/checkout-capture-handoff.test.mjs": "36f3186a99e42e49e75cc0dd8e6a683af4c0700308670e49e2e31ec760f99f2d"
+    "test/checkout-capture-handoff.test.mjs": "36f3186a99e42e49e75cc0dd8e6a683af4c0700308670e49e2e31ec760f99f2d",
+    "scripts/github-site-recovery.mjs": "b50c76db6fdb87194c6bea31e1795b1368d24d092cc66290d948c29ef531fe4a"
   }
 }

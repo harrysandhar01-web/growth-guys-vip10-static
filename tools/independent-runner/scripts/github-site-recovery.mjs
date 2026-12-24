@@ -110,7 +110,7 @@ export async function siteRecoveryMain(env = process.env, { apiOverride, collect
     const reservation = await reserveSiteRecovery({ api: ownApi, profile, dateKey: timing.dateKey, kind: 'missed-run', sourceRunId: '0', sha: self.head_sha });
     receipt.reservation = reservation;
     receipt.shouldRun = reservation.allowed;
-    if (reservation.allowed) receipt.localExecution = { status: 'durably_reserved_existing_engine_output_not_execution', checkpointRunId: String(self.id), guard: { profile, dateKey: timing.dateKey, sourceSha: self.head_sha, reservationRef: reservation.ref }, runtimeMaxSiteAttempts: 6, runtimeMaxCaptureAttempts: 5 };
+    if (reservation.allowed) receipt.localExecution = { status: 'durably_reserved_existing_engine_output_not_execution', checkpointRunId: String(self.id), guard: { profile, dateKey: timing.dateKey, sourceSha: self.head_sha, reservationRef: reservation.ref }, runtimeMaxSiteAttempts: 6, runtimeMaxCaptureAttempts: 7 };
   }
   receipt.recoveryOutcome = recoveryOutcome({ result, plan: receipt.stagePlan || receipt.publicationPlan, state: receipt.recoveryState, request: receipt.stageRequest || receipt.publicationRequest || receipt.localExecution, missing, execution });
   return persistSiteRecoveryReceipt(receipt, env);
