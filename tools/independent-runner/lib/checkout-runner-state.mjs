@@ -38,7 +38,7 @@ export function recordRows(value) {
   return value && typeof value === 'object' ? [value] : [];
 }
 export function recordAccepted(row, code, dateKey) {
-  return row?.code === code && ['Verified at checkout', 'accepted'].includes(row.status)
+  return row?.code === code && ['Verified at Checkout', 'Verified at checkout', 'accepted'].includes(row.status)
     && localDate(row.observed_at || row.observedAt || row.checkedAt) === dateKey;
 }
 export function verifyLaneRows(rows, profile, code) {
@@ -50,7 +50,7 @@ export function productKey(url) {
   try { const u = new URL(url); return u.origin + u.pathname.replace(/\/+$/, '').toLowerCase(); } catch { return null; }
 }
 export function rotationOrder(candidates, rows) {
-  const accepted = rows.filter(r => ['Verified at checkout', 'accepted'].includes(r.status))
+  const accepted = rows.filter(r => ['Verified at Checkout', 'Verified at checkout', 'accepted'].includes(r.status))
     .sort((a, b) => Date.parse(b.observed_at || b.observedAt || b.checkedAt) - Date.parse(a.observed_at || a.observedAt || a.checkedAt));
   const previous = accepted[0];
   const lastUsed = c => {

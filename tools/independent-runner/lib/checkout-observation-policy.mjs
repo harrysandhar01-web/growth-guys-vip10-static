@@ -1,5 +1,5 @@
 import { localDate } from './checkout-runner-integrity.mjs';
-const accepted = row => ['accepted', 'Verified at checkout'].includes(row?.status);
+const accepted = row => ['accepted', 'Verified at Checkout', 'Verified at checkout'].includes(row?.status);
 const observed = row => row.observed_at || row.observedAt || row.checkedAt;
 const productKey = url => { try { const u = new URL(url); return u.origin + u.pathname.replace(/\/+$/, '').toLowerCase(); } catch { return null; } };
 const matches = (candidate, row) => {

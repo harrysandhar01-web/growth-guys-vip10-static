@@ -67,7 +67,7 @@ export function classifySite({ profile, dateKey, checkpoint, run, jobs = [], job
   const accepted = artifacts.find(item => item.name === 'automated-checkout-acceptance' && !item.expired);
   if (!accepted) return classified('evidence', 'missing-artifact', 'Actions_success_is_not_accepted_checkout_evidence');
   if (!receipts.length) return classified('publication', 'missing-receipt', 'accepted_evidence_is_not_publication');
-  if (!publicRecord || publicRecord.code !== SITES[profile].code || publicRecord.status !== 'Verified at checkout') return classified('readback', 'invalid-public-record', 'exact_site_code_and_checkout_status_required');
+  if (!publicRecord || publicRecord.code !== SITES[profile].code || !['Verified at Checkout', 'Verified at checkout'].includes(publicRecord.status)) return classified('readback', 'invalid-public-record', 'exact_site_code_and_checkout_status_required');
   const identity = receipts.find(receipt => receipt.sourceRunId === String(run.id) && receipt.sourceSha === run.head_sha && receipt.recordReference === publicRecord.record_reference && receipt.deploymentId);
   if (!identity) return classified('publication', 'missing-receipt', 'matching_source_SHA_record_and_deployment_receipt_required');
   if (localTime(publicRecord.observed_at).dateKey !== dateKey) return classified('readback', 'stale', 'public_observation_not_intended_business_date');

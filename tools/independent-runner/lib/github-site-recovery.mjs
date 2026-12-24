@@ -40,8 +40,8 @@ export function missedRunDecision({ profile, dateKey, schedule, now, runCreatedA
   if (timing.dateKey !== dateKey) return deny('nominal_business_date_mismatch');
   if (!inventoryComplete || !Array.isArray(runs)) return deny('complete_due_run_inventory_required');
   if (!currentRecord || currentRecord.code !== SITES[profile].code || !Number.isFinite(Date.parse(currentRecord.observed_at))) return deny('authoritative_same_site_current_record_required');
-  if (['Verified at checkout', 'accepted'].includes(currentRecord.status) && vancouverLocalTime(currentRecord.observed_at).dateKey === dateKey) return deny('accepted_same_date_no_repeat');
-  if (['Verified at checkout', 'accepted'].includes(currentRecord.status) && vancouverLocalTime(currentRecord.observed_at).dateKey > dateKey) return deny('newer_accepted_record_no_repeat');
+  if (['Verified at Checkout', 'Verified at checkout', 'accepted'].includes(currentRecord.status) && vancouverLocalTime(currentRecord.observed_at).dateKey === dateKey) return deny('accepted_same_date_no_repeat');
+  if (['Verified at Checkout', 'Verified at checkout', 'accepted'].includes(currentRecord.status) && vancouverLocalTime(currentRecord.observed_at).dateKey > dateKey) return deny('newer_accepted_record_no_repeat');
   if (merchantStop?.cleared !== true) return deny('known_HTTP403_security_stop_no_retry');
   // Runs supplied here have been authenticated and exclude completed skipped checkpoint lanes.
   if (runs.length) return deny('due_run_exists_no_full_run_retry');

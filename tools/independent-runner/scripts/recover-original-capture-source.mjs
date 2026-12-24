@@ -160,7 +160,7 @@ export async function recoverOriginalCaptureSource(env = process.env, { api } = 
     const currentPath = path.resolve(env.CURRENT_RECORD_PATH || path.join(env.SITE_SOURCE_ROOT || '.', 'public/api/current-record.json'));
     const current = JSON.parse(originalFile(currentPath));
     requireThat(current.code === cfg.code && (!current.profileId || current.profileId === profile) && (!current.profile || current.profile === profile)
-      && ['Verified at checkout', 'accepted'].includes(current.status) && Number.isFinite(Date.parse(current.observed_at))
+      && ['Verified at Checkout', 'Verified at checkout', 'accepted'].includes(current.status) && Number.isFinite(Date.parse(current.observed_at))
       && typeof current.record_reference === 'string' && current.record_reference, 'authoritative_local_current_record_required');
     if (Date.parse(current.observed_at) >= Date.parse(pkg.observedAt)) {
       return finish('original_capture_superseded_nonpublishing', { packageSha256: ledger.packageSha256,
@@ -186,7 +186,7 @@ export async function recoverOriginalCaptureSource(env = process.env, { api } = 
     const latestCurrent = JSON.parse(originalFile(currentPath));
     if (JSON.stringify(latestCurrent) !== JSON.stringify(current)) {
       requireThat(latestCurrent.code === cfg.code && (!latestCurrent.profileId || latestCurrent.profileId === profile)
-        && (!latestCurrent.profile || latestCurrent.profile === profile) && ['Verified at checkout', 'accepted'].includes(latestCurrent.status)
+        && (!latestCurrent.profile || latestCurrent.profile === profile) && ['Verified at Checkout', 'Verified at checkout', 'accepted'].includes(latestCurrent.status)
         && Number.isFinite(Date.parse(latestCurrent.observed_at)) && typeof latestCurrent.record_reference === 'string'
         && latestCurrent.record_reference, 'authoritative_local_current_record_changed_invalid');
       if (Date.parse(latestCurrent.observed_at) >= Date.parse(pkg.observedAt)) {

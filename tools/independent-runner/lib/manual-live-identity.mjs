@@ -46,7 +46,7 @@ export function assertManualLiveContext(env, run) {
 export function manualLiveCurrentDecision(record, identity) {
   demand(record?.code === SITE_DESTINATIONS[identity.profile]?.code
     && typeof record.observed_at === 'string' && Number.isFinite(Date.parse(record.observed_at)), 'authoritative_same_site_record_required');
-  if (['Verified at checkout', 'accepted'].includes(record.status) && vancouverDateKey(record.observed_at) >= identity.dateKey)
+  if (['Verified at Checkout', 'Verified at checkout', 'accepted'].includes(record.status) && vancouverDateKey(record.observed_at) >= identity.dateKey)
     return { shouldRun: false, reason: 'accepted_same_date_or_newer_no_repeat' };
   return { shouldRun: true, reason: 'authenticated_manual_live_original' };
 }

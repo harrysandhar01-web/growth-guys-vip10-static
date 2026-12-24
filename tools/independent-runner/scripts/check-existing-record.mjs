@@ -10,7 +10,7 @@ const get=async relative=>{ const url=new URL(relative,origin);url.searchParams.
 const errors=[],surfaces=[];
 const first=await get('/api/current-record.json');
 const record=JSON.parse(first.bytes);
-if(record.code!==code || record.status!=='Verified at checkout' || !record.record_reference || !Number.isFinite(Date.parse(record.observed_at)))throw Error('accepted_current_record_required');
+if(record.code!==code || !['Verified at Checkout','Verified at checkout'].includes(record.status) || !record.record_reference || !Number.isFinite(Date.parse(record.observed_at)))throw Error('accepted_current_record_required');
 for(const route of ['/api/current-record','/api/current-record/','/owner-records/current.json']) {
  try {const r=await get(route),obj=JSON.parse(r.bytes);for(const field of ['code','record_reference','observed_at','product_name','subtotal_cad','discount_cad','total_cad'])if(obj[field]!==record[field])throw Error('alias_mismatch:'+field);surfaces.push({route,status:r.status,matched:true});}catch(e){errors.push(String(e.message));}
 }

@@ -13,6 +13,7 @@ test('missed original tick can run only the existing same-date engine after auth
 for (const [label, patch, reason] of [
   ['known403', { merchantStop: { cleared: false } }, 'known_HTTP403_security_stop_no_retry'],
   ['accepted same date', { currentRecord: { ...base.currentRecord, observed_at: '2026-12-17T05:02:00Z' } }, 'accepted_same_date_no_repeat'],
+  ['production title case same date', { currentRecord: { ...base.currentRecord, status: 'Verified at Checkout', observed_at: '2026-12-17T05:02:00Z' } }, 'accepted_same_date_no_repeat'],
   ['newer accepted record after delayed tick', { now: '2026-12-18T05:05:00Z', runCreatedAt: '2026-12-17T04:05:00Z', currentRecord: { ...base.currentRecord, observed_at: '2026-12-18T04:06:00Z' } }, 'newer_accepted_record_no_repeat'],
   ['active original', { runs: [{ id: 1, status: 'queued' }] }, 'due_run_exists_no_full_run_retry'],
   ['failed original', { runs: [{ id: 1, status: 'completed', conclusion: 'failure' }] }, 'due_run_exists_no_full_run_retry'],

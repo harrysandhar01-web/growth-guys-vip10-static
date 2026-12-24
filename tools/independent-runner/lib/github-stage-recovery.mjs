@@ -57,7 +57,7 @@ export function stageRecoveryPlan({ profile, dateKey, result, observation, state
   if (observation.acceptedReceipt) return deny('accepted_original_uses_publication_only');
   const current = observation.publicRecord;
   if (!current || current.code !== SITES[profile].code || !Number.isFinite(Date.parse(current.observed_at))) return deny('authoritative_same_site_current_record_required');
-  if (['Verified at checkout', 'accepted'].includes(current.status) && (state?.handoffBound ? Date.parse(current.observed_at) >= Date.parse(state.observedAt) : localTime(current.observed_at).dateKey >= dateKey)) return deny('accepted_same_date_or_newer_no_repeat');
+  if (['Verified at Checkout', 'Verified at checkout', 'accepted'].includes(current.status) && (state?.handoffBound ? Date.parse(current.observed_at) >= Date.parse(state.observedAt) : localTime(current.observed_at).dateKey >= dateKey)) return deny('accepted_same_date_or_newer_no_repeat');
   if (['in-progress', 'queued'].includes(result.condition) && !(result.condition === 'queued' && result.ageMinutes >= 10)) return deny('original_execution_still_within_bound');
   if (run.status !== 'completed') {
     if (result.condition !== 'stalled' && !(result.condition === 'queued' && result.ageMinutes >= 10)) return deny('terminal_original_or_bounded_stall_required');

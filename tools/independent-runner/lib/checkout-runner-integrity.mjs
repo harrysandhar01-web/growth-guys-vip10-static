@@ -5,7 +5,7 @@ import { inspectOriginalPng } from './screenshot-image.mjs';
 
 export function localDate(value) { try { return vancouverDateKey(value); } catch { return null; } }
 export function alreadyVerified(record, code, dateKey) {
-  return record?.code === code && ['Verified at checkout', 'accepted'].includes(record.status)
+  return record?.code === code && ['Verified at Checkout', 'Verified at checkout', 'accepted'].includes(record.status)
     && localDate(record.observed_at || record.observedAt || record.checkedAt) === dateKey;
 }
 export function merchantBlocked(status, text) {
