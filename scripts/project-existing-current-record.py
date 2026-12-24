@@ -40,7 +40,7 @@ VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
         'link', 'meta', 'param', 'source', 'track', 'wbr'}
 OWNER = re.compile(r'<!--\s*OWNER_RECORD_START\s*-->[\s\S]*?<!--\s*OWNER_RECORD_END\s*-->')
 HOST = 'https://growthguysvip10.ca'
-HOME_SEARCH_TITLE = 'Growth Guys Promo Code VIP10 | 10% Off'
+HOME_SEARCH_TITLE = 'Growth Guys VIP10 Promo & Coupon Code | 10% Off'
 DESK_TITLE_SUFFIX = ' | The VIP10 Verification Desk'
 SCREENSHOT_LIMITATION_REF = 'vip10-checkout-20261216052600-49727167244'
 SCREENSHOT_LIMITATION_NOTE = ('Evidence note: The linked screenshot shows three MOTS-c items, CAD $360.00 subtotal, '
@@ -909,6 +909,44 @@ def sync_current_sitemap(public, record, dry_run=False):
     print(f'{updated_count} current sitemap modification dates {"would be synchronized" if dry_run else "synchronized"}; historical URLs untouched')
 
 
+def refresh_archive_coverage(public, dry_run=False):
+    """Replace the stale September/October snapshot with retained-feed coverage."""
+    path = public / 'verification-archive/index.html'
+    feed = json.loads((public / 'verification-feed.json').read_text())
+    records = feed.get('records', [])
+    observed = {}
+    for item in records:
+        raw = item.get('checkedAt')
+        if not raw:
+            continue
+        try:
+            day = datetime.fromisoformat(raw.replace('Z', '+00:00')).astimezone(timezone(timedelta(hours=-7))).date()
+        except ValueError:
+            continue
+        observed.setdefault(day.isoformat(), item)
+    start = datetime(2026, 9, 1, tzinfo=timezone.utc).date()
+    end = datetime(2026, 12, 24, tzinfo=timezone.utc).date()
+    cards = []
+    day = start
+    while day <= end:
+        item = observed.get(day.isoformat())
+        label = day.strftime('%b %-d')
+        if item:
+            evidence = item.get('evidenceUrl') or ''
+            href = f' href="{escape(evidence, quote=True)}" target="_blank" rel="noopener noreferrer"' if evidence else ''
+            cards.append(f'<a class="calendar-day has-event accepted" role="listitem" aria-label="{label}: retained verification record" href="{escape(evidence, quote=True)}" target="_blank" rel="noopener noreferrer"><span>{label}</span><b>Accepted · evidence</b></a>')
+        else:
+            cards.append(f'<div class="calendar-day neutral" role="listitem" aria-label="{label}: site maintenance"><span>{label}</span><b>Site maintenance</b></div>')
+        day += timedelta(days=1)
+    replacement = ('<div class="verification-calendar" role="list" aria-label="September through December 2026 retained verification coverage">' + ''.join(cards) + '</div>')
+    html = path.read_text()
+    updated = re.sub(r'<div class="verification-calendar"[\s\S]*?</div></div>', replacement + '</div>', html, count=1)
+    updated = updated.replace('30-day record map', 'September–December 2026 record map')
+    if updated != html and not dry_run:
+        path.write_text(updated)
+    print(json.dumps({'archive_coverage_updated': updated != html, 'maintenance_days': sum(1 for d in (start + timedelta(days=i) for i in range((end-start).days+1)) if d.isoformat() not in observed)}))
+
+
 def project_current_record_detail(public, record):
     """Project the verified screenshot note into this record's derived HTML only."""
     if record.get('record_reference') != SCREENSHOT_LIMITATION_REF:
@@ -1244,6 +1282,7 @@ def main():
         print(path.relative_to(public).as_posix())
     print(f'{len(changed)} existing routes {"would be updated" if args.dry_run else "updated"}; accepted JSON/evidence, owner blocks and history untouched')
     sync_current_sitemap(public, record, args.dry_run)
+    refresh_archive_coverage(public, args.dry_run)
     if not args.dry_run:
         # Reapply independently retained owner confirmation and actual page-edit
         # dates after record projection; never replace observation evidence.

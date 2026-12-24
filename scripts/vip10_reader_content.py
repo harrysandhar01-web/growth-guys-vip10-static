@@ -2,8 +2,8 @@
 from decimal import Decimal
 IDENTITY_PAGES = {'about-the-desk/index.html', 'editorial-policy/index.html', 'disclaimer/index.html'}
 PRIMARY_PAGES = {'index.html', 'vip10/index.html'}
-HOME_HEADING = 'Growth Guys Promo Code VIP10 — 10% Off, Verified at Checkout'
-VIP_HEADING = 'VIP10 Canada: 10% eligible-subtotal checkout evidence'
+HOME_HEADING = 'Growth Guys VIP10 Promo & Coupon Code — 10% Off'
+VIP_HEADING = 'VIP10 Canada Coupon Code: 10% Off Eligible Items'
 DISCLOSURE = ('The VIP10 Verification Desk publishes dated VIP10 checkout records at growthguysvip10.ca. '
               'It is not the Growth Guys merchant and does not handle orders or payments.')
 ROLE_LABELS = {
@@ -30,15 +30,24 @@ def reader_section(p, el):
         rows.append(('Interac e-Transfer savings', f'CAD {p.adjustment}'))
     if p.bitcoin is not None and Decimal(p.bitcoin) > 0:
         rows.append(('Bitcoin savings', f'CAD {p.bitcoin}'))
+    savings = [el('div', el('dt', label), el('dd', value)) for label, value in rows]
     return el('section',
-        el('h2', 'VIP10', id='vip10-canada-proof-heading'),
-        el('p', el('strong', 'Code: VIP10'), ' · Product: ', context, ' · Discount: CAD ', p.discount, ' (10%).'),
-        el('dl', *[el('div', el('dt', label), el('dd', value)) for label, value in rows],
-           **{'aria-label': 'Accepted VIP10 checkout amounts in Canadian dollars'}),
-        el('p', el('a', 'View dated record', href=r['record_url']), ' · ',
-           el('a', 'View original checkout evidence', href=r['evidence_url']), ' · ',
-           el('a', 'Browse archives', href='/verification-archive/')),
-        el('h3', 'Publisher'), el('p', DISCLOSURE),
+        el('h2', 'Save with VIP10', id='vip10-canada-proof-heading'),
+        el('p', 'Use VIP10 at checkout to save 10% on the eligible item subtotal.'),
+        el('div',
+            el('article', el('h3', 'Your current savings'),
+                el('dl', *savings, **{'aria-label': 'Current VIP10 savings in Canadian dollars'}),
+                className='customer-card customer-card--savings'),
+            el('article', el('h3', 'How to use VIP10'),
+                el('ol', el('li', 'Add eligible items to your cart.'),
+                   el('li', 'Enter VIP10 at checkout.'),
+                   el('li', 'Confirm the discount before completing payment.')),
+                className='customer-card'),
+            className='customer-card-grid'),
+        el('p', el('a', 'View the dated checkout record', href=r['record_url']), ' · ',
+           el('a', 'View the original checkout screenshot', href=r['evidence_url']), ' · ',
+           el('a', 'Browse past records', href='/verification-archive/')),
+        el('p', DISCLOSURE, className='customer-boundary'),
         className='reader-notice vip10-canada-proof', **{'aria-labelledby': 'vip10-canada-proof-heading'})
 
 
