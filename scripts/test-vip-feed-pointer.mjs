@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-for (const scenario of ['current', 'duplicate', 'wrong evidence', 'preview']) {
+for (const scenario of ['current', 'confirmation', 'duplicate', 'wrong evidence', 'preview']) {
   test('VIP10 feed projection: ' + scenario, t => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vip-feed-'));
     t.after(() => fs.rmSync(root, {recursive:true, force:true}));
@@ -18,12 +18,13 @@ for (const scenario of ['current', 'duplicate', 'wrong evidence', 'preview']) {
     const row = {recordReference:id, code:'VIP10', checkedAt:'2026-12-24T04:14:43.166Z',
       recordUrl:'/owner-records/'+id+'/', evidenceUrl:'/evidence/test.webp', status:'accepted'};
     write('api/current-record.json', {code:'VIP10', record_reference:id, observed_at:row.checkedAt,
-      record_url:row.recordUrl, evidence_url:row.evidenceUrl, observation_type:'checkout', verification_date:'2026-12-23'});
+      record_url:row.recordUrl, evidence_url:row.evidenceUrl, observation_type:'checkout', verification_date:'2026-12-23',
+      checkout_confirmation: scenario === 'confirmation' ? {code:'VIP10',verification_date:'2026-12-23'} : undefined});
     if (scenario === 'wrong evidence') row.evidenceUrl = '/evidence/other.webp';
     if (scenario === 'preview') row.status = 'local_validation_only';
     const records = [row, {recordReference:'older', observation_scope:'cart'}];
     if (scenario === 'duplicate') records.push(row);
-    const feed = {records, current_record_reference:'older', health:{retainedRecordCount:1}};
+    const feed = {records, checkout_confirmation:{code:'VIP10',verification_date:'2026-12-22'}, current_record_reference:'older', health:{retainedRecordCount:1}};
     const aliases = ['verification-feed.json','api/verification-feed.json'];
     for (const file of aliases) write(file,feed);
     const build = () => execFileSync(process.execPath,['scripts/build-public-record-indexes.mjs',root],{stdio:'pipe'});
@@ -33,7 +34,9 @@ for (const scenario of ['current', 'duplicate', 'wrong evidence', 'preview']) {
     for (const file of aliases) assert.equal(read(file),first);
     const result = JSON.parse(first);
     assert.deepEqual(result.records,records);
-    if (scenario !== 'current') return assert.deepEqual(result,feed);
+    if (!['current','confirmation'].includes(scenario)) return assert.deepEqual(result,feed);
+    assert.deepEqual(result.checkout_confirmation, scenario === 'confirmation' ?
+      {code:'VIP10',verification_date:'2026-12-23'} : undefined);
     assert.equal(result.current_verification_date,'2026-12-23');
     assert.equal(result.health.retainedRecordCount,2);
     for (const key of ['currentCheckoutConfirmation','latestRecordedRecord','lastAcceptedResult'])

@@ -70,7 +70,16 @@ class GuideLinkTests(unittest.TestCase):
                     # The current promo-only example no longer carries these
                     # editorial links. Exact four-link repair is tested below.
                     current = json.loads((REPO / 'public/api/current-record.json').read_text())
-                    self.assertEqual(current.get('verification_date_precision'), 'date')
+                    if current.get('verification_date_precision') == 'date':
+                        self.assertFalse(current.get('observed_at'))
+                    else:
+                        self.assertEqual(current['code'], 'VIP10')
+                        self.assertEqual(current['observation_type'], 'checkout')
+                        self.assertEqual(current['observed_time_precision'], 'milliseconds')
+                        self.assertEqual(current['timestamp_precision'], 'milliseconds')
+                        self.assertRegex(current['observed_at'], r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$')
+                        self.assertTrue(current['record_reference'])
+                        self.assertIn(current['record_reference'].encode(), raw)
         with tempfile.TemporaryDirectory() as d:
             public = fixture(Path(d))
             links.integrate(public)

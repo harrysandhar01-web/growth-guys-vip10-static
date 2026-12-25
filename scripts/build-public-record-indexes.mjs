@@ -102,6 +102,12 @@ function refreshCheckoutFeed() {
   const date = current.verification_date || current.public_verification_date ||
     current.checkout_confirmation?.verification_date;
   if (feed.current_record_reference !== current.record_reference) delete feed.built_at;
+  const confirmation = current.checkout_confirmation;
+  if (confirmation && confirmation.code === code && confirmation.verification_date === date && date) {
+    feed.checkout_confirmation = confirmation;
+  } else {
+    delete feed.checkout_confirmation;
+  }
   feed.current_record_reference = current.record_reference;
   if (date) feed.current_verification_date = date;
   else delete feed.current_verification_date;
