@@ -1,11 +1,11 @@
 {
-  "latest": "vip10-checkout-20261224041443-51508018312",
+  "latest": "vip10-checkout-20261225064758-51742529034",
   "profile": "vip10",
   "code": "VIP10",
-  "observedAt": "2026-12-24T04:14:43.166Z",
-  "submittedAt": "2026-12-24T04:19:45.101Z",
+  "observedAt": "2026-12-25T06:47:58.773Z",
+  "submittedAt": "2026-12-25T06:50:43.884Z",
   "mode": "new",
-  "previousReference": "vip10-checkout-20261223152554-51371303442",
-  "evidenceEventKey": "vip10-2026-12-23-laptop-1798085683166",
+  "previousReference": "vip10-checkout-20261224041443-51508018312",
+  "evidenceEventKey": "vip10-2026-12-25-laptop-1798181278773",
   "publicationPhase": "published"
 }

@@ -1,0 +1,18 @@
+{
+  "status": "validated_checkout_candidate",
+  "profile": "vip10",
+  "code": "VIP10",
+  "event_key": "vip10-2026-12-25-laptop-1798181278773",
+  "observed_at": "2026-12-25T06:47:58.773Z",
+  "authoritative_previous_record_reference": "vip10-checkout-20261224041443-51508018312",
+  "supplied_previous_record_reference": "vip10-checkout-20261224041443-51508018312",
+  "lineage_reconciled": false,
+  "package_sha256": "a72c5600d21ebabfb0c734212a2d812323110404b3636b910cbaae30185f590e",
+  "screenshot_sha256": "28ed06398f44ac14718c361bc3a730c5c1b73f2d527587e6e0f739bdf4c9eda3",
+  "subtotal": "40.00",
+  "discount": "4.00",
+  "shipping": "20.00",
+  "currency_fee_discount": "3.60",
+  "total": "52.40",
+  "validated_at": "2026-12-25T06:48:50.956Z"
+}

@@ -2,12 +2,36 @@
   "schema_version": "1.0",
   "site": "VIP10",
   "canonical_origin": "https://growthguysvip10.ca",
-  "current_record_reference": "vip10-checkout-20261224041443-51508018312",
-  "current_observed_at": "2026-12-24T04:14:43.166Z",
+  "current_record_reference": "vip10-checkout-20261225064758-51742529034",
+  "current_observed_at": "2026-12-25T06:47:58.773Z",
   "current_record_url": "https://growthguysvip10.ca/api/current-record.json",
   "scope": "Derived index of existing public records only; not a new verification or an independent validation. Historical corrections may have multiple references for one observation.",
-  "evidence_count": 67,
+  "evidence_count": 69,
   "evidence": [
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-12-24-vip10-tb500-laptop-1798181278773/checkout-final.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "28ed06398f44ac14718c361bc3a730c5c1b73f2d527587e6e0f739bdf4c9eda3",
+      "bytes": 40872,
+      "record_references": [
+        "vip10-checkout-20261225064758-51742529034"
+      ],
+      "declared_hashes": [
+        "28ed06398f44ac14718c361bc3a730c5c1b73f2d527587e6e0f739bdf4c9eda3"
+      ],
+      "declared_hash_match": true
+    },
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/2026-12-24-vip10-tb500-laptop-1798181278773/source-excerpt.html",
+      "availability": "file_present_in_snapshot",
+      "sha256": "541cf50cb4d386fe0b9f6e415197d2fa22a66ed5c817c990997874361ed2755d",
+      "bytes": 853,
+      "record_references": [
+        "vip10-checkout-20261225064758-51742529034"
+      ],
+      "declared_hashes": [],
+      "declared_hash_match": null
+    },
     {
       "evidence_url": "https://growthguysvip10.ca/evidence/2026-12-23-vip10-hcg7000-laptop-1798085683166/checkout-final.webp",
       "availability": "file_present_in_snapshot",
