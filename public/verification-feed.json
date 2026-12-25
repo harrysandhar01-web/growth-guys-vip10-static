@@ -1305,6 +1305,26 @@
       "bitcoinAdjustment": "0.00",
       "paymentMethod": "Interac e-Transfer",
       "evidenceUrl": "/evidence/2026-12-23-vip10-hcg7000-laptop-1798085683166/checkout-final.webp"
+    },
+    {
+      "recordReference": "vip10-checkout-20261225064758-51742529034",
+      "recordUrl": "/owner-records/vip10-checkout-20261225064758-51742529034/",
+      "checkedAt": "2026-12-25T06:47:58.773Z",
+      "status": "accepted",
+      "recordType": "Verified at checkout",
+      "productName": "TB-500 5mg - Single vial",
+      "currency": "CAD",
+      "code": "VIP10",
+      "cartSubtotal": "40.00",
+      "discountAmount": "4.00",
+      "displayedTotal": "52.40",
+      "shipping": "20.00",
+      "currencyFeeDiscount": "3.60",
+      "paymentAdjustmentLabel": "Interac e-Transfer discount",
+      "bitcoinAdjustment": "0.00",
+      "paymentMethod": "Interac e-Transfer",
+      "quantity": 1,
+      "evidenceUrl": "/evidence/2026-12-24-vip10-tb500-laptop-1798181278773/checkout-final.webp"
     }
   ],
   "health": {
@@ -1366,7 +1386,7 @@
   },
   "checkout_confirmation": {
     "code": "VIP10",
-    "verification_date": "2026-12-23",
+    "verification_date": "2026-12-25",
     "status": "Verified at Checkout"
   },
   "current_record_reference": "vip10-confirmation-20261220",
