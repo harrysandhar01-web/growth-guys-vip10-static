@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-for (const scenario of ['current', 'confirmation', 'duplicate', 'wrong evidence', 'preview']) {
+for (const scenario of ['current', 'confirmation', 'stale alias', 'API correction', 'API duplicate', 'newer accepted', 'duplicate', 'wrong evidence', 'preview']) {
   test('VIP10 feed projection: ' + scenario, t => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vip-feed-'));
     t.after(() => fs.rmSync(root, {recursive:true, force:true}));
@@ -27,14 +27,27 @@ for (const scenario of ['current', 'confirmation', 'duplicate', 'wrong evidence'
     const feed = {records, checkout_confirmation:{code:'VIP10',verification_date:'2026-12-22'}, current_record_reference:'older', health:{retainedRecordCount:1}};
     const aliases = ['verification-feed.json','api/verification-feed.json'];
     for (const file of aliases) write(file,feed);
+    if (scenario === 'stale alias') write(aliases[1], {...feed, records:records.slice(1)});
+    if (scenario === 'API correction') write(aliases[1], {...feed, records:[{...row, evidenceUrl:'/corrected.webp'}]});
+    if (scenario === 'API duplicate') write(aliases[1], {...feed, records:[row,row]});
+    if (scenario === 'newer accepted') {
+      records.push({...row,recordReference:'newer',checkedAt:'2026-12-25T05:00:00Z'});
+      for (const file of aliases) write(file,feed);
+    }
     const build = () => execFileSync(process.execPath,['scripts/build-public-record-indexes.mjs',root],{stdio:'pipe'});
+    if (['API correction','API duplicate','newer accepted'].includes(scenario)) {
+      const before = aliases.map(read);
+      assert.throws(build, scenario === 'newer accepted' ? /newer_accepted_feed_record/ : /api_feed_history_conflict/);
+      assert.deepEqual(aliases.map(read), before);
+      return;
+    }
     build();
     const first = read(aliases[0]);
     build();
     for (const file of aliases) assert.equal(read(file),first);
     const result = JSON.parse(first);
     assert.deepEqual(result.records,records);
-    if (!['current','confirmation'].includes(scenario)) return assert.deepEqual(result,feed);
+    if (!['current','confirmation','stale alias'].includes(scenario)) return assert.deepEqual(result,feed);
     assert.deepEqual(result.checkout_confirmation, scenario === 'confirmation' ?
       {code:'VIP10',verification_date:'2026-12-23'} : undefined);
     assert.equal(result.current_verification_date,'2026-12-23');

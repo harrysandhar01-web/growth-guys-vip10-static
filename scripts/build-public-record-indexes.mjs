@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {boundDateOnly,projectDateOnlyCurrent} from './date-only-current.mjs';
@@ -96,6 +97,22 @@ function refreshCheckoutFeed() {
       row.recordUrl !== current.record_url || row.evidenceUrl !== current.evidence_url) {
     console.warn('vip10_current_feed_identity_mismatch');
     return;
+  }
+  // Derived pointers must never replace newer history or erase API-only evidence.
+  const apiPath = 'api/verification-feed.json';
+  if (fs.existsSync(path.join(root, apiPath))) {
+    const existing = read(apiPath);
+    const remaining = [...feed.records];
+    if (!Array.isArray(existing?.records)) throw Error('vip10_api_feed_inventory_invalid');
+    for (const item of existing.records) {
+      const index = remaining.findIndex(candidate => isDeepStrictEqual(candidate, item));
+      if (index < 0) throw Error('vip10_api_feed_history_conflict');
+      remaining.splice(index, 1);
+    }
+  }
+  if (feed.records.some(item => item !== row && item.status === 'accepted' &&
+      Date.parse(item.checkedAt) > Date.parse(row.checkedAt))) {
+    throw Error('vip10_newer_accepted_feed_record');
   }
   // A timestamped publication can follow a date-only confirmation.
   // Use the current owner record, never the last array position or build clock.
