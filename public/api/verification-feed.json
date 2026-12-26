@@ -1325,6 +1325,25 @@
       "paymentMethod": "Interac e-Transfer",
       "quantity": 1,
       "evidenceUrl": "/evidence/2026-12-24-vip10-tb500-laptop-1798181278773/checkout-final.webp"
+    },
+    {
+      "recordReference": "vip10-checkout-20261226041000-51895305793",
+      "recordUrl": "/owner-records/vip10-checkout-20261226041000-51895305793/",
+      "checkedAt": "2026-12-26T04:10:00.000Z",
+      "status": "accepted",
+      "recordType": "Verified at checkout",
+      "productName": "Retatrutide 10mg",
+      "currency": "CAD",
+      "code": "VIP10",
+      "cartSubtotal": "60.00",
+      "discountAmount": "6.00",
+      "displayedTotal": "68.60",
+      "shipping": "20.00",
+      "currencyFeeDiscount": "5.40",
+      "paymentAdjustmentLabel": "Interac e-Transfer discount",
+      "bitcoinAdjustment": null,
+      "paymentMethod": "Interac e-Transfer",
+      "evidenceUrl": "/evidence/vip10-checkout-20261226041000-51895305793/checkout.webp"
     }
   ],
   "health": {

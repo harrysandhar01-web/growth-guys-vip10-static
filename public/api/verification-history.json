@@ -2,12 +2,29 @@
   "schema_version": "1.0",
   "site": "VIP10",
   "canonical_origin": "https://growthguysvip10.ca",
-  "current_record_reference": "vip10-checkout-20261225064758-51742529034",
-  "current_observed_at": "2026-12-25T06:47:58.773Z",
+  "current_record_reference": "vip10-checkout-20261226041000-51895305793",
+  "current_observed_at": "2026-12-26T04:10:00.000Z",
   "current_record_url": "https://growthguysvip10.ca/api/current-record.json",
   "scope": "Derived index of existing public records only; not a new verification or an independent validation. Historical corrections may have multiple references for one observation.",
-  "record_count": 68,
+  "record_count": 69,
   "records": [
+    {
+      "record_reference": "vip10-checkout-20261226041000-51895305793",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-checkout-20261226041000-51895305793/",
+      "observed_at": "2026-12-26T04:10:00.000Z",
+      "published_at": "2026-12-26T04:14:50.525Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_current_record",
+      "current": true,
+      "payment_method": "Interac e-Transfer",
+      "payment_adjustment_cad": "5.40",
+      "payment_adjustment_label": "Interac e-Transfer discount",
+      "bitcoin_adjustment_cad": null,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-checkout-20261226041000-51895305793/checkout.webp"
+      ]
+    },
     {
       "record_reference": "vip10-checkout-20261225064758-51742529034",
       "record_url": "https://growthguysvip10.ca/owner-records/vip10-checkout-20261225064758-51742529034/",
@@ -15,8 +32,8 @@
       "published_at": "2026-12-25T06:50:43.884Z",
       "source_status": "Verified at checkout",
       "observation_scope": "checkout",
-      "record_source": "existing_current_record",
-      "current": true,
+      "record_source": "existing_public_record",
+      "current": false,
       "payment_method": "Interac e-Transfer",
       "payment_adjustment_cad": "3.60",
       "payment_adjustment_label": "Interac e-Transfer discount",
