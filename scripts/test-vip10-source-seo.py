@@ -105,10 +105,16 @@ class Vip10SourceSeo(unittest.TestCase):
             original = (ROOT / 'public' / relative).read_text()
             first = p.Projection(record, state, relative).html(original)
             self.assertEqual(first, p.Projection(record, state, relative).html(first), relative)
-        fixture = dict(record, observed_at='2027-01-01T01:26:00.000Z')
+        fixture = dict(record, observed_at='2027-01-01T01:26:00.000Z',
+                       observed_timezone='America/Vancouver', observed_time_precision='second',
+                       timestamp_precision='second')
         projection = p.Projection(fixture, state, 'index.html')
-        self.assertEqual(projection.date, 'December 31, 2026')  # Vancouver/Toronto calendar projection
+        self.assertEqual(projection.date, 'December 31, 2026')  # Vancouver calendar projection
         self.assertIn('December 31, 2026 at 6:26:00 p.m. Vancouver (UTC−07:00)', projection.time)
+        toronto = dict(fixture, observed_timezone='America/Toronto', run_type='checkout',
+                       observed_time_precision='minute', timestamp_precision='minute')
+        local = p.Projection(toronto, state, 'index.html')
+        self.assertEqual(local.time, 'December 31, 2026 at 8:26 p.m. EST (approx.)')
         self.assertEqual(fixture['observed_at'], '2027-01-01T01:26:00.000Z')
 
     def test_identity_source_no_hydration_and_clear_owner(self):

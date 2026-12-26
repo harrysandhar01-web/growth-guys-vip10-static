@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {boundDateOnly,projectDateOnlyCurrent} from './date-only-current.mjs';
@@ -83,4 +84,83 @@ for(const [name,data] of [['verification-history.json',ledger],['evidence-index.
 }
 const confirmation=fs.existsSync(path.join(root,'api/checkout-confirmation.json'))?read('api/checkout-confirmation.json'):null;
 if (boundDateOnly(root,current,confirmation)) projectDateOnlyCurrent(root,confirmation,{html:false});
+else if (code === 'VIP10' && Array.isArray(feed.records) && current.observed_at &&
+         current.observation_type === 'checkout') {
+  refreshCheckoutFeed();
+}
+
+function refreshCheckoutFeed() {
+  const matches = feed.records.filter(row => row.recordReference === current.record_reference);
+  const row = matches[0];
+  if (matches.length !== 1 || !['accepted', 'verified at checkout'].includes(row.status?.toLowerCase()) ||
+      row.code !== code || row.checkedAt !== current.observed_at ||
+      row.recordUrl !== current.record_url || row.evidenceUrl !== current.evidence_url) {
+    console.warn('vip10_current_feed_identity_mismatch');
+    return;
+  }
+  // Derived pointers must never replace newer history or erase API-only evidence.
+  const apiPath = 'api/verification-feed.json';
+  if (fs.existsSync(path.join(root, apiPath))) {
+    const existing = read(apiPath);
+    const remaining = [...feed.records];
+    if (!Array.isArray(existing?.records)) throw Error('vip10_api_feed_inventory_invalid');
+    for (const item of existing.records) {
+      const index = remaining.findIndex(candidate => isDeepStrictEqual(candidate, item));
+      if (index < 0) throw Error('vip10_api_feed_history_conflict');
+      remaining.splice(index, 1);
+    }
+  }
+  const acceptedTime = item => {
+    const value = item.checkedAt;
+    if (typeof value !== 'string' || !/(Z|[+-]\d{2}:\d{2})$/.test(value) || !Number.isFinite(Date.parse(value))) {
+      throw Error('vip10_accepted_feed_time_unconfirmed');
+    }
+    return Date.parse(value);
+  };
+  const date = current.verification_date || current.public_verification_date ||
+    current.checkout_confirmation?.verification_date;
+  const currentTime = acceptedTime(row);
+  for (const item of feed.records) {
+    if (item === row || !['accepted', 'verified at checkout'].includes(item.status?.toLowerCase())) continue;
+    // A date-only confirmation has no instant. Only a strictly earlier business day is safe.
+    if (item.checkedAt == null && item.observation_scope === 'checkout_confirmation' &&
+        item.verification_date_precision === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(item.verification_date) &&
+        item.verification_date < date &&
+        Number.isFinite(Date.parse(item.verification_date)) &&
+        new Date(item.verification_date).toISOString().slice(0,10) === item.verification_date) continue;
+    if (acceptedTime(item) > currentTime) throw Error('vip10_newer_accepted_feed_record');
+  }
+  // A timestamped publication can follow a date-only confirmation.
+  // Use the current owner record, never the last array position or build clock.
+  if (feed.current_record_reference !== current.record_reference) delete feed.built_at;
+  const confirmation = current.checkout_confirmation;
+  if (confirmation && confirmation.code === code && confirmation.verification_date === date && date) {
+    feed.checkout_confirmation = confirmation;
+  } else {
+    delete feed.checkout_confirmation;
+  }
+  feed.current_record_reference = current.record_reference;
+  if (date) feed.current_verification_date = date;
+  else delete feed.current_verification_date;
+  // Keep the date-only projector's outcome categories. Do not reclassify historical rows.
+  const carts = feed.records.filter(item => item.observation_scope === 'cart' || /cart/i.test(item.recordType || ''));
+  const confirmations = feed.records.filter(item => item.observation_scope === 'checkout_confirmation');
+  feed.health = {
+    ...feed.health,
+    retainedRecordCount: feed.records.length,
+    currentCheckoutConfirmation: row,
+    latestRecordedRecord: row,
+    lastAcceptedResult: row,
+    outcomes: {
+      checkoutConfirmations: confirmations.length,
+      cartObservations: carts.length,
+      otherRetainedRecords: feed.records.length - carts.length - confirmations.length
+    }
+  };
+  for (const name of ['verification-feed.json', 'api/verification-feed.json']) {
+    const target = path.join(root, name);
+    fs.writeFileSync(target + '.tmp', JSON.stringify(feed, null, 2) + '\n');
+    fs.renameSync(target + '.tmp', target);
+  }
+}
 console.log(JSON.stringify({status:'derived_indexes_built',site:code,current_record_reference:current.record_reference,record_count:ledger.record_count,evidence_count:evidenceIndex.evidence_count}));
