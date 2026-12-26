@@ -123,7 +123,10 @@ const audit = { schemaVersion: 2, profile, code: cfg.code, mode: 'new', observat
 if (automatedSource) { audit.automatedSource = automatedSource; audit.owner = automatedSource.owner; audit.reason = 'Exact authenticated owner acceptance source and artifact independently verified.'; }
 // Genuine final checkout refreshes the code-only date, never a personal owner attestation.
 // Exact capture time remains in commercial facts; date was independently validated at intake.
-if (profile === 'vip10' && explicitAutomated) {
+// Manual owner evidence is a genuine checkout observation too, so it must refresh
+// the same date-only confirmation or Pages sanitization will reject the new record
+// as older than the stale confirmation marker.
+if (profile === 'vip10' && (explicitAutomated || manual)) {
   if (candidate.estimated_total === true) throw new Error('checkout_confirmation_requires_final_total');
   const confirmation = { code: cfg.code, verification_date: publicVerificationDate, status: 'Verified at Checkout' };
   record.checkout_confirmation = confirmation;
