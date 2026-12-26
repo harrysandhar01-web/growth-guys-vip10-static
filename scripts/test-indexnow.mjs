@@ -124,3 +124,43 @@ test('initial state creation is atomic and existing missing state cannot silentl
   assert.equal(calls.at(-1).body.sha, undefined);
   assert.throws(() => stateStore(config, e, (endpoint) => { if (endpoint.includes('/git/ref/')) return {}; throw Error('HTTP404'); }), /404/);
 });
+
+test('bind owner dispatch and published commit without accepting unrelated revisions or artifacts', async () => {
+  const {execFileSync} = await import('node:child_process');
+  const {createHash} = await import('node:crypto');
+  const {requirePublication} = await import('./submit-indexnow.mjs');
+  const cwd=process.cwd(), root=fs.mkdtempSync(path.join(os.tmpdir(),'indexnow-bind-'));
+  const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+  try {
+    process.chdir(root);
+    git('init','-q');
+    const commit=subject=>git('-c','user.name=Fixture','-c','user.email=test@example.invalid','commit','--allow-empty','-qm',subject);
+    commit('dispatch');
+    for(const code of ['VIP10','GROWTH10']) {
+      const profile=code.toLowerCase(), repo='harrysandhar01-web/growth-guys-'+profile+'-static';
+      const ref=profile+'-checkout-20261217000000-123', parent=git('rev-parse','HEAD');
+      const config={siteCode:code,origin:'https://growthguys'+profile+'.ca'};
+      const record={code,record_reference:ref,observed_at:publication.observed_at,evidence_url:'/evidence/'+ref+'/checkout.webp'};
+      const file='.pages-deploy'+record.evidence_url;
+      fs.mkdirSync(path.dirname(file),{recursive:true});
+      fs.writeFileSync(file,'fixture');
+      for(const dir of ['public','.pages-deploy']) {
+        fs.mkdirSync(dir+'/api',{recursive:true});
+        fs.writeFileSync(dir+'/api/current-record.json',JSON.stringify(dir==='public'?{...record,evidence_sha256:createHash('sha256').update('fixture').digest('hex')}:record));
+      }
+      git('add','public');
+      commit('Owner approved '+profile+' record '+ref);
+      const head=git('rev-parse','HEAD');
+      const e={...env,GITHUB_SHA:code==='VIP10'?head:parent,GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_REPOSITORY:repo,
+        GITHUB_RUN_ATTEMPT:'1',GITHUB_WORKFLOW_REF:repo+'/.github/workflows/owner-manual-publish.yml@refs/heads/main'};
+      const p={...publication,site:code,canonical_origin:config.origin,current_record_reference:ref,workflow_run_attempt:'1',source_commit:code==='VIP10'?parent:head};
+      const check=(delta={},vars={})=>requirePublication(config,{...p,...delta},{...e,...vars},()=>time);
+      assert.equal(check(),head);
+      for(const delta of [{source_commit:'f'.repeat(40)},{workflow_run_id:'8'},{workflow_run_attempt:'2'},{current_record_reference:ref+'7'},{confirmed_at:'2020-01-01T00:00:00Z'}])
+        assert.throws(()=>check(delta));
+      assert.throws(()=>check({},{GITHUB_WORKFLOW_REF:'wrong'}));
+      fs.writeFileSync(file,'changed');
+      assert.throws(()=>check());
+    }
+  } finally {process.chdir(cwd);fs.rmSync(root,{recursive:true,force:true});}
+});
