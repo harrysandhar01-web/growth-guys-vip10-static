@@ -63,12 +63,16 @@ try {
   const { validateCheckoutPackage } = await import('./validate-checkout-evidence.mjs');
   assert.throws(() => validateCheckoutPackage(file, code.toLowerCase()));
   assert.throws(() => readManualCheckout(file, code, { ...previous, observed_at: date.toISOString() }), /advance/);
-  execFileSync(process.execPath, ['scripts/owner-manual-publish.mjs', '--preview', output], {
+  const preview = () => execFileSync(process.execPath, ['scripts/owner-manual-publish.mjs', '--preview', output], {
     env: { ...process.env, SITE_PROFILE: code.toLowerCase(), EVIDENCE_PACKAGE: file,
       GITHUB_ACTOR: "harrysandhar01-web", OWNER_CONFIRMED: "true", OWNER_REASON: "Isolated owner fallback test",
       PUBLICATION_MODE: "new", OBSERVATION_SCOPE: "checkout-payment-screen" },
-    stdio: 'inherit',
+    stdio: 'pipe',
   });
+  assert.throws(preview, /checkout_confirmation_requires_final_total/);
+  assert.equal(JSON.parse(fs.readFileSync(current)).record_reference, previous.record_reference);
+  fs.writeFileSync(file, JSON.stringify({...request, estimated_total:false, shipping:'0.00'}));
+  preview();
   const result = JSON.parse(fs.readFileSync(path.join(output, current)));
   assert.equal(result.status, 'Verified at checkout');
   assert.equal(result.timestamp_precision, 'minute');
@@ -76,13 +80,13 @@ try {
   assert.equal(result.run_type, 'checkout');
   assert.equal(result.observation_type, 'checkout');
   assert.equal(result.publication_phase, 'local_validation_only');
-  assert.equal(result.estimated_total, true);
-  assert.equal(result.shipping_cad, null);
+  assert.equal(result.estimated_total, false);
+  assert.equal(result.shipping_cad, '0.00');
   assert.equal(result.total_cad, '356.40');
   assert.deepEqual(fs.readFileSync(path.join(output, 'public', result.evidence_url)), evidence);
   const detail = fs.readFileSync(path.join(output, 'public', result.record_url, 'index.html'), 'utf8');
-  assert.match(detail, /Approximately/);
-  assert.match(detail, /estimated total/);
+  assert.match(detail, /<time [^>]*>Approximately /);
+  assert.doesNotMatch(detail, /estimated total/);
   assert.ok(!detail.includes('CAD $null'));
   assert.equal(JSON.parse(fs.readFileSync(current)).record_reference, previous.record_reference);
 } finally {

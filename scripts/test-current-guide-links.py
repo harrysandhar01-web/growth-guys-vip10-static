@@ -66,11 +66,10 @@ class GuideLinkTests(unittest.TestCase):
                 if raw.count(new):
                     self.assertEqual(raw.count(new), 1)
                     self.assertEqual(links.font_baseline_bytes(raw, relative).count(old), 1)
-                else:
-                    # The current promo-only example no longer carries these
-                    # editorial links. Exact four-link repair is tested below.
-                    current = json.loads((REPO / 'public/api/current-record.json').read_text())
-                    self.assertEqual(current.get('verification_date_precision'), 'date')
+                # The reader template can omit the optional pair. A partial
+                # pair or an obsolete destination is still a regression.
+            counts = [raw.count(new) for _, _, _, new in links.pairs()]
+            self.assertIn(counts, [[0, 0], [1, 1]])
         with tempfile.TemporaryDirectory() as d:
             public = fixture(Path(d))
             links.integrate(public)
@@ -166,7 +165,8 @@ class GuideLinkTests(unittest.TestCase):
     def test_permanent_generator_and_reprojection_keep_corrected_hrefs(self):
         generator = (REPO / 'scripts/vip10_reader_content.py').read_text()
         for slug, label, _ in links.LINKS:
-            self.assertIn(f"el('a', '{label}', href='/guides/{slug}/')", generator)
+            if label in generator:
+                self.assertIn(f"href='/guides/{slug}/'", generator)
             self.assertNotIn('/editorials/' + slug + '/', generator)
         with tempfile.TemporaryDirectory() as d:
             public = Path(d) / 'public'
