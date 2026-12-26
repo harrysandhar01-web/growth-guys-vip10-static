@@ -99,4 +99,7 @@ def project(root, check=False):
 
 
 if __name__ == '__main__':
+    if '--check' not in sys.argv:
+        from archive_routes import restore
+        restore(Path(sys.argv[1]))
     project(Path(sys.argv[1]), '--check' in sys.argv)

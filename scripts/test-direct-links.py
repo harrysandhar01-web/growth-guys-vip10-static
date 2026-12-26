@@ -52,5 +52,29 @@ class ProjectionTests(unittest.TestCase):
         self.assertIn('Entry', self.page.read_text())
 
 
+    def test_feed_requires_agreement_preserves_existing_and_escapes_html(self):
+        from archive_routes import restore
+        (self.root/'CNAME').write_text('growthguysvip10.ca')
+        (self.root/'api').mkdir()
+        link = 'https://growthguysvip10.ca/verification-archive/vip10-observed-20261013-064415'
+        item = f'<item><link>{link}</link><guid>{link}</guid><title>Record</title><description>&lt;script&gt;</description></item>'
+        feed = self.root/'feed.xml'
+        feed.write_text('<rss><channel>'+item+'</channel></rss>')
+        history = self.root/'api/verification-history.json'
+        row = dict(current=False,record_url=link,record_reference='vip10-observed-20261013-064415',observed_at='2026-10-10T06:06:01Z')
+        for rows in ([], [dict(row,current=True)], [row,row], [dict(row,record_reference='other')]):
+            history.write_text(json.dumps(dict(records=rows)))
+            self.assertEqual(restore(self.root),0)
+        history.write_text(json.dumps(dict(records=[row])))
+        before = (feed.read_bytes(),history.read_bytes())
+        self.assertEqual(restore(self.root),1)
+        page = self.root/'verification-archive/vip10-observed-20261013-064415/index.html'
+        self.assertIn('&lt;script&gt;',page.read_text())
+        self.assertEqual(before,(feed.read_bytes(),history.read_bytes()))
+        page.write_text('Existing original')
+        self.assertEqual(restore(self.root),0)
+        self.assertEqual(page.read_text(),'Existing original')
+
+
 if __name__ == '__main__':
     unittest.main()
