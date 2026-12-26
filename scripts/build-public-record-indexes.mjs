@@ -110,14 +110,28 @@ function refreshCheckoutFeed() {
       remaining.splice(index, 1);
     }
   }
-  if (feed.records.some(item => item !== row && ['accepted', 'verified at checkout'].includes(item.status?.toLowerCase()) &&
-      Date.parse(item.checkedAt) > Date.parse(row.checkedAt))) {
-    throw Error('vip10_newer_accepted_feed_record');
+  const acceptedTime = item => {
+    const value = item.checkedAt;
+    if (typeof value !== 'string' || !/(Z|[+-]\d{2}:\d{2})$/.test(value) || !Number.isFinite(Date.parse(value))) {
+      throw Error('vip10_accepted_feed_time_unconfirmed');
+    }
+    return Date.parse(value);
+  };
+  const date = current.verification_date || current.public_verification_date ||
+    current.checkout_confirmation?.verification_date;
+  const currentTime = acceptedTime(row);
+  for (const item of feed.records) {
+    if (item === row || !['accepted', 'verified at checkout'].includes(item.status?.toLowerCase())) continue;
+    // A date-only confirmation has no instant. Only a strictly earlier business day is safe.
+    if (item.checkedAt == null && item.observation_scope === 'checkout_confirmation' &&
+        item.verification_date_precision === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(item.verification_date) &&
+        item.verification_date < date &&
+        Number.isFinite(Date.parse(item.verification_date)) &&
+        new Date(item.verification_date).toISOString().slice(0,10) === item.verification_date) continue;
+    if (acceptedTime(item) > currentTime) throw Error('vip10_newer_accepted_feed_record');
   }
   // A timestamped publication can follow a date-only confirmation.
   // Use the current owner record, never the last array position or build clock.
-  const date = current.verification_date || current.public_verification_date ||
-    current.checkout_confirmation?.verification_date;
   if (feed.current_record_reference !== current.record_reference) delete feed.built_at;
   const confirmation = current.checkout_confirmation;
   if (confirmation && confirmation.code === code && confirmation.verification_date === date && date) {
