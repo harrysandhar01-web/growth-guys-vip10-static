@@ -377,5 +377,9 @@ report.verification_status_policy = projectPublicStatuses(source, destination);
 if (fs.existsSync(path.join(source, 'api/current-record.json'))) {
   execFileSync(process.execPath, [fileURLToPath(new URL('./validate-public-verification-status.mjs', import.meta.url)), destination], {encoding:'utf8'});
 }
+// Resolve only generated HTML after all route and privacy projections.
+const linkHelper = fileURLToPath(new URL('./direct_links.py', import.meta.url));
+report.direct_links = JSON.parse(execFileSync('python3', ['-B', linkHelper, destination], {encoding:'utf8'}));
+execFileSync('python3', ['-B', linkHelper, destination, '--check'], {stdio:'inherit'});
 fs.writeFileSync(path.join(path.dirname(destination), 'pages-deploy-receipt.json'), JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report));
