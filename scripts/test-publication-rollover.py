@@ -2,6 +2,8 @@
 import hashlib
 import json
 import os
+import re
+from datetime import datetime
 from pathlib import Path
 import shutil
 import subprocess
@@ -49,8 +51,30 @@ if __name__ == '__main__':
             original['files'][str(receipt)] = dict(sha256=hashlib.sha256(baseline).hexdigest(), bytes=len(baseline))
             # Bind the rolling receipt to its authoritative package and validation.
             accepted = json.loads((ROOT / receipt).read_bytes())
-            if accepted['observed_at'] != json.loads((ROOT / 'public/api/current-record.json').read_bytes())['observed_at']:
-                raise ValueError('Acceptance does not match current observation')
+            latest = json.loads((ROOT / 'public/api/current-record.json').read_bytes())
+            if accepted['observed_at'] != latest['observed_at']:
+                # An owner fallback can follow an independently accepted checkout.
+                # Verify both records against their own immutable evidence.
+                state = json.loads((ROOT / 'public/owner-publication-state.json').read_bytes())
+                ref = latest['record_reference']
+                if not (re.fullmatch(r'vip10-checkout-[0-9]{14}-[0-9]+', ref)
+                        and state['profile'] == 'vip10' and state['latest'] == ref
+                        and state['code'] == latest['code'] == 'VIP10'
+                        and state['publicationPhase'] == latest['publication_phase'] == 'published'
+                        and state['observedAt'] == latest['observed_at']
+                        and state['evidenceEventKey'] == latest['evidence_event_key']
+                        and re.fullmatch('manual-[a-f0-9]{64}', state['evidenceEventKey'])
+                        and datetime.fromisoformat(latest['observed_at']) > datetime.fromisoformat(accepted['observed_at'])
+                        and latest['record_url'] == f'/owner-records/{ref}/'
+                        and latest == json.loads((ROOT / f'public/owner-records/{ref}/record.json').read_bytes())
+                        and re.fullmatch(r'/evidence/' + ref + r'/checkout[.](webp|png|jpg|jpeg)', latest['evidence_url'])
+                        and digest(ROOT / 'public' / latest['evidence_url'][1:]) == latest['evidence_sha256']):
+                    raise ValueError('Current owner publication and evidence do not match')
+                archived = [json.loads(p.read_bytes()) for p in (ROOT / 'public/owner-records').glob('vip10-checkout-*/record.json')]
+                matches = [r for r in archived if r.get('evidence_event_key') == accepted['event_key']
+                           and r.get('observed_at') == accepted['observed_at'] and r.get('code') == 'VIP10']
+                if len(matches) != 1:
+                    raise ValueError('Acceptance does not match a unique archived observation')
             subprocess.run(['node', 'scripts/verify-checkout-acceptance.mjs'], cwd=ROOT, check=True,
                            env=dict(os.environ, SITE_PROFILE='vip10', ACCEPTANCE_RECEIPT=str(receipt),
                                     EVIDENCE_PACKAGE=accepted['evidence_package']))
