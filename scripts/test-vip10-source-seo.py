@@ -1,4 +1,6 @@
 """Offline source/projection regressions. Fixtures are never production acceptance."""
+from vip10_reader_content import DISCLOSURE
+from decimal import Decimal
 import importlib.util
 import json
 import re
@@ -45,18 +47,27 @@ class Vip10SourceSeo(unittest.TestCase):
                     self.assertNotIn(value, text)
                 self.assertEqual(proof[0].props['data-example-record-reference'], 'vip10-cart-cd9f2eb8d92def7c5e8731ba')
                 continue
-            for value in ['Exact code: VIP10', record['product_name'], record['subtotal_cad'], record['discount_cad'], record['total_cad'],
-                          record['observed_at'], record['published_at'], 'Interac e-Transfer', 'Bitcoin',
-                          'not shipping, tax or the final order total', 'Harry Sandhar', 'share publisher ownership', 'commercial/affiliate',
-                          'Missing unit prices stay missing', 'latest accepted date unchanged']:
-                self.assertIn(value, text)
-            method = 'Manual checkout evidence' if p.Projection(record, state, relative).manual else 'Retained checkout evidence'
-            self.assertIn(method, text)
-            hrefs = {n.props['href'] for n in p.descendants(proof[0]) if 'href' in n.props}
-            self.assertTrue({record['record_url'], record['evidence_url'], '/how-we-verify/', '/verification-archive/',
-                             '/about-the-desk/', '/editorial-policy/', '/disclaimer/', '/corrections-log/'} <= hrefs)
+            self.check_current_proof(proof[0])
+            detail = json.loads((ROOT / 'public' / record['record_url'].strip('/') / 'record.json').read_text())
+            for key in ('observed_at','published_at','product_name','subtotal_cad','discount_cad','total_cad','evidence_sha256'):
+                self.assertEqual(detail[key], record[key])
             self.assertNotIn('Endotoxin testing on every current batch', html)
             self.assertNotIn('Automated checkout observed', html)
+
+    def check_current_proof(self, proof):
+        text = p.plain(proof)
+        for value in ('Use VIP10 at checkout', '10% on the eligible item subtotal',
+                      record['product_name'], 'CAD '+record['discount_cad']+' (10%)', DISCLOSURE):
+            self.assertIn(value, text)
+        for key, label in [('currency_fee_discount_cad','Interac e-Transfer savings'),
+                           ('bitcoin_adjustment_cad','Bitcoin savings')]:
+            amount = record.get(key)
+            if amount and Decimal(amount) > 0:
+                self.assertIn(label+'CAD '+amount, text)
+            else:
+                self.assertNotIn(label, text)
+        hrefs = {n.props['href'] for n in p.descendants(proof) if 'href' in n.props}
+        self.assertTrue({record['record_url'], record['evidence_url'], '/verification-archive/'} <= hrefs)
 
     def test_one_current_module_and_role_specific_metadata(self):
         descriptions = set()
@@ -105,10 +116,13 @@ class Vip10SourceSeo(unittest.TestCase):
             original = (ROOT / 'public' / relative).read_text()
             first = p.Projection(record, state, relative).html(original)
             self.assertEqual(first, p.Projection(record, state, relative).html(first), relative)
-        fixture = dict(record, observed_at='2027-01-01T01:26:00.000Z')
+        fixture = dict(record, observed_time_precision='second', observed_timezone='America/Vancouver', observed_at='2027-01-01T01:26:00.000Z')
         projection = p.Projection(fixture, state, 'index.html')
         self.assertEqual(projection.date, 'December 31, 2026')  # Vancouver/Toronto calendar projection
         self.assertIn('December 31, 2026 at 6:26:00 p.m. Vancouver (UTC−07:00)', projection.time)
+        minute = dict(fixture, run_type='checkout', observed_time_precision='minute')
+        self.assertEqual(p.Projection(minute, state, 'index.html').time,
+                         'December 31, 2026 at 6:26 p.m. Vancouver (UTC−07:00) (approx.)')
         self.assertEqual(fixture['observed_at'], '2027-01-01T01:26:00.000Z')
 
     def test_identity_source_no_hydration_and_clear_owner(self):
@@ -116,10 +130,22 @@ class Vip10SourceSeo(unittest.TestCase):
             html = (ROOT / 'public' / relative).read_text()
             self.assertNotIn('__next_f', html)
             self.assertNotRegex(html, r'<script[^>]*src=["\x27]/_next/')
-            self.assertIn('Harry Sandhar', html)
-            self.assertIn('share publisher ownership', html)
-            self.assertIn('commercial/affiliate', html)
+            disclosures = [n for n in nodes(html) if 'vip10-publisher-disclosure' in n.classes]
+            self.assertEqual(len(disclosures), 1)
+            self.assertIn(DISCLOSURE, p.plain(disclosures[0]))
+            self.assertIn('not the Growth Guys merchant', DISCLOSURE)
+            links = {n.props.get('href') for n in p.descendants(disclosures[0])}
+            self.assertTrue({'/vip10/', '/how-we-verify/', '/corrections-log/'} <= links)
             self.assertNotIn('Independent editorial reference · Canada', html)
+
+    def test_owner_and_affiliate_disclosure(self):
+        # Keep editorial disclosure failures distinct from evidence validation.
+        for relative in sorted(p.IDENTITY_PAGES):
+            html = (ROOT / 'public' / relative).read_text()
+            with self.subTest(page=relative):
+                missing = [phrase for phrase in ('Harry Sandhar', 'share publisher ownership', 'commercial/affiliate')
+                           if phrase not in html]
+                self.assertFalse(missing, f'{relative} missing disclosure text {missing}')
 
     def test_current_copy_no_previous_unscoped_amounts(self):
         html = (ROOT / 'public/growth-guys-discount-code/index.html').read_text()
@@ -146,9 +172,8 @@ class Vip10SourceSeo(unittest.TestCase):
                 self.assertNotIn('TB-5005mg', html)
                 self.assertNotIn('CAD 48.80', html)
                 continue
-            self.assertIn('Bitcoin savings are also a separate payment-method condition', html)
-            self.assertIn('Manual checkout evidence' if p.Projection(record, state, relative).manual else 'Retained checkout evidence', html)
-            self.assertIn('Interac e-Transfer', html)
+            proof, = [n for n in nodes(html) if 'vip10-canada-proof' in n.classes]
+            self.check_current_proof(proof)
         current = json.loads((root / 'api/current-record.json').read_text())
         if date_only:
             self.assertEqual(set(current), {'code','status','verification_date','verification_date_precision','record_reference','record_url'})
