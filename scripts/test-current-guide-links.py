@@ -70,13 +70,18 @@ class GuideLinkTests(unittest.TestCase):
                     # The current promo-only example no longer carries these
                     # editorial links. Exact four-link repair is tested below.
                     current = json.loads((REPO / 'public/api/current-record.json').read_text())
-                    if current.get('verification_date_precision') == 'date':
+                    if not current.get('observed_at') and current.get('verification_date_precision') == 'date':
                         self.assertFalse(current.get('observed_at'))
                     else:
                         self.assertEqual(current['code'], 'VIP10')
                         self.assertEqual(current['observation_type'], 'checkout')
-                        self.assertEqual(current['observed_time_precision'], 'milliseconds')
-                        self.assertEqual(current['timestamp_precision'], 'milliseconds')
+                        archive = REPO / 'public/owner-records' / current['record_reference'] / 'record.json'
+                        original = json.loads(archive.read_text())
+                        for key in ('observed_at', 'observed_time_precision', 'timestamp_precision'):
+                            self.assertEqual(current[key], original[key])
+                        self.assertIn(current['timestamp_precision'], ('minute', 'second', 'milliseconds'))
+                        if current['timestamp_precision'] == 'minute':
+                            self.assertTrue(current['observed_at'].endswith(':00.000Z'))
                         self.assertRegex(current['observed_at'], r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$')
                         self.assertTrue(current['record_reference'])
                         self.assertIn(current['record_reference'].encode(), raw)
