@@ -110,7 +110,7 @@ function refreshCheckoutFeed() {
       remaining.splice(index, 1);
     }
   }
-  if (feed.records.some(item => item !== row && item.status === 'accepted' &&
+  if (feed.records.some(item => item !== row && ['accepted', 'verified at checkout'].includes(item.status?.toLowerCase()) &&
       Date.parse(item.checkedAt) > Date.parse(row.checkedAt))) {
     throw Error('vip10_newer_accepted_feed_record');
   }

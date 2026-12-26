@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 
-for (const scenario of ['current', 'confirmation', 'stale alias', 'API correction', 'API duplicate', 'newer accepted', 'duplicate', 'wrong evidence', 'preview']) {
+for (const scenario of ['current', 'confirmation', 'stale alias', 'API correction', 'API duplicate', 'newer accepted', 'newer verified', 'duplicate', 'wrong evidence', 'preview']) {
   test('VIP10 feed projection: ' + scenario, t => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vip-feed-'));
     t.after(() => fs.rmSync(root, {recursive:true, force:true}));
@@ -30,14 +30,14 @@ for (const scenario of ['current', 'confirmation', 'stale alias', 'API correctio
     if (scenario === 'stale alias') write(aliases[1], {...feed, records:records.slice(1)});
     if (scenario === 'API correction') write(aliases[1], {...feed, records:[{...row, evidenceUrl:'/corrected.webp'}]});
     if (scenario === 'API duplicate') write(aliases[1], {...feed, records:[row,row]});
-    if (scenario === 'newer accepted') {
-      records.push({...row,recordReference:'newer',checkedAt:'2026-12-25T05:00:00Z'});
+    if (scenario.startsWith('newer ')) {
+      records.push({...row,status:scenario === 'newer verified' ? 'Verified at Checkout' : 'accepted',recordReference:'newer',checkedAt:'2026-12-25T05:00:00Z'});
       for (const file of aliases) write(file,feed);
     }
     const build = () => execFileSync(process.execPath,['scripts/build-public-record-indexes.mjs',root],{stdio:'pipe'});
-    if (['API correction','API duplicate','newer accepted'].includes(scenario)) {
+    if (['API correction','API duplicate','newer accepted','newer verified'].includes(scenario)) {
       const before = aliases.map(read);
-      assert.throws(build, scenario === 'newer accepted' ? /newer_accepted_feed_record/ : /api_feed_history_conflict/);
+      assert.throws(build, scenario.startsWith('newer ') ? /newer_accepted_feed_record/ : /api_feed_history_conflict/);
       assert.deepEqual(aliases.map(read), before);
       return;
     }
