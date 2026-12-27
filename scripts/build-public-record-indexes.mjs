@@ -77,19 +77,26 @@ for(const row of sorted){
 const common={schema_version:'1.0',site:code,canonical_origin:origin,current_record_reference:current.record_reference,current_observed_at:current.observed_at,current_record_url:origin+'/api/current-record.json',scope:'Derived index of existing public records only; not a new verification or an independent validation. Historical corrections may have multiple references for one observation.'};
 const ledger={...common,record_count:sorted.length,records:sorted.map(({evidence,event_key,declared_sha256,...row})=>({...row,evidence_urls:evidence.map(p=>origin+p)}))};
 const evidenceIndex={...common,evidence_count:evidenceMap.size,evidence:[...evidenceMap.values()].map(x=>({...x,declared_hash_match:x.declared_hashes.length&&x.sha256?x.declared_hashes.every(h=>h===x.sha256):null}))};
+const confirmation=fs.existsSync(path.join(root,'api/checkout-confirmation.json'))?read('api/checkout-confirmation.json'):null;
+// Validate both feed inventories before replacing either derived index.
+const dateOnly = boundDateOnly(root,current,confirmation);
+const checkoutPayload = !dateOnly && code === 'VIP10' && Array.isArray(feed.records) &&
+  current.observed_at && current.observation_type === 'checkout' ? prepareCheckoutFeed() : null;
 for(const [name,data] of [['verification-history.json',ledger],['evidence-index.json',evidenceIndex]]){
   const target=path.join(root,'api',name);
   const temp=target+'.tmp';
   fs.writeFileSync(temp,JSON.stringify(data,null,2)+'\n');fs.renameSync(temp,target);
 }
-const confirmation=fs.existsSync(path.join(root,'api/checkout-confirmation.json'))?read('api/checkout-confirmation.json'):null;
-if (boundDateOnly(root,current,confirmation)) projectDateOnlyCurrent(root,confirmation,{html:false});
-else if (code === 'VIP10' && Array.isArray(feed.records) && current.observed_at &&
-         current.observation_type === 'checkout') {
-  refreshCheckoutFeed();
+if (dateOnly) projectDateOnlyCurrent(root,confirmation,{html:false});
+else if (checkoutPayload) {
+  for (const name of ['verification-feed.json', 'api/verification-feed.json']) {
+    const target = path.join(root, name);
+    fs.writeFileSync(target + '.tmp', checkoutPayload);
+    fs.renameSync(target + '.tmp', target);
+  }
 }
 
-function refreshCheckoutFeed() {
+function prepareCheckoutFeed() {
   const matches = feed.records.filter(row => row.recordReference === current.record_reference);
   const row = matches[0];
   if (matches.length !== 1 || !['accepted', 'verified at checkout'].includes(row.status?.toLowerCase()) ||
@@ -157,10 +164,6 @@ function refreshCheckoutFeed() {
       otherRetainedRecords: feed.records.length - carts.length - confirmations.length
     }
   };
-  for (const name of ['verification-feed.json', 'api/verification-feed.json']) {
-    const target = path.join(root, name);
-    fs.writeFileSync(target + '.tmp', JSON.stringify(feed, null, 2) + '\n');
-    fs.renameSync(target + '.tmp', target);
-  }
+  return JSON.stringify(feed, null, 2) + '\n';
 }
 console.log(JSON.stringify({status:'derived_indexes_built',site:code,current_record_reference:current.record_reference,record_count:ledger.record_count,evidence_count:evidenceIndex.evidence_count}));

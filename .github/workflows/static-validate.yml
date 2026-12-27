@@ -23,6 +23,8 @@ jobs:
         with: {fetch-depth: 0}
       - uses: actions/setup-node@v4
         with: {node-version: 22}
+      - name: Check VIP10 feed aliases and preserve indexes on conflicting history
+        run: node --test scripts/test-vip-feed-pointer.mjs
       - name: Test integrated site-owned recovery without merchant contact
         env:
           RUNNER_PROFILE: vip10

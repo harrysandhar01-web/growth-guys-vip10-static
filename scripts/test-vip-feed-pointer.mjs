@@ -43,17 +43,19 @@ for (const scenario of ['current', 'confirmation', 'stale alias', 'API correctio
         verification_date_precision:'date', verification_date:scenario === 'prior date' ? '2026-12-22' : '2026-12-23'};
       for (const file of aliases) write(file,feed);
     }
+    const outputs = [...aliases, 'api/verification-history.json', 'api/evidence-index.json'];
+    for (const file of outputs.slice(2)) write(file, {preserve:file});
     const build = () => execFileSync(process.execPath,['scripts/build-public-record-indexes.mjs',root],{stdio:'pipe'});
     if (['missing zone', 'invalid time', 'same date'].includes(scenario)) {
-      const before = aliases.map(read);
+      const before = outputs.map(read);
       assert.throws(build, /accepted_feed_time_unconfirmed/);
-      assert.deepEqual(aliases.map(read), before);
+      assert.deepEqual(outputs.map(read), before);
       return;
     }
     if (['API correction','API duplicate','newer accepted','newer verified'].includes(scenario)) {
-      const before = aliases.map(read);
+      const before = outputs.map(read);
       assert.throws(build, scenario.startsWith('newer ') ? /newer_accepted_feed_record/ : /api_feed_history_conflict/);
-      assert.deepEqual(aliases.map(read), before);
+      assert.deepEqual(outputs.map(read), before);
       return;
     }
     build();
