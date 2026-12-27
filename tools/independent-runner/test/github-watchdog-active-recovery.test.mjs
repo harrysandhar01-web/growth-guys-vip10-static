@@ -23,7 +23,7 @@ function fixture(profile = 'vip10') {
   const artifact = { id: 77, name: `checkout-state-${profile}-123`, expired: false, workflow_run: { id: 123, head_sha: sha, head_branch: 'main' } };
   const ledger = { schemaVersion: 2, profile, dateKey, stage: 'retryable', attempts: [{ attempt: 1 }], captureAttempts: 0, terminal: false, lastFailure: 'browser_crash' };
   const files = () => ({ [`${profile}/${dateKey}/attempt-ledger.json`]: Buffer.from(JSON.stringify(ledger)) });
-  const observation = { profile, dateKey, source, run, jobs: [{ name: 'capture-and-accept', conclusion: 'failure', steps: [{ name: 'Install browser startup', conclusion: 'failure' }] }], jobsComplete: true, artifacts: [artifact], artifactsComplete: true, captureRuns: [run], captureInventoryComplete: true, publisherInventoryComplete: true, publisherActive: false, publicRecord: { code: SITES[profile].code, status: 'Verified at checkout', observed_at: '2026-12-16T05:26:00.000Z' } };
+  const observation = { profile, dateKey, source, run, jobs: [{ name: 'capture-and-accept', conclusion: 'failure', steps: [{ name: 'Install browser startup', conclusion: 'failure' }] }], jobsComplete: true, artifacts: [artifact], artifactsComplete: true, captureRuns: [run], captureInventoryComplete: true, publisherInventoryComplete: true, publisherActive: false, publicRecord: { record_reference:'prior', published_at:'2026-12-16T05:28:00Z', evidence_url:'/prior.png', code: SITES[profile].code, status: 'Verified at checkout', observed_at: '2026-12-16T05:26:00.000Z' } };
   const result = { stage: 'browser-startup', condition: 'failed', reason: 'workflow_failed', healthy: false };
   return { profile, repository, source, run, artifact, ledger, files, observation, result, bind: () => bindRecoveryState({ profile, dateKey, source, run, artifact, files: files() }) };
 }
@@ -38,6 +38,7 @@ for (const profile of Object.keys(SITES)) {
   test(`${profile}: bound original browser failure reserves before failed-job resume and never claims success`, async () => {
     const f = fixture(profile), c = context(profile), refs = new Map(), writes = [];
     const api = async (endpoint, options) => {
+      const read = ownerInventory(endpoint, f); if (read) return read;
       if (endpoint.includes('/contents/.github/workflows/')) return originalWorkflow;
       if (endpoint.endsWith('/runs/999')) return c.self;
       if (endpoint.endsWith('/runs/123')) return f.run;
@@ -57,6 +58,7 @@ for (const profile of Object.keys(SITES)) {
   test(`${profile}: missed run repairs only its local guarded engine once`, async () => {
     const f = fixture(profile), c = context(profile); let reservations = 0;
     const api = async (endpoint, options) => {
+      const read = ownerInventory(endpoint, f); if (read) return read;
       if (endpoint.includes('/contents/.github/workflows/')) return originalWorkflow;
       if (endpoint.endsWith('/runs/999')) return c.self;
       if (!options) { if (reservations) return {}; throw new SafeApiError(404, 'GET'); }
@@ -99,7 +101,7 @@ test('stalled original cancellation never resumes before terminal confirmation',
 });
 test('ambiguous resume response consumes one-shot and next checkpoint does not resend', async () => {
   const f = fixture(), c = context(); let reserved = false, posts = 0;
-  const api = async (e, o) => { if (e.includes('/contents/.github/workflows/')) return originalWorkflow; if (e.endsWith('/runs/999')) return c.self; if (e.endsWith('/runs/123')) return f.run; if (e.endsWith('/zip')) return zip(f.files()); if (!o) { if (reserved) return {}; throw new SafeApiError(404, 'GET'); } if (o.body?.ref) { reserved = true; return { ref: o.body.ref, object: { sha: o.body.sha } }; } posts++; throw new SafeApiError(503, 'POST'); };
+  const api = async (e, o) => { const read = ownerInventory(e, f); if (read) return read; if (e.includes('/contents/.github/workflows/')) return originalWorkflow; if (e.endsWith('/runs/999')) return c.self; if (e.endsWith('/runs/123')) return f.run; if (e.endsWith('/zip')) return zip(f.files()); if (!o) { if (reserved) return {}; throw new SafeApiError(404, 'GET'); } if (o.body?.ref) { reserved = true; return { ref: o.body.ref, object: { sha: o.body.sha } }; } posts++; throw new SafeApiError(503, 'POST'); };
   try { const args = { apiOverride: api, collect: async () => f.observation, configuration: () => ({ accessReady: true }), clock: () => now }; const x = await siteRecoveryMain(c.env, args); assert.equal(x.stageRequest.status, 'failed_or_uncertain_no_retry'); await siteRecoveryMain(c.env, args); assert.equal(posts, 1); assert.equal(x.recoveryOutcome.allAuthorizedMethodsExhausted, false); }
   finally { fs.rmSync(c.dir, { recursive: true, force: true }); }
 });
@@ -247,3 +249,45 @@ for (const terminalAtRecheck of [false, true]) test(`active stalled source cance
     assert.deepEqual(writes, terminalAtRecheck ? ['reserve'] : ['reserve', 'cancel']); assert.equal(x.stagePlan.action, 'cancel_stalled_original'); assert.equal(x.shouldRun, false); assert.equal(x.recoveryOutcome.executionConfirmed, false);
   } finally { fs.rmSync(c.dir, { recursive: true, force: true }); }
 });
+
+function ownerInventory(endpoint, f, scenario) {
+  const file = record => ({type:'file',encoding:'base64',content:Buffer.from(JSON.stringify(record)).toString('base64')});
+  if (endpoint.includes('/actions/runs?')) {
+    if (scenario === 'pending' && endpoint.endsWith('status=queued')) return {
+      total_count:1, workflow_runs:[{id:888,event:'workflow_dispatch',path:'.github/workflows/owner-checkout-accept.yml'}]
+    };
+    return {total_count:0,workflow_runs:[]};
+  }
+  if (endpoint.includes('/contents/public/api/current-record.json')) return file(f.observation.publicRecord);
+  if (endpoint.includes('/contents/operations/accepted-checkout.json')) {
+    if (scenario === 'unknown') throw new SafeApiError(403,'GET');
+    return file({profile:f.profile,code:SITES[f.profile].code,status:'authoritative_acceptance',
+      observed_at:scenario === 'accepted' ? now : '2026-12-15T05:00:00.000Z'});
+  }
+}
+
+for (const profile of Object.keys(SITES)) {
+  for (const [scenario, reason] of [['pending','owner_checkout_or_publication_pending'],
+    ['accepted','owner_accepted_no_repeat'], ['unknown','owner_acceptance_unconfirmed'], ['unsettled','unsettled_current_record_no_repeat']]) {
+    for (const source of [true,false]) test(profile + ' ' + scenario + ' blocks ' + (source?'source retry':'missing run') + ' before reservation', async () => {
+      const f=fixture(profile), c=context(profile), writes=[];
+      if (scenario === 'unsettled') f.observation.publicRecord.status = 'pending';
+      const apiOverride=async (endpoint,options)=>{
+        if ((options?.method ?? 'GET') !== 'GET' || options?.body !== undefined) writes.push(endpoint);
+        if (endpoint.endsWith('/runs/999')) return c.self;
+        if (endpoint.includes('/contents/.github/workflows/')) return originalWorkflow;
+        if (endpoint.endsWith('/artifacts/77/zip')) return zip(f.files());
+        if (endpoint.endsWith('/runs/123')) return f.run;
+        return ownerInventory(endpoint,f,scenario);
+      };
+      try {
+        const receipt=await siteRecoveryMain(c.env,{apiOverride,clock:()=>now,configuration:()=>({accessReady:true}),
+          collect:async()=>source?f.observation:{...f.observation,run:null,source:null,captureRuns:[]}});
+        assert.equal(receipt.shouldRun,false);
+        assert.equal((source?receipt.stagePlan:receipt.missedRunDecision).reason,reason);
+        assert.deepEqual(writes,[]);
+        assert.equal(receipt.reservation,undefined);
+      } finally {fs.rmSync(c.dir,{recursive:true,force:true});}
+    });
+  }
+}

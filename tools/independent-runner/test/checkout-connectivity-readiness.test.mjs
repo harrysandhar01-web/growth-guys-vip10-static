@@ -119,3 +119,32 @@ test('controlled fixture capture rejects used original output before even starti
     assert.equal(fs.readFileSync(file,'utf8'),'ORIGINAL TEST DIAGNOSTIC');assert.equal(fs.statSync(file).mtimeMs,before);
   }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
+for (const denial of [
+  new RunnerFailure('http_403', 'original_screenshot_capture', true),
+  Error('HTTP/2 403 after timeout'), Error('CAPTCHA'), Error('ACCESS_DENIED'),
+  Object.assign(Error('timeout'), {statusCode: 401}),
+  Error('network timeout', {cause: Object.assign(Error('request failed'), {response:{status:'429'}})})
+]) test('capture stops immediately and preserves partial bytes on ' + denial.message, async () => {
+  const root = temp(), events = [];
+  try {
+    await assert.rejects(retainScreenshot({
+      page:{screenshot:async ({path:file}) => {fs.writeFileSync(file,'partial');throw denial;}},
+      outputRoot:root, maxAttempts:7, allowed:()=>true,
+      delay:async()=>assert.fail('denial must not delay or retry'),
+      log:(event,data)=>events.push([event,data])
+    }), e=>e.code==='merchant_security_or_access_challenge' && e.retryable===false);
+    assert.deepEqual(events,[['evidence_capture_stopped',{attempt:1,error:'merchant_security_or_access_challenge',originalPreserved:true}]]);
+    assert.deepEqual(fs.readdirSync(root),['checkout-1.png']);
+    assert.equal(fs.readFileSync(path.join(root,'checkout-1.png'),'utf8'),'partial');
+  } finally { fs.rmSync(root,{recursive:true,force:true}); }
+});
+
+test('seven transient screenshot timeouts consume six retries and one final stop', async () => {
+  const root=temp(), events=[];
+  try {
+    const result=await retainScreenshot({page:{screenshot:async()=>{throw Error('timeout after 403 ms');}},
+      outputRoot:root,maxAttempts:7,allowed:()=>true,delay:async()=>{},log:event=>events.push(event)});
+    assert.equal(result,null);
+    assert.deepEqual(events,[...Array(6).fill('evidence_capture_retry'),'evidence_capture_stopped']);
+  } finally { fs.rmSync(root,{recursive:true,force:true}); }
+});

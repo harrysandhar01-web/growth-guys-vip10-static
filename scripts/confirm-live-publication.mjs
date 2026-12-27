@@ -66,8 +66,9 @@ function matches(local, remote) {
 async function request(route, cacheBusted = false, queryName = 'readback') {
   let current = new URL(route, origin);
   if (current.origin !== origin) throw new Error('unexpected destination origin');
-  if (cacheBusted) current.searchParams.set(queryName, `${process.env.GITHUB_RUN_ID || 'manual'}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+  const token = cacheBusted ? `${process.env.GITHUB_RUN_ID || 'manual'}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}` : null;
   for (let redirects = 0; redirects <= 8; redirects++) {
+    if (cacheBusted) current.searchParams.set(queryName, token);
     const response = await fetch(current, {headers:cacheBusted ? {'Cache-Control':'no-cache, no-store',Pragma:'no-cache'} : {}, signal:AbortSignal.timeout(20000), redirect:'manual'});
     if ([301,302,303,307,308].includes(response.status)) {
       const location = response.headers.get('location');
