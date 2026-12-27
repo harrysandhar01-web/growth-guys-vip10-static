@@ -52,6 +52,14 @@ class Vip10SourceSeo(unittest.TestCase):
         hrefs = [n.props['href'] for n in p.descendants(proof) if 'href' in n.props]
         self.assertEqual(hrefs, [record['record_url'], record['evidence_url'], '/verification-archive/'])
 
+    def test_historical_cart_highlights_only_its_own_payment_adjustment(self):
+        cart = json.loads((ROOT / 'public/owner-records/vip10-owner-20261123052000-45119874256/record.json').read_text())
+        projection = p.Projection(cart, dict(state, latest=cart['record_reference']), 'index.html')
+        self.assertFalse(projection.checkout)
+        highlights = ''.join(p.plain(node) for node in projection.payment_highlight())
+        self.assertIn('Bitcoin savings: CAD 9.00', highlights)
+        self.assertNotIn('Interac', highlights)
+
     def test_primary_content_and_manual_proof(self):
         for relative in ['index.html', 'vip10/index.html']:
             html = (ROOT / 'public' / relative).read_text()

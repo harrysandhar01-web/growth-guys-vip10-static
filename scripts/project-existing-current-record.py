@@ -292,6 +292,7 @@ class Projection:
         self.evidence_note = SCREENSHOT_LIMITATION_NOTE if record['record_reference'] == SCREENSHOT_LIMITATION_REF else None
         self.benefit = f'VIP10 saved CAD {self.discount} (10%) on {self.product}.'
         self.breakdown = f'CAD {self.subtotal} item subtotal − CAD {self.discount} VIP10 code discount'
+        self.adjustment = None  # A cart alone does not establish a checkout payment discount.
         self.bitcoin = self.amount('bitcoin_adjustment_cad') if record.get('bitcoin_adjustment_cad') is not None else None
         if self.checkout:
             self.shipping = self.amount('shipping_cad') if record.get('shipping_cad') is not None else None
