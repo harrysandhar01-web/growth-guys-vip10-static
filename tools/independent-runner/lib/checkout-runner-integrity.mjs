@@ -1,3 +1,5 @@
+import { classifyBrowserFailure } from './checkout-browser-health.mjs';
+export { merchantBlocked } from './checkout-browser-health.mjs';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { vancouverDateKey } from './supervisor-window.mjs';
@@ -7,9 +9,6 @@ export function localDate(value) { try { return vancouverDateKey(value); } catch
 export function alreadyVerified(record, code, dateKey) {
   return record?.code === code && ['Verified at Checkout', 'Verified at checkout', 'accepted'].includes(record.status)
     && localDate(record.observed_at || record.observedAt || record.checkedAt) === dateKey;
-}
-export function merchantBlocked(status, text) {
-  return [401,403,429].includes(status) || /captcha|access denied|security check|verify you are human|just a moment|cf-chl-|cloudflare ray id/i.test(String(text));
 }
 export function assessCouponRow({code, rowText, bodyText}) {
   if (!/^[A-Z0-9]+$/.test(code)) return false;
@@ -36,11 +35,15 @@ export async function retainScreenshot({page, outputRoot, maxAttempts, allowed, 
       log('evidence_capture_succeeded',{attempt,sha256,imageInspection});
       return {path:file,sha256,imageInspection};
     } catch(error) {
-      const reason=String(error.message || error);
-      // Failed/partial originals remain private diagnostics, never qualifying evidence.
-      log('evidence_capture_retry',{attempt,error:reason,originalPreserved:fs.existsSync(file)});
-      if (error.retryable === false || /security|challenge|state_changed|url_changed|facts_incomplete|not_blank|collision|browser_(?:process_crash|disconnected|context_closed|page_closed)/.test(reason)) throw error;
-      if (attempt<maxAttempts) await delay();
+      const failure = classifyBrowserFailure(error, 'original_screenshot_capture');
+      const reason = failure?.code || String(error?.message || error);
+      const stopped = error?.retryable === false || failure?.retryable === false ||
+        /security|challenge|state_changed|url_changed|facts_incomplete|not_blank|collision|browser_(?:process_crash|disconnected|context_closed|page_closed)/i.test(String(error?.message || error));
+      const retry = !stopped && attempt < maxAttempts;
+      log(retry ? 'evidence_capture_retry' : 'evidence_capture_stopped',
+        {attempt,error:reason,originalPreserved:fs.existsSync(file)});
+      if (stopped) throw failure?.retryable === false ? failure : error;
+      if (retry) await delay();
     }
   }
   return null;
