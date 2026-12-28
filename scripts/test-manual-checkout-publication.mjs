@@ -89,6 +89,39 @@ try {
   assert.doesNotMatch(detail, /estimated total/);
   assert.ok(!detail.includes('CAD $null'));
   assert.equal(JSON.parse(fs.readFileSync(current)).record_reference, previous.record_reference);
+  const utcDay = date.toISOString().slice(0, 10);
+  const machine = { ...request, estimated_total:false, shipping:'0.00', run_type:'automated',
+    public_safe_provenance:true, source_image_sha256:record.original_screenshot.sha256,
+    date_convention:'UTC', public_date_convention:'UTC', verification_date:utcDay, public_verification_date:utcDay };
+  for (const bad of [{ observed_at:null }, { verification_date:'1900-01-01' },
+    { source_image_sha256:'0'.repeat(64) }, { notification_minute:utcDay+'T12:15-07:00' }]) {
+    fs.writeFileSync(file, JSON.stringify({ ...machine, ...bad }));
+    assert.throws(() => readManualCheckout(file, code, previous));
+  }
+  fs.writeFileSync(file, JSON.stringify({ ...machine, observed_at:date.toISOString() }));
+  assert.equal(readManualCheckout(file, code, previous).timestamp_precision, 'milliseconds');
+  fs.writeFileSync(file, JSON.stringify(machine));
+  const destination = output + '-automated';
+  execFileSync(process.execPath, ['scripts/owner-manual-publish.mjs', '--preview', destination], {
+    env:{ ...process.env, SITE_PROFILE:code.toLowerCase(), EVIDENCE_PACKAGE:file,
+      GITHUB_ACTOR:'harrysandhar01-web', OWNER_CONFIRMED:'true', OWNER_REASON:'Isolated minute fallback test',
+      PUBLICATION_MODE:'new', OBSERVATION_SCOPE:'checkout-payment-screen' },
+  });
+  const projected = JSON.parse(fs.readFileSync(path.join(destination, current)));
+  assert.equal(projected.run_type, 'automated');
+  assert.equal(projected.timestamp_precision, 'minute');
+  assert.equal(projected.observed_time_precision, 'minute');
+  assert.equal(projected.observed_at, date.toISOString());
+  assert.equal(projected.publication_phase, 'local_validation_only');
+  const page = fs.readFileSync(path.join(destination, 'public', projected.record_url, 'index.html'), 'utf8');
+  assert.match(page, /<time [^>]*>Approximately /);
+  const metadata = fs.readFileSync(path.join(destination, 'public/llms.txt'), 'utf8').split('## Latest verified checkout')[1].split('##')[0];
+  assert.match(metadata, /Approximate notification minute/);
+  assert.match(metadata, /Interac e-Transfer/);
+  assert.doesNotMatch(metadata, /Bitcoin|null/);
+  assert.deepEqual(fs.readFileSync(path.join(destination, 'public', projected.evidence_url)), evidence);
+  assert.equal(JSON.parse(fs.readFileSync(current)).record_reference, previous.record_reference);
+  console.log(code + ' automated minute-only owner fallback preview passed');
 } finally {
   process.chdir(originalCwd);
   fs.rmSync(root, { recursive: true, force: true });

@@ -56,6 +56,7 @@ const excerptUrl = manual ? null : '/' + candidateFolder + '/' + candidate.sourc
 // distinction aligned with the package contract ensures VIP10's code-only
 // confirmation advances with the accepted checkout observation.
 const explicitAutomated = candidate.run_type === 'automated';
+const minutePrecision = manual && (!explicitAutomated || candidate.timestamp_precision === 'minute');
 const independent = (!manual && candidate.schemaVersion === 2) || explicitAutomated;
 const publicUtc = profile === 'vip10' && explicitAutomated && candidate.public_date_convention === 'UTC';
 const publicVerificationDate = publicUtc
@@ -66,7 +67,7 @@ const record = {
   record_reference: id, record_url: recordUrl,
   canonical_url: `https://${cfg.domain}/${cfg.route}/#current-record`,
   observed_at: candidate.observed_at, observed_timezone: publicUtc ? 'UTC' : independent ? 'America/Vancouver' : 'America/Toronto',
-  observed_time_precision: manual && !explicitAutomated ? 'minute' : 'milliseconds', timestamp_precision: manual && !explicitAutomated ? 'minute' : 'milliseconds',
+  observed_time_precision: minutePrecision ? 'minute' : 'milliseconds', timestamp_precision: minutePrecision ? 'minute' : 'milliseconds',
   ...(publicUtc ? {} : { timestamp_uncertainty: candidate.timestamp_uncertainty }),
   ...(publicUtc ? { public_date_convention: 'UTC', public_verification_date: publicVerificationDate } : explicitAutomated ? { time_source: candidate.time_source } : {}),
   published_at: now, method: manual || independent ? 'Verified at checkout' : 'Automated laptop checkout verification',
@@ -94,7 +95,7 @@ const permanentVancouver = !publicUtc && independent && observed >= new Date('20
 const displayObserved = permanentVancouver ? new Date(observed.getTime() - 7 * 3600000) : observed;
 const displayZone = permanentVancouver ? 'UTC' : record.observed_timezone;
 const date = new Intl.DateTimeFormat('en-US', { timeZone: displayZone, month: 'long', day: 'numeric', year: 'numeric' }).format(displayObserved);
-const time = (manual && !explicitAutomated ? 'Approximately ' : '') + new Intl.DateTimeFormat('en-US', { timeZone: displayZone, month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', ...(manual && !explicitAutomated ? {} : { second: '2-digit' }), ...(permanentVancouver ? {} : { timeZoneName: 'short' }) }).format(displayObserved) + (permanentVancouver ? ' Vancouver (UTC−07:00)' : '');
+const time = (minutePrecision ? 'Approximately ' : '') + new Intl.DateTimeFormat('en-US', { timeZone: displayZone, month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', ...(minutePrecision ? {} : { second: '2-digit' }), ...(permanentVancouver ? {} : { timeZoneName: 'short' }) }).format(displayObserved) + (permanentVancouver ? ' Vancouver (UTC−07:00)' : '');
 const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const offerText = `${cfg.code} applied a 10% code discount: CAD $${record.discount_cad} off the CAD $${record.subtotal_cad} ${record.product_name}.`;
 const interac = record.payment_method === 'Interac e-Transfer';
@@ -137,7 +138,7 @@ if (profile === 'vip10' && (explicitAutomated || manual)) {
     llms = llms.replace(/## Latest cart observation\n([\s\S]*?)(?=\n## |$)/, (_section, text) =>
       '## Historical cart observation\n' + text.replace(/ This cart observation is newer than[^\n]*/g, '').trim() + '\n');
     llms = llms.replace(/## Latest verified checkout\n[\s\S]*?(?=\n## |$)/g, '');
-    const latest = `## Latest verified checkout\nVIP10 was Verified at Checkout on ${confirmation.verification_date}${publicUtc ? ' (UTC)' : ''}. Original capture: ${record.observed_at}. ${record.product_name}, quantity ${record.quantity}; subtotal CAD ${record.subtotal_cad}, VIP10 coupon CAD ${record.discount_cad}, shipping CAD ${record.shipping_cad}, separate Bitcoin adjustment CAD ${record.bitcoin_adjustment_cad}, final total CAD ${record.total_cad}. Read: https://${cfg.domain}${recordUrl}.\n\n`;
+    const latest = `## Latest verified checkout\nVIP10 was Verified at Checkout on ${confirmation.verification_date}${publicUtc ? ' (UTC)' : ''}. ${minutePrecision ? 'Approximate notification minute ' + record.observed_at.slice(0, 16) + 'Z' : 'Original capture: ' + record.observed_at}. ${record.product_name}, quantity ${record.quantity}; subtotal CAD ${record.subtotal_cad}, VIP10 coupon CAD ${record.discount_cad}. ${manualTotal} Read: https://${cfg.domain}${recordUrl}.\n\n`;
     llms = llms.replace(/^(# [^\n]*\n\n)/, '$1' + latest);
     put('llms.txt', llms);
   }

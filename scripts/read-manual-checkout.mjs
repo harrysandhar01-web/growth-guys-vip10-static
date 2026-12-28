@@ -38,7 +38,17 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
   if (!minute) throw new Error('use_notification_minute_with_timezone_offset');
   let observed = new Date(minute[1] + ':00' + minute[2]);
   const notificationObserved = observed;
-  if (automated) {
+  // A UTC notification identifies a minute, never an exact capture instant.
+  const minuteOnly = publicSafe && automated && !Object.hasOwn(request, 'observed_at');
+  if (minuteOnly) {
+    if (typeof request.notification_minute !== 'string' || minute[2] !== 'Z' ||
+        request.date_convention !== 'UTC' || request.public_date_convention !== 'UTC' ||
+        request.verification_date !== minute[1].slice(0, 10) ||
+        request.public_verification_date !== request.verification_date ||
+        typeof request.source_image_sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(request.source_image_sha256)) {
+      throw new Error('invalid_automated_notification_minute');
+    }
+  } else if (automated) {
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(request.observed_at || '') || !/^[a-f0-9]{64}$/.test(request.source_image_sha256 || '')) throw new Error('invalid_explicit_automated_browser_provenance');
     if (publicSafe) {
       if (request.notification_minute !== request.observed_at.slice(0, 16) + 'Z' || request.date_convention !== 'UTC' || request.verification_date !== request.observed_at.slice(0, 10) || request.public_date_convention !== 'UTC' || request.public_verification_date !== request.observed_at.slice(0, 10)) throw new Error('invalid_public_safe_utc_provenance');
@@ -107,8 +117,8 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
   }
   return {
     observed_at: observed.toISOString(),
-    timestamp_uncertainty: publicSafe ? 'Exact supplied UTC capture timestamp; not visibly embedded in the screenshot.' : automated ? 'Exact supplied My Browser capture/response timestamp; not visibly embedded in the screenshot.' : 'Approximate to the minute, based on the phone notification for this checkout observation.',
-    ...(automated ? { run_type: 'automated', observed_timezone: publicSafe ? 'UTC' : 'America/Vancouver', timestamp_precision: 'milliseconds', verification_date: request.verification_date, ...(publicSafe ? { public_safe_provenance: true } : { browser_route: request.browser_route, time_source: request.time_source, source_task: request.source_task }) } : {}),
+    timestamp_uncertainty: minuteOnly ? 'Approximate to the UTC notification minute. Exact capture time unavailable.' : publicSafe ? 'Exact supplied UTC capture timestamp; not visibly embedded in the screenshot.' : automated ? 'Exact supplied My Browser capture/response timestamp; not visibly embedded in the screenshot.' : 'Approximate to the minute, based on the phone notification for this checkout observation.',
+    ...(automated ? { run_type: 'automated', observed_timezone: publicSafe ? 'UTC' : 'America/Vancouver', timestamp_precision: minuteOnly ? 'minute' : 'milliseconds', verification_date: request.verification_date, ...(publicSafe ? { public_safe_provenance: true } : { browser_route: request.browser_route, time_source: request.time_source, source_task: request.source_task }) } : {}),
     ...(publicDateOverride ? { public_date_convention: request.public_date_convention, public_verification_date: request.public_verification_date } : {}),
     product: request.product.trim(), product_url: null, quantity: request.quantity,
     subtotal: request.subtotal, discount: request.discount, total: request.total,

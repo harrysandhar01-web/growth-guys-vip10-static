@@ -275,8 +275,9 @@ class Projection:
             offset = self.observed.strftime('%z').replace('-', '−')
             zone_label = f'Vancouver (UTC{offset[:3]}:{offset[3:]})'
         self.manual = record.get('run_type') in ('manual', 'checkout') and record.get('observed_time_precision') == 'minute'
-        seconds = '' if self.manual else f':{self.observed.second:02d}'
-        precision = ' (approx.)' if self.manual else ''
+        minute_only = record.get('observed_time_precision') == 'minute'
+        seconds = '' if minute_only else f':{self.observed.second:02d}'
+        precision = ' (approx.)' if minute_only else ''
         self.time = f"{self.date} at {self.observed.hour % 12 or 12}:{self.observed.minute:02d}{seconds} {'a.m.' if self.observed.hour < 12 else 'p.m.'} {zone_label}{precision}"
         # A UTC date and Toronto wall-clock date can differ. Never combine them.
         if not vancouver:
