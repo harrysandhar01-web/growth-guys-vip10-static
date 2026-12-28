@@ -63,3 +63,28 @@ test('redirected API readbacks preserve the cache probe only on cache-busted req
     assert.equal(calls[1].searchParams.get('alias_check'), calls[0].searchParams.get('alias_check'));
   }
 });
+
+for (const probe of ['asset_check','alias_check']) {
+  for (const statuses of [[503,200],[502,504,200],[503,503,503],[403],[404],[429]]) {
+    test(probe+' GET recovery '+statuses.join('/'), async () => {
+      const source = fs.readFileSync(new URL('./confirm-live-publication.mjs', import.meta.url),'utf8');
+      const request = source.slice(source.indexOf('async function request('),source.indexOf('function walkFiles('));
+      const origin='https://growthguysvip10.ca';
+      const calls=[], delays=[];
+      const fetch=async (url,options)=>{
+        assert.equal(options.method ?? 'GET','GET');
+        assert.equal(options.redirect,'manual');
+        calls.push(url.href);
+        const status=statuses[calls.length-1];
+        return {status,ok:status===200,url:url.href,arrayBuffer:async()=>new ArrayBuffer(0)};
+      };
+      const read=vm.runInNewContext(request+'\nrequest',{origin,URL,fetch,AbortSignal,Buffer,process:{env:{}},sleep:ms=>delays.push(ms)});
+      const pending=read('/verification-archive/vip10-observed-20261023-040550/record.json',probe==='alias_check',probe);
+      if (statuses.at(-1)===200) assert.equal((await pending).attempt,statuses.length);
+      else await assert.rejects(pending,/HTTP\/origin mismatch/);
+      assert.equal(calls.length,statuses.length);
+      assert.equal(new Set(calls).size,1);
+      assert.deepEqual(delays,[1000,2000].slice(0,statuses.length-1));
+    });
+  }
+}

@@ -67,9 +67,19 @@ async function request(route, cacheBusted = false, queryName = 'readback') {
   let current = new URL(route, origin);
   if (current.origin !== origin) throw new Error('unexpected destination origin');
   const token = cacheBusted ? `${process.env.GITHUB_RUN_ID || 'manual'}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}` : null;
+  // Core propagation and HTML variants already own their retry loops.
+  // Keep a single budget across all redirects for each asset or alias GET.
+  const limit = ['asset_check','alias_check'].includes(queryName) ? 3 : 1;
+  let attempt = 1;
   for (let redirects = 0; redirects <= 8; redirects++) {
     if (cacheBusted) current.searchParams.set(queryName, token);
-    const response = await fetch(current, {headers:cacheBusted ? {'Cache-Control':'no-cache, no-store',Pragma:'no-cache'} : {}, signal:AbortSignal.timeout(20000), redirect:'manual'});
+    let response;
+    for (;;) {
+      response = await fetch(current, {headers:cacheBusted ? {'Cache-Control':'no-cache, no-store',Pragma:'no-cache'} : {}, signal:AbortSignal.timeout(20000), redirect:'manual'});
+      if (![502,503,504].includes(response.status) || attempt >= limit) break;
+      await response.body?.cancel();
+      await sleep(1000 * attempt++);
+    }
     if ([301,302,303,307,308].includes(response.status)) {
       const location = response.headers.get('location');
       if (!location) throw new Error(`redirect without Location (HTTP ${response.status})`);
@@ -81,7 +91,7 @@ async function request(route, cacheBusted = false, queryName = 'readback') {
     }
     if (!response.ok) throw new Error(`HTTP/origin mismatch (${response.status})`);
     if (new URL(response.url).origin !== origin) throw new Error('final response left canonical origin');
-    return {body:Buffer.from(await response.arrayBuffer()), final:response.url};
+    return {body:Buffer.from(await response.arrayBuffer()), final:response.url, attempt};
   }
   throw new Error('redirect limit exceeded');
 }
@@ -252,7 +262,7 @@ async function confirmAllPublicJsonXmlAssets() {
       try { local = localExpected(route); }
       catch(error) { fail('public_asset',route,`local projection unavailable (${error.message})`); report.push({route,status:'unconfirmed',error:'local projection unavailable'}); continue; }
       const checks = await Promise.all([false,true].map(async cacheBusted=>{
-        try { const result=await request(route,cacheBusted,'asset_check'); if(!matches(local,result.body)) throw new Error('body/substantive content differs from clean projection'); return {cache_busted:cacheBusted,final:result.final,status:'match'}; }
+        try { const result=await request(route,cacheBusted,'asset_check'); if(!matches(local,result.body)) throw new Error('body/substantive content differs from clean projection'); return {cache_busted:cacheBusted,attempt:result.attempt,final:result.final,status:'match'}; }
         catch(error) { fail('public_asset',route,`cache_busted=${cacheBusted}: ${error.message}`); return {cache_busted:cacheBusted,status:'unconfirmed',error:error.message}; }
       }));
       report.push({route,status:checks.every(x=>x.status==='match')?'match':'unconfirmed',variants:checks});
@@ -274,7 +284,7 @@ async function confirmApiAliases() {
     try { local=localExpected(route); }
     catch(error) { fail('api_alias',route,`local projection unavailable (${error.message})`); report.push({url:new URL(route,origin).href,status:'unconfirmed',error:'local projection unavailable'}); continue; }
     for(const cacheBusted of [false,true]) {
-      try { const result=await request(route,cacheBusted,'alias_check'); if(!matches(local,result.body)) throw new Error('body/substantive content differs from clean projection'); report.push({url:new URL(route,origin).href,cache_busted:cacheBusted,final:result.final,status:'match',record_reference:expected.record_reference,observed_at:expected.observed_at}); }
+      try { const result=await request(route,cacheBusted,'alias_check'); if(!matches(local,result.body)) throw new Error('body/substantive content differs from clean projection'); report.push({url:new URL(route,origin).href,cache_busted:cacheBusted,attempt:result.attempt,final:result.final,status:'match',record_reference:expected.record_reference,observed_at:expected.observed_at}); }
       catch(error) { fail('api_alias',route,`cache_busted=${cacheBusted}: ${error.message}`); report.push({url:new URL(route,origin).href,cache_busted:cacheBusted,status:'unconfirmed',error:error.message}); }
     }
   }
