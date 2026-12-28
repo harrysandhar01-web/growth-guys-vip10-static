@@ -19,3 +19,11 @@ assert.doesNotMatch(archive, /href="\/(?:records\/2026-10-2[79]|evidence\/vip10-
 const refs = [...archive.matchAll(/href="#(vip10-observed-[^"]+)"/g)];
 assert.equal(refs.length, 26);
 for (const [, ref] of refs) assert.ok(archive.includes('id="' + ref + '"'));
+
+for (const hub of ["/guides/", "/editorials/", "/library/"]) {
+  const html = read(hub + 'index.html');
+  for (const [, href] of html.matchAll(/<a\b[^>]*\shref="(\/[a-z0-9_/-]+)"/gi)) {
+    assert.ok(href.endsWith('/'), hub + ' → ' + href);
+    assert.ok((read(href + 'index.html').match(/<link[^>]*canonical[^>]*>/g) || []).some(tag => tag.includes('href="' + origin + href + '"')), href);
+  }
+}

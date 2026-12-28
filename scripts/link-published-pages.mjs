@@ -19,11 +19,19 @@ export function linkPublishedPages(root) {
     if (updated !== html) fs.writeFileSync(target, updated);
   }
 
-  // Only link to an existing directory with the same site’s canonical sitemap URL.
+  // Resolve legacy redirects directly. Operational pages keep their sitemap policy.
+  const aliases = {
+    "/research/recordal-studies-and-trials/": "/research/observational-studies-and-trials/"
+  };
+  const operational = new Set(["/verification-ledger/", "/evidence-system-status/"]);
   for (const hub of ['/guides/', '/editorials/', '/library/']) {
     edit(hub, html => html.replace(/<a\b[^>]*>/gi, tag =>
-      tag.replace(/(\shref=")(\/[a-z0-9_/-]+)"/i, (attr, prefix, href) =>
-        routes.has(href + '/') && exists(href + '/') ? prefix + href + '/"' : attr)));
+      tag.replace(/(\shref=")(\/[a-z0-9_/-]+)"/i, (attr, prefix, href) => {
+        const dir = href.endsWith('/') ? href : href + '/';
+        const target = aliases[dir] || dir;
+        return (routes.has(target) || operational.has(target)) && exists(target)
+          ? prefix + target + '"' : attr;
+      })));
   }
   edit('/library/', html => html.includes('id="more-reading"') ? html : html.replace('</main>',
     '<section id="more-reading"><h2>Methods and study design</h2><p><a href="/verification-protocol/">How VIP10 checks are documented</a> · <a href="/research/observational-studies-and-trials/">Observational studies and trials</a></p></section></main>'));
