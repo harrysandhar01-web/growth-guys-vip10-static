@@ -14,3 +14,8 @@ for (const route of routes.filter(s => /^\/(owner-records|verification-archive)\
 }
 linkPublishedPages(root);
 assert.equal(read('/verification-archive/index.html'), archive);
+
+assert.doesNotMatch(archive, /href="\/(?:records\/2026-10-2[79]|evidence\/vip10-observed-[^/]+)\/"/);
+const refs = [...archive.matchAll(/href="#(vip10-observed-[^"]+)"/g)];
+assert.equal(refs.length, 26);
+for (const [, ref] of refs) assert.ok(archive.includes('id="' + ref + '"'));

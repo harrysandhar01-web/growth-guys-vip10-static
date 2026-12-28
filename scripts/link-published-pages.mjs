@@ -27,6 +27,35 @@ export function linkPublishedPages(root) {
   }
   edit('/library/', html => html.includes('id="more-reading"') ? html : html.replace('</main>',
     '<section id="more-reading"><h2>Methods and study design</h2><p><a href="/verification-protocol/">How VIP10 checks are documented</a> · <a href="/research/observational-studies-and-trials/">Observational studies and trials</a></p></section></main>'));
+  // Resolve legacy calendar entries by exact feed identity, never by date.
+  edit('/verification-archive/', html => {
+    const feed = file('api/verification-feed.json');
+    if (!fs.existsSync(feed) || html.includes('id="legacy-checks"')) return html;
+    const { records } = JSON.parse(fs.readFileSync(feed, 'utf8'));
+    const summaries = [];
+    for (const row of records || []) {
+      const { code, recordReference: ref, evidenceUrl: url, recordUrl, checkedAt } = row;
+      if ((code !== undefined && code !== 'VIP10') || !html.includes('href="' + url + '"') || exists(url)) continue;
+      let target;
+      if (recordUrl === '/verification-archive/' + ref + '/' && /^vip10-observed-\d{8}-\d{6}$/.test(ref) && url === '/evidence/' + ref + '/' &&
+          /^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(checkedAt)) {
+        target = '#' + ref;
+        summaries.push('<li id="' + ref + '" style="scroll-margin-top:6rem">VIP10 · <time>' +
+          checkedAt + '</time> · ' + ref + '</li>');
+      } else if (/^\/records\/2026-10-2[79]\/$/.test(url) && recordUrl === '/owner-records/' + ref + '/' &&
+                 routes.has(recordUrl) && exists(recordUrl)) {
+        target = recordUrl;
+      } else continue;
+      html = html.replaceAll('href="' + url + '" target="_blank" rel="noopener noreferrer"',
+        'href="' + target + '"');
+    }
+    if (!summaries.length) return html;
+    const section = '<section id="legacy-checks" style="margin:1rem auto;max-width:68rem;padding:1rem;overflow-wrap:anywhere">' +
+      '<h2>Historical VIP10 checks</h2><p>The original evidence links are unavailable. Times and references come from the ' +
+      '<a href="/api/verification-feed.json">public verification feed</a>.</p><ul>' + summaries.join('') + '</ul></section>';
+    return html.replace('<section class="live-history"', section + '<section class="live-history"');
+  });
+
   const rows = [];
   for (const route of routes) {
     const match = route.match(/^\/(?:owner-records|verification-archive)\/vip10-(?:owner|observed|confirmation|checkout)(?:-date)?-(\d{4})(\d{2})(\d{2})[a-z0-9-]*\/$/);
