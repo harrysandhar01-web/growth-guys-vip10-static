@@ -27,3 +27,8 @@ for (const hub of ["/guides/", "/editorials/", "/library/"]) {
     assert.ok((read(href + 'index.html').match(/<link[^>]*canonical[^>]*>/g) || []).some(tag => tag.includes('href="' + origin + href + '"')), href);
   }
 }
+for (const route of routes.filter(r => /^\/(guides|editorials)\//.test(r))) {
+  if (read(route + 'index.html').includes('href="/__manus/pwa/manifest.webmanifest"')) {
+    assert.ok(fs.existsSync(root + '/__manus/pwa/manifest.webmanifest'), route);
+  }
+}

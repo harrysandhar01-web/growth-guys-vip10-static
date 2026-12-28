@@ -19,6 +19,15 @@ export function linkPublishedPages(root) {
     if (updated !== html) fs.writeFileSync(target, updated);
   }
 
+  // These static exports reference a Manus-only manifest absent from Pages.
+  if (!fs.existsSync(file('__manus/pwa/manifest.webmanifest'))) {
+    for (const route of routes) {
+      if (!/^\/(guides|editorials)\//.test(route)) continue;
+      edit(route, html => html.replace(/<link\b[^>]*>/gi, tag =>
+        tag.includes('rel="manifest"') && tag.includes('href="/__manus/pwa/manifest.webmanifest"') ? '' : tag));
+    }
+  }
+
   // Resolve legacy redirects directly. Operational pages keep their sitemap policy.
   const aliases = {
     "/research/recordal-studies-and-trials/": "/research/observational-studies-and-trials/"
