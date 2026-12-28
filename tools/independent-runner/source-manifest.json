@@ -184,7 +184,7 @@
     "test/supervisor-policy.test.mjs": "f1752426f582315fb7a1edc4767dc7660f518fc04e1b6850452107c315f48aec",
     "test/supervisor-window.test.mjs": "cd8834d6584e436d7442a75f915a03239837cfd0cca2363ed1112093cfef41cc",
     "test/vancouver-timezone.test.mjs": "c6eec6a4d6df811e221c88d1fbbe0abcc33a33641ec21856e46c6192211cb9e2",
-    "lib/checkout-runner-integrity.mjs": "b3edc975704bb221635cf51b7595d8f904f8c71097501005fa04724a65055ba3",
+    "lib/checkout-runner-integrity.mjs": "2254b4644cec196e8a54dcd2f26dba37bbd1492f3a5e56772aa72d8193e5d469",
     "test/autonomous-recovery-rehearsal.test.mjs": "a8c1c7dad7e96d910e14f0d9f3eb4ffafd05eecd3bdeaa5c961f2677c8f8788c",
     "test/checkout-runner-integrity.test.mjs": "b83c55e8276682b13518f6fd4fda0205ea0c624bffabc6d57fd9ba2743d78b85",
     "test/github-watchdog-active-recovery.test.mjs": "f1265c34f13f7e59e98bb6dd96f6c120c9d99f8509a2024e9a9a760ad0f4b0ff",
