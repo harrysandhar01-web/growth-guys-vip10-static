@@ -62,6 +62,8 @@ try {
       `${file} must match sanitized current-record bytes`);
   }
   const deployedVariants = JSON.parse(fs.readFileSync(path.join(out, 'api/variants/index.html'), 'utf8'));
+  assert.equal(deployedVariants.verification_date, deployedCurrent.verification_date);
+  assert.equal(deployedVariants.verification_date_precision, deployedCurrent.verification_date_precision);
   assert.deepEqual(deployedVariants.record, deployedCurrent, 'variants nested record is stale or unsanitized');
   assert.equal(deployedVariants.record_reference, deployedCurrent.record_reference, 'variants identity is stale');
   assert.equal(deployedVariants.observed_at, deployedCurrent.observed_at, 'variants original timestamp changed');

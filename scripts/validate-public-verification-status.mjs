@@ -73,6 +73,7 @@ if (confirmation) {
   const variants = read('api/variants/index.html');
   inspectCurrent(variants.record, 'api/variants/index.html:record');
   if (variants.status !== APPROVED_STATUS || variants.record_reference !== current.record_reference ||
+      variants.verification_date !== current.verification_date || variants.verification_date_precision !== current.verification_date_precision ||
       variants.observed_at !== original.observed_at) throw Error('current_variants_identity_mismatch');
   for (const relative of ['api/variants/index.html', 'verification-feed.json', 'api/verification-feed.json', 'api/verification-history.json']) {
     if (JSON.stringify(read(relative).checkout_confirmation) !== JSON.stringify(confirmation)) {

@@ -208,6 +208,8 @@ export function projectPublicStatuses(source, destination) {
     const variantsFile = path.join(destination, 'api/variants/index.html');
     if (fs.existsSync(variantsFile)) {
       const variants = JSON.parse(fs.readFileSync(variantsFile, 'utf8'));
+      variants.verification_date = confirmation.verification_date;
+      variants.verification_date_precision = "date";
       variants.checkout_confirmation = {...confirmation};
       variants.record.checkout_confirmation = {...confirmation};
       variants.record.verification_date = confirmation.verification_date;
