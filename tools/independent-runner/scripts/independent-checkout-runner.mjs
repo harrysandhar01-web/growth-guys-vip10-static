@@ -6,7 +6,7 @@ import { SITE_PROFILES } from '../lib/control-core.mjs';
 import { SUPERVISOR_POLICY, siteAttemptAllowed, captureAttemptAllowed } from '../lib/supervisor-policy.mjs';
 import { openState, atomicJson, readJson, fileHash, recordRows, verifyLaneRows, recordAccepted, rotationOrder, eligiblePackage, receiptAccepted } from '../lib/checkout-runner-state.mjs';
 import { runnerConfig } from '../lib/checkout-runner-config.mjs';
-import { installSafety } from '../lib/checkout-runner-safety.mjs';
+import { installRunnerSafety } from '../lib/checkout-runner-safety.mjs';
 import { auditCheckout, cleanCartAudit } from '../lib/checkout-runner-audit.mjs';
 import { RunnerFailure, classifyBrowserFailure, observeBrowserHealth, waitPageReady } from '../lib/checkout-browser-health.mjs';
 import { planProductRotation } from '../lib/checkout-observation-policy.mjs';
@@ -156,7 +156,7 @@ export async function runCheckout(env=process.env) {
     browser=await chromium.launch({headless:true});
     operationStage='context_creation';
     context=await browser.newContext({locale:'en-CA',timezoneId:'America/Vancouver',serviceWorkers:'block',...(resumable?{storageState:restoredStorage}:{})});
-    safety=await installSafety(context,config,profile.requiredCode,log);operationStage='page_creation';page=await context.newPage();
+    safety=await installRunnerSafety(context,config,profile.requiredCode,log,env);operationStage='page_creation';page=await context.newPage();
     page.setDefaultTimeout(10000);page.setDefaultNavigationTimeout(30000);
     health=observeBrowserHealth(browser,context,page,log);
     log('browser_opened',{resumed:resumable,browserVersion:browser.version(),platform:process.platform,nodeVersion:process.version,githubActions:env.GITHUB_ACTIONS==='true'});

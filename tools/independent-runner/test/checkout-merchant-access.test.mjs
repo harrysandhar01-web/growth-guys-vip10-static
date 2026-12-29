@@ -79,3 +79,41 @@ test('IND-016 fixture override cannot enable a production or non-HTTP localhost 
     assert.throws(() => runnerConfig({ RUNNER_FIXTURE: 'true', MERCHANT_PRODUCTS_JSON: JSON.stringify([{ url }]) }, 'vip10'), /fixture_must_be_localhost/);
   }
 });
+
+import { EventEmitter } from 'node:events';
+import { installRunnerSafety } from '../lib/checkout-runner-safety.mjs';
+import { runnerConfig } from '../lib/checkout-runner-config.mjs';
+
+for (const profile of ['growth10', 'vip10']) {
+  for (const change of ['expiry', 'host', 'replacement', 'missing']) {
+    test(profile + ' blocks later browser requests after grant ' + change, async () => {
+      const f = setup(profile);
+      try {
+        const config = runnerConfig({}, profile);
+        config.merchantAccess = merchantAccess(f.env, profile, config.merchantOrigin, at);
+        let instant = at, handle;
+        const context = new EventEmitter();
+        context.route = async (_, callback) => { handle = callback; };
+        const safety = await installRunnerSafety(context, config, profile.toUpperCase(), undefined, f.env, () => instant);
+        const route = {
+          request: () => ({ url: () => config.cartUrl, method: () => 'GET', postData: () => null,
+            headers: () => ({}), isNavigationRequest: () => true, resourceType: () => 'document' }),
+          continue: () => 'allowed', abort: reason => reason
+        };
+        assert.equal(await handle(route), 'allowed');
+        const original = fs.readFileSync(f.file);
+        if (change === 'expiry') instant = new Date(f.approval.expiresAt);
+        if (change === 'host') f.env.RUNNER_NAME = 'other-test-host';
+        if (change === 'replacement') { f.approval.approvalReference += '-replacement'; f.save(); }
+        if (change === 'missing') fs.unlinkSync(f.file);
+        assert.equal(await handle(route), 'blockedbyclient');
+        fs.writeFileSync(f.file, original);
+        f.env.RUNNER_NAME = f.approval.executionHost.runnerName;
+        instant = at;
+        assert.equal(await handle(route), 'blockedbyclient');
+        assert.throws(() => safety.assert(), e => e.code === 'merchant_authorization_lost' && e.retryable === false);
+        safety.cleanup();
+      } finally { f.close(); }
+    });
+  }
+}

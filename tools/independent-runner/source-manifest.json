@@ -191,6 +191,9 @@
     "test/checkout-capture-handoff.test.mjs": "36f3186a99e42e49e75cc0dd8e6a683af4c0700308670e49e2e31ec760f99f2d",
     "scripts/github-site-recovery.mjs": "329d7f1f923954f4ff4174d77ed3d2ac20c85de3711dd47237ada79f3a89b778",
     "lib/checkout-browser-health.mjs": "d664162e2b9041a78225d610d07dde3f24901fe9edcc9c79b3e3962cad9a5070",
-    "test/checkout-connectivity-readiness.test.mjs": "aa60c8dd40e439d2f8f38eb248479df22fa64a406e9b2bea158bd20c7dfc4e00"
+    "test/checkout-connectivity-readiness.test.mjs": "aa60c8dd40e439d2f8f38eb248479df22fa64a406e9b2bea158bd20c7dfc4e00",
+    "lib/checkout-runner-safety.mjs": "f37606091f4be73ad536f651dcbc1570805f540278ec171bdb40e7980cfe0a0c",
+    "scripts/independent-checkout-runner.mjs": "10efa9213344df217c8233d6edb56c5a010d0b24322a36b0e1489df539dc21d1",
+    "test/checkout-merchant-access.test.mjs": "2c319165c88ab7e28983d9a1a4da1804f2bf0332b91eac1f990098d3007553bc"
   }
 }
