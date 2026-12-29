@@ -101,3 +101,31 @@ test('capture waits for durable attempt and refuses bytes changed during final i
   assert.equal(calls, 1);
   assert.equal(checks, 2);
 });
+
+import { recheckManualCapture } from '../tools/independent-runner/lib/manual-live-identity.mjs';
+
+for (const profile of ['growth10', 'vip10']) {
+  test(profile + ': prevent manual browser replay after admission while preserving handoff', async () => {
+    const repository = 'harrysandhar01-web/growth-guys-' + profile + '-static';
+    const identity = { profile, repository, dateKey: '2026-12-28' };
+    const root = 'repos/' + repository;
+    const base = root + '/git/ref/heads/automation-recovery/' + profile + '/2026-12-28/';
+    const check = (claim, observed = '2026-12-28T04:01:00Z') => recheckManualCapture(identity, async (url, options) => {
+      assert.equal(options, undefined);
+      if (url === root + '/contents/public/api/current-record.json?ref=main') {
+        const bytes = Buffer.from(JSON.stringify({ code: profile.toUpperCase(), observed_at: observed, status: 'Verified at checkout' }));
+        return { encoding: 'base64', size: bytes.length, content: bytes.toString('base64') };
+      }
+      assert.ok([base + 'missed-run-0', base + 'manual-publication'].includes(url));
+      if (url === base + claim) return { ref: claim };
+      throw Object.assign(Error('lookup failure'), { status: claim === 'unknown' ? 503 : 404 });
+    });
+    await check('none');
+    await assert.rejects(check('missed-run-0'), /scheduled_date_already_reserved/);
+    await assert.rejects(check('manual-publication'), /publication_already_reserved/);
+    await assert.rejects(check('unknown'), /lookup failure/);
+    await assert.rejects(check('none', '2026-12-29T04:01:00Z'), /accepted_since_admission/);
+    const cli = fs.readFileSync(new URL('../tools/independent-runner/scripts/manual-live-identity.mjs', import.meta.url), 'utf8');
+    assert.match(cli, /if \(action === 'verify-host'\) \{[^}]*await recheckManualCapture/);
+  });
+}

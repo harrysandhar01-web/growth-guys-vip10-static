@@ -18,7 +18,7 @@ test("site attempt gate allows six attempts and then stops", () => {
   assert.equal(siteAttemptAllowed({ ...base, attempts: [] }, "growth10", "2026-12-09").allowed, false);
 });
 
-test("image capture recovery is limited to five same-page attempts", () => {
+test("image capture recovery is limited to seven same-page attempts", () => {
   assert.equal(SUPERVISOR_POLICY.imageCapture.samePageOnly, true);
   assert.equal(SUPERVISOR_POLICY.imageCapture.maxAttemptsPerObservation, 7);
   assert.equal(captureAttemptAllowed(1), true);
