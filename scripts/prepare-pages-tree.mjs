@@ -89,7 +89,7 @@ function redactPrivateFields(value) {
     // Retain only validated public values, never arbitrary payment/private text.
     const safeCommercial =
       (['bitcoin_adjustment_cad', 'bitcoin_adjustment', 'bitcoinAdjustment'].includes(key) && /^(?:0|[1-9]\d*)\.\d{2}$/.test(String(value[key]))) ||
-      (['payment_method', 'paymentMethod'].includes(key) && ['Bitcoin', 'Interac e-Transfer', 'Credit or Visa Debit', 'Credit Card', 'Visa Debit'].includes(value[key]));
+      (['payment_method', 'paymentMethod'].includes(key) && ['Bitcoin', 'Interac e-Transfer', 'Credit or Visa Debit', 'Credit Card', 'Visa Debit', 'Card'].includes(value[key]));
     if (privateProjectionFields.has(key) && !safeCommercial) {
       delete value[key];
       redactedProjectionFields[key] = (redactedProjectionFields[key] || 0) + 1;

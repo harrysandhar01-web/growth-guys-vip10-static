@@ -108,6 +108,15 @@ export async function runCheckout(env=process.env) {
       if(!eligiblePackage(pkg,state.evidenceRoot)||fileHash(path.join(state.evidenceRoot,'checkout-package.json'))!==ledger.packageSha256) throw Error('durable_handoff_integrity_failed');
       log('durable_handoff_resumed_without_browser');return {exitCode:0,...exportEvidence()};
     }
+    // A recovered ledger may carry the stop before its terminal flag is set.
+    // Leave accepted results and browser-free evidence handoff above untouched.
+    const retainedStop = [ledger.lastFailure, ledger.terminalReason].find(reason =>
+      ['merchant_authorization_lost', 'merchant_security_or_access_challenge', 'merchant_access_not_authorized'].includes(reason));
+    if (!ledger.terminal && retainedStop) {
+      ledger.terminalReason = retainedStop;
+      ledger.terminal = true;
+      state.save();
+    }
     if(ledger.terminal) return {exitCode:2,...receipt('terminal_stop',{reason:ledger.terminalReason})};
     if(ledger.stage==='capture_in_progress') {
       ledger.terminal=true;ledger.stage='terminal';ledger.terminalReason='interrupted_capture_original_observation_requires_review';state.save();

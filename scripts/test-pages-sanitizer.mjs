@@ -81,7 +81,7 @@ try {
   for (const key of ['method', 'scope', 'browser_route', 'run_type']) {
     assert.equal(Object.hasOwn(deployedCurrent, key), false, `operational field ${key} leaked into deployment`);
   }
-  if (['Bitcoin', 'Interac e-Transfer', 'Credit or Visa Debit', 'Credit Card', 'Visa Debit'].includes(current.payment_method))
+  if (['Bitcoin', 'Interac e-Transfer', 'Credit or Visa Debit', 'Credit Card', 'Visa Debit', 'Card'].includes(current.payment_method))
     assert.equal(deployedCurrent.payment_method, current.payment_method, 'safe commercial payment label lost');
   const publicText = fs.readFileSync(path.join(out, 'api/current-record.json'), 'utf8').toLowerCase();
   for (const term of ['manual verification', 'automated verification', 'laptop verification', 'operator', 'connected-laptop', 'internal approval', 'supervisor', 'workflow', 'documented checkout']) {

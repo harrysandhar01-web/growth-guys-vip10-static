@@ -117,3 +117,39 @@ for (const profile of ['growth10', 'vip10']) {
     });
   }
 }
+
+import { bindRecoveryState } from '../lib/github-stage-recovery.mjs';
+import { retainedStageFailure, privateDiagnosticArtifactName } from '../lib/github-watchdog-collector.mjs';
+import { openState, atomicJson } from '../lib/checkout-runner-state.mjs';
+import { runCheckout } from '../scripts/independent-checkout-runner.mjs';
+
+for (const profile of ['growth10', 'vip10']) {
+  test(profile + ' restores authorization loss without another attempt', async () => {
+    const f = setup(profile);
+    try {
+      const dateKey = '2026-12-16', code = profile.toUpperCase();
+      const run = { id: 123, dateKey, sourceAuthenticated: true, head_sha: 'a'.repeat(40), head_branch: 'main' };
+      const source = { profile, sourceAuthenticated: true, repository: f.env.GITHUB_REPOSITORY, runId: '123', sourceSha: run.head_sha };
+      const artifact = { id: 22, expired: false, workflow_run: run, name: 'checkout-state-' + profile + '-123' };
+      const stateRoot = path.join(f.root, 'state');
+      const state = openState(stateRoot, profile, dateKey);
+      Object.assign(state.ledger, { stage: 'retryable', lastFailure: 'merchant_authorization_lost', attempts: [{ attempt: 1 }] });
+      state.save(); state.close();
+      const files = { [profile + '/' + dateKey + '/attempt-ledger.json']: fs.readFileSync(state.ledgerPath) };
+      assert.equal(bindRecoveryState({ profile, dateKey, source, run, artifact, files }).securityStop, true);
+      const current = path.join(f.root, 'current.json');
+      atomicJson(current, { code, status: 'accepted', observedAt: '2026-12-15T20:00:00Z' });
+      const result = await runCheckout({ RUNNER_PROFILE: profile, RUNNER_DATE: dateKey, RUNNER_LIVE: 'true',
+        RUNNER_OUTPUT: path.join(f.root, 'out'), RUNNER_STATE_DIR: stateRoot, CURRENT_RECORD_PATH: current });
+      assert.equal(result.status, 'terminal_stop');
+      assert.equal(result.reason, 'merchant_authorization_lost');
+      assert.equal(result.attemptsUsed, 1);
+      assert.equal(JSON.parse(fs.readFileSync(state.ledgerPath)).terminal, true);
+      artifact.name = privateDiagnosticArtifactName(profile, run);
+      for (const receipt of [result, {profileId: profile, code, dateKey, status: 'merchant_access_not_authorized'}]) {
+        const diagnostic = { ['private-results/' + profile + '/123/runner-receipt.json']: Buffer.from(JSON.stringify(receipt)) };
+        assert.equal(retainedStageFailure(profile, run, artifact, diagnostic).stage, 'merchant-authorization');
+      }
+    } finally { f.close(); }
+  });
+}

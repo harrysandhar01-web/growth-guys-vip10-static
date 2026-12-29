@@ -163,7 +163,7 @@
     "docs/vancouver-official-time-20261217.md": "f00cb8b1af49ac9f8cddf52fb9e13782bc4629d2a1b158b3b9de7103ccde7ac1",
     "lib/checkout-actual-stage-adapter.mjs": "9e479a79f33c7d6ab00c400d8a0fa9767bbf0db34b8b3c6db215faea0f7510bf",
     "lib/github-site-recovery.mjs": "9b69ce459f4d6d4659279dc4de97bb24998e38a9b03aa32bc7d512a5a3ad7374",
-    "lib/github-stage-recovery.mjs": "80109bdcb647ccebe9f19125f3d6a94a0667db68f4ff31e2d64526138cf64b63",
+    "lib/github-stage-recovery.mjs": "7b93973e58bd2dfd04334f1865d8009bbb2f51019e48e6d7031352066a203fa6",
     "lib/manual-live-identity.mjs": "cd3b49b6cda73efe14f4f02527aa2af43d965e4e81e307d7f9284854f4bd985c",
     "lib/supervisor-policy.mjs": "ff5d9229a0444dfe664df252c81c1119c343d56ef7496e30819c4c75ec147f64",
     "lib/supervisor-window.mjs": "254498ce095a42dc0075fdbe34d3ef2fe13502720cf390efdadd7035a0202b73",
@@ -193,7 +193,8 @@
     "lib/checkout-browser-health.mjs": "d664162e2b9041a78225d610d07dde3f24901fe9edcc9c79b3e3962cad9a5070",
     "test/checkout-connectivity-readiness.test.mjs": "aa60c8dd40e439d2f8f38eb248479df22fa64a406e9b2bea158bd20c7dfc4e00",
     "lib/checkout-runner-safety.mjs": "f37606091f4be73ad536f651dcbc1570805f540278ec171bdb40e7980cfe0a0c",
-    "scripts/independent-checkout-runner.mjs": "10efa9213344df217c8233d6edb56c5a010d0b24322a36b0e1489df539dc21d1",
-    "test/checkout-merchant-access.test.mjs": "2c319165c88ab7e28983d9a1a4da1804f2bf0332b91eac1f990098d3007553bc"
+    "scripts/independent-checkout-runner.mjs": "f010117a9403eaad2a543e4a3016380dc33d52cde6c73731f9fddc8399d63991",
+    "test/checkout-merchant-access.test.mjs": "45aedda93dde49c2ff785dfa0b8a21a19dc6d9e4556fe98e40f8153cf910512c",
+    "lib/github-watchdog-collector.mjs": "5affa448b82dd59abb3d1f810812a3a2ad5b8190c7645e81695bc1d70b52a126"
   }
 }
