@@ -8,6 +8,24 @@ import { projectPublicStatuses } from './public-verification-status.mjs';
 const source = path.resolve(process.argv[2] || 'public');
 const destination = path.resolve(process.argv[3] || '.pages-deploy');
 if (!fs.existsSync(source)) throw new Error('pages_source_missing');
+// The build clears its destination. Check both the supplied paths and
+// symlinked parents before touching any source evidence or prior output.
+function resolvedTree(directory) {
+  let parent = directory;
+  while (!fs.existsSync(parent)) {
+    const next = path.dirname(parent);
+    if (next === parent) throw Error('pages_tree_unresolved');
+    parent = next;
+  }
+  return path.resolve(fs.realpathSync(parent),path.relative(parent,directory));
+}
+function containsTree(parent, child) {
+  const relative = path.relative(parent,child);
+  return relative !== '..' && !relative.startsWith('..'+path.sep) && !path.isAbsolute(relative);
+}
+for (const [input,output] of [[source,destination],[resolvedTree(source),resolvedTree(destination)]]) {
+  if (containsTree(input,output) || containsTree(output,input)) throw Error('pages_source_output_overlap');
+}
 // Validate all pinned fonts/current routes before copying or any output mutation.
 // The source is read-only; only four exact routes in the prepared tree change.
 const fontHelper = fileURLToPath(new URL('./self-host-current-fonts.py', import.meta.url));
