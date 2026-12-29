@@ -17,6 +17,27 @@ try {
       error=>error.stderr.toString().includes('pages_source_output_overlap'));
     assert.deepEqual(fs.readFileSync(path.join(source,'api/current-record.json')),original);
   }
+  // Keep these fixtures apart from the source and the actual build output.
+  const trial = path.join(tmp,'trial');
+  const prior = path.join(tmp,'prior');
+  const alias = path.join(tmp,'trial-alias');
+  fs.cpSync(source,trial,{recursive:true});
+  fs.mkdirSync(prior);
+  fs.writeFileSync(path.join(trial,'evidence','original'),'retained');
+  fs.writeFileSync(path.join(prior,'record'),'published');
+  fs.symlinkSync(trial,alias,'dir');
+  const rejectLink = input => {
+    assert.throws(()=>execFileSync(process.execPath,['scripts/prepare-pages-tree.mjs',input,prior],{stdio:'pipe'}),
+      error=>error.stderr.toString().includes('pages_linked_source'));
+    assert.equal(fs.readFileSync(path.join(trial,'evidence','original'),'utf8'),'retained');
+    assert.equal(fs.readFileSync(path.join(prior,'record'),'utf8'),'published');
+  };
+  fs.symlinkSync('original',path.join(trial,'evidence','copy'));
+  rejectLink(trial);
+  fs.symlinkSync('unavailable',path.join(trial,'missing'));
+  fs.unlinkSync(path.join(trial,'evidence','copy'));
+  rejectLink(trial);
+  rejectLink(alias);
   const live=JSON.parse(fs.readFileSync(path.join(source,'api/current-record.json')));
   if (live.verification_date_precision==='date' && !live.observed_at) {
     // Restore the whole immutable commercial fixture, not a Dec 19 pointer

@@ -26,6 +26,12 @@ function containsTree(parent, child) {
 for (const [input,output] of [[source,destination],[resolvedTree(source),resolvedTree(destination)]]) {
   if (containsTree(input,output) || containsTree(output,input)) throw Error('pages_source_output_overlap');
 }
+// cpSync preserves symlinks, including links under evidence. Refuse them
+// before sanitization can write through a copied link into an original.
+if (fs.lstatSync(source).isSymbolicLink() ||
+    fs.readdirSync(source, {recursive:true, withFileTypes:true}).some(entry => entry.isSymbolicLink())) {
+  throw Error('pages_linked_source');
+}
 // Validate all pinned fonts/current routes before copying or any output mutation.
 // The source is read-only; only four exact routes in the prepared tree change.
 const fontHelper = fileURLToPath(new URL('./self-host-current-fonts.py', import.meta.url));
