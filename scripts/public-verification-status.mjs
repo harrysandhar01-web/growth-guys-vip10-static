@@ -35,7 +35,7 @@ export function cleanStatusText(text, approved = false) {
     .replace(/Historical records keep their original labels\./gi, 'Historical records retain their original facts and dates without unsupported verification statuses.')
     .replace(forbiddenStatus, match => approved && /^verified daily at checkout$/i.test(match) ? APPROVED_STATUS : '')
     .replace(/verified at checkout(?: evidence| verification)?/gi, approved ? APPROVED_STATUS : '')
-    .replace(/Verified at Checkout(?=\.)/g, 'Verified at checkout')
+    .replace(/Verified at Checkout(?=\. VIP10 applied)/g, 'Verified at checkout')
     .replace(/verified checkout record|verified 10% code discount/gi, approved ? APPROVED_STATUS : '')
     .replace(/verified today|verified every day|daily verified|owner confirmation/gi, '');
 }

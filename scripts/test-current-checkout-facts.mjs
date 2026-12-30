@@ -63,3 +63,14 @@ test('prepared current APIs, commercial alias and dated current projection expos
   const variants=JSON.parse(fs.readFileSync(path.join(output,'api/variants/index.html')));
   for (const [field,value] of Object.entries(expected)) assert.equal(variants.record[field],value);
 });
+
+test('current Card field preservation does not alter historical public Card omissions', () => {
+  const archives = path.join(publicRoot,'owner-records');
+  const older = fs.readdirSync(archives,{withFileTypes:true}).filter(x=>x.isDirectory() && x.name!==record.record_reference)
+    .map(x=>path.join(archives,x.name,'record.json')).filter(x=>fs.existsSync(x))
+    .map(x=>({file:x,value:JSON.parse(fs.readFileSync(x))})).find(x=>x.value.payment_method==='Card');
+  assert.ok(older,'historical Card source fixture missing');
+  const projection = JSON.parse(fs.readFileSync(path.join(root,'.pages-deploy',path.relative(publicRoot,older.file))));
+  assert.equal(Object.hasOwn(projection,'payment_method'),false);
+  assert.equal(JSON.parse(fs.readFileSync(older.file)).payment_method,'Card','historical source relabeled');
+});

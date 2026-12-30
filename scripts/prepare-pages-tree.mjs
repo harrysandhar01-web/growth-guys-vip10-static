@@ -37,10 +37,12 @@ const currentAnalytics = JSON.parse(execFileSync('python3', [
 // Supplement generated current projections only, from the exact original
 // observation. Accepted source JSON and every historical source remain read-only.
 const sourceCurrentFile = path.join(source, 'api/current-record.json');
+let currentCheckoutReference = null;
 if (fs.existsSync(sourceCurrentFile)) {
   const current = JSON.parse(fs.readFileSync(sourceCurrentFile));
   const facts = currentCheckoutFacts(source, current);
   if (current.observation_type === 'checkout' && current.observed_at) {
+    currentCheckoutReference = current.record_reference;
     for (const relative of ['api/current-record.json', 'owner-records/current.json', 'current-record.json',
       'api/commercial-record.json', `owner-records/${current.record_reference}/record.json`]) {
       const file = path.join(destination, relative);
@@ -117,7 +119,9 @@ function redactPrivateFields(value) {
     // Retain only validated public values, never arbitrary payment/private text.
     const safeCommercial =
       (['bitcoin_adjustment_cad', 'bitcoin_adjustment', 'bitcoinAdjustment'].includes(key) && /^(?:0|[1-9]\d*)\.\d{2}$/.test(String(value[key]))) ||
-      (['payment_method', 'paymentMethod'].includes(key) && ['Bitcoin', 'Interac e-Transfer', 'Card', 'Credit or Visa Debit', 'Credit Card', 'Visa Debit'].includes(value[key]));
+      (['payment_method', 'paymentMethod'].includes(key) && (
+        ['Bitcoin', 'Interac e-Transfer', 'Credit or Visa Debit', 'Credit Card', 'Visa Debit'].includes(value[key]) ||
+        value[key] === 'Card' && currentCheckoutReference !== null && [value.record_reference,value.recordReference].includes(currentCheckoutReference)));
     if (privateProjectionFields.has(key) && !safeCommercial) {
       delete value[key];
       redactedProjectionFields[key] = (redactedProjectionFields[key] || 0) + 1;
