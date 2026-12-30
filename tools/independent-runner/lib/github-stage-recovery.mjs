@@ -1,3 +1,4 @@
+import { businessDate } from '../lib/supervisor-window.mjs';
 import { createHash } from 'node:crypto';
 import { SITES, OWNER, scheduledBusinessDate, localTime } from './github-watchdog.mjs';
 import { archiveFiles, inventory, timingArtifactName, bindRecoveryExecution } from './github-watchdog-collector.mjs';
@@ -11,7 +12,7 @@ export const SOURCE_REPAIR_LIMIT = 1; // Runtime retains its six site attempts a
 export function bindRecoveryState({ profile, dateKey, source, run, artifact, files, manualIdentity = null }) {
   const identity = stateArtifactIdentity(artifact, profile);
   const originalDateBound = manualIdentity
-    ? run.event === 'workflow_dispatch' && manualIdentity.eventName === run.event && manualIdentity.mode === 'live' && manualIdentity.scheduledAt === null && manualIdentity.profile === profile && manualIdentity.repository === SITES[profile]?.repository && manualIdentity.runId === String(run.id) && manualIdentity.sourceRevision === run.head_sha && manualIdentity.dateKey === dateKey && localTime(run.created_at).dateKey === dateKey
+    ? run.event === 'workflow_dispatch' && manualIdentity.eventName === run.event && manualIdentity.mode === 'live' && manualIdentity.scheduledAt === null && manualIdentity.profile === profile && manualIdentity.repository === SITES[profile]?.repository && manualIdentity.runId === String(run.id) && manualIdentity.sourceRevision === run.head_sha && manualIdentity.dateKey === dateKey && businessDate(run.created_at) === dateKey
     : scheduledBusinessDate(run) === dateKey;
   if (!SITES[profile] || source?.sourceAuthenticated !== true || source.profile !== profile || source.repository !== SITES[profile].repository || source.runId !== String(run.id) || source.sourceSha !== run.head_sha || run.sourceAuthenticated !== true || !originalDateBound || !identity || identity.runId !== source.runId || identity.attempt !== Number(run.run_attempt || 1) || artifact.workflow_run?.head_sha !== source.sourceSha || artifact.workflow_run?.head_branch !== 'main') throw Error('exact_source_attempt_state_required');
   const names = Object.keys(files).filter(name => name.endsWith('/attempt-ledger.json'));
@@ -26,7 +27,7 @@ export function bindRecoveryState({ profile, dateKey, source, run, artifact, fil
     if (!bytes || digest(bytes) !== ledger.packageSha256) throw Error('original_handoff_package_hash_required');
     const pkg = JSON.parse(bytes);
     if (pkg.schemaVersion !== 2 || pkg.profileId !== profile || pkg.code !== SITES[profile].code || pkg.dateKey !== dateKey || pkg.observedAt !== ledger.observedAt || pkg.fixture !== false || pkg.provenance?.fixture !== false || pkg.provenance?.repository !== SITES[profile].repository || String(pkg.provenance?.runId) !== source.runId || pkg.provenance?.sourceRevision !== source.sourceSha || pkg.provenance?.workflow !== '.github/workflows/automated-checkout-accept.yml' || pkg.checkoutVerified !== true || pkg.handoffEligible !== true || pkg.evidence?.kind !== 'original-screenshot' || pkg.evidence?.transformed !== false || !Number.isFinite(Date.parse(pkg.observedAt))) throw Error('exact_original_handoff_identity_required');
-    if (manualIdentity && (pkg.provenance.githubActions !== true || !/^[1-9]\d*$/.test(String(pkg.provenance.runAttempt || '')) || Number(pkg.provenance.runAttempt) > identity.attempt || localTime(pkg.observedAt).dateKey !== dateKey || Date.parse(pkg.observedAt) < Date.parse(manualIdentity.runCreatedAt) || pkg.scope?.reached_checkout_payment_screen !== true || ['personal_details_entered', 'contact_details_entered', 'identity_entered', 'address_entered', 'payment_details_entered', 'order_submitted', 'payment_submitted'].some(key => pkg.scope[key] !== false))) throw Error('exact_manual_handoff_event_attempt_safety_required');
+    if (manualIdentity && (pkg.provenance.githubActions !== true || !/^[1-9]\d*$/.test(String(pkg.provenance.runAttempt || '')) || Number(pkg.provenance.runAttempt) > identity.attempt || businessDate(pkg.observedAt) !== dateKey || Date.parse(pkg.observedAt) < Date.parse(manualIdentity.runCreatedAt) || pkg.scope?.reached_checkout_payment_screen !== true || ['personal_details_entered', 'contact_details_entered', 'identity_entered', 'address_entered', 'payment_details_entered', 'order_submitted', 'payment_submitted'].some(key => pkg.scope[key] !== false))) throw Error('exact_manual_handoff_event_attempt_safety_required');
     for (const item of [pkg.evidence, pkg.sourceHtml, pkg.structuredObservation, pkg.productSourceHtml]) {
       if (!item || !/^[\w.-]+$/.test(item.path || '') || ['.', '..'].includes(item.path) || !files[prefix + item.path]?.length || digest(files[prefix + item.path]) !== item.sha256) throw Error('original_handoff_bytes_required');
     }
@@ -57,7 +58,7 @@ export function stageRecoveryPlan({ profile, dateKey, result, observation, state
   if (observation.acceptedReceipt) return deny('accepted_original_uses_publication_only');
   const current = observation.publicRecord;
   if (!current || current.code !== SITES[profile].code || !Number.isFinite(Date.parse(current.observed_at))) return deny('authoritative_same_site_current_record_required');
-  if (['Verified at Checkout', 'Verified at checkout', 'accepted'].includes(current.status) && (state?.handoffBound ? Date.parse(current.observed_at) >= Date.parse(state.observedAt) : localTime(current.observed_at).dateKey >= dateKey)) return deny('accepted_same_date_or_newer_no_repeat');
+  if (['Verified at Checkout', 'Verified at checkout', 'accepted'].includes(current.status) && (state?.handoffBound ? Date.parse(current.observed_at) >= Date.parse(state.observedAt) : businessDate(current.observed_at) >= dateKey)) return deny('accepted_same_date_or_newer_no_repeat');
   if (['in-progress', 'queued'].includes(result.condition) && !(result.condition === 'queued' && result.ageMinutes >= 10)) return deny('original_execution_still_within_bound');
   if (run.status !== 'completed') {
     if (result.condition !== 'stalled' && !(result.condition === 'queued' && result.ageMinutes >= 10)) return deny('terminal_original_or_bounded_stall_required');

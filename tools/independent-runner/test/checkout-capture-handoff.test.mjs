@@ -55,7 +55,7 @@ for (const profile of profiles) {
       assert.equal(record.method, 'Verified at checkout'); assert.equal(record.run_type, 'automated');
       const html = fs.readFileSync(path.join(f.site, 'public', record.record_url, 'index.html'), 'utf8');
       assert.match(html, /December 15, 2026/); assert.match(html, /11:01:00 PM EST/);
-      assert.doesNotMatch(html, /December 16, 2026|\bEST\b|\bEDT\b|Toronto/);
+      assert.doesNotMatch(html, /December 16, 2026|PST|PDT|Vancouver/);
       assert.equal(sha256(fs.readFileSync(path.join(f.site, 'public', record.evidence_url))), f.captured.raw.evidence.sha256);
     } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   });
