@@ -2,12 +2,29 @@
   "schema_version": "1.0",
   "site": "VIP10",
   "canonical_origin": "https://growthguysvip10.ca",
-  "current_record_reference": "vip10-checkout-20261229070140-52470187308",
-  "current_observed_at": "2026-12-29T07:01:40.865Z",
+  "current_record_reference": "vip10-checkout-20261230042707-52679308446",
+  "current_observed_at": "2026-12-30T04:27:07.250Z",
   "current_record_url": "https://growthguysvip10.ca/api/current-record.json",
   "scope": "Derived index of existing public records only; not a new verification or an independent validation. Historical corrections may have multiple references for one observation.",
-  "record_count": 70,
+  "record_count": 71,
   "records": [
+    {
+      "record_reference": "vip10-checkout-20261230042707-52679308446",
+      "record_url": "https://growthguysvip10.ca/owner-records/vip10-checkout-20261230042707-52679308446/",
+      "observed_at": "2026-12-30T04:27:07.250Z",
+      "published_at": "2026-12-30T04:29:52.476Z",
+      "source_status": "Verified at checkout",
+      "observation_scope": "checkout",
+      "record_source": "existing_current_record",
+      "current": true,
+      "payment_method": "Card",
+      "payment_adjustment_cad": "0.51",
+      "payment_adjustment_label": null,
+      "bitcoin_adjustment_cad": null,
+      "evidence_urls": [
+        "https://growthguysvip10.ca/evidence/vip10-checkout-20261230042707-52679308446/checkout.webp"
+      ]
+    },
     {
       "record_reference": "vip10-checkout-20261229070140-52470187308",
       "record_url": "https://growthguysvip10.ca/owner-records/vip10-checkout-20261229070140-52470187308/",
@@ -15,8 +32,8 @@
       "published_at": "2026-12-29T07:09:00.385Z",
       "source_status": "Verified at checkout",
       "observation_scope": "checkout",
-      "record_source": "existing_current_record",
-      "current": true,
+      "record_source": "existing_public_record",
+      "current": false,
       "payment_method": "Card",
       "payment_adjustment_cad": "0.84",
       "payment_adjustment_label": null,
