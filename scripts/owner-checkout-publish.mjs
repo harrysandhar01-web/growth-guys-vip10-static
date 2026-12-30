@@ -1,3 +1,4 @@
+import { withCheckoutMetadata } from './checkout-detail-metadata.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -149,7 +150,7 @@ if (profile === 'vip10' && (explicitAutomated || manual)) {
 for (const alias of ['api/current-record.json', 'api/current-record', 'owner-records/current.json']) put(alias, record);
 put(`owner-records/${id}/record.json`, record);
 if (manual) put(evidenceUrl.slice(1), candidate.original_screenshot.bytes);
-else put(`owner-records/${id}/audit.json`, audit); put(`owner-records/${id}/index.html`, summary);
+else put(`owner-records/${id}/audit.json`, audit); put(`owner-records/${id}/index.html`, withCheckoutMetadata(summary, record, cfg.domain));
 put('owner-publication-state.json', state);
 const feed = JSON.parse(read('verification-feed.json'));
 if (profile === 'vip10') {
