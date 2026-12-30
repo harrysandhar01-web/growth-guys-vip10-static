@@ -69,6 +69,7 @@ jobs:
           node --test scripts/test-publication-safeguards.mjs
           python3 -B scripts/test-publisher-workflows.py
           node scripts/test-manual-publication-repair.mjs
+          node --test scripts/test-toronto-checkout.mjs
           node scripts/test-manual-checkout-publication.mjs
       - name: Test privacy-safe Pages projection
         run: |

@@ -213,6 +213,7 @@ export function validateCheckoutPackageV2(packagePath, profile) {
   const previous = JSON.parse(fs.readFileSync('public/api/current-record.json'));
   requireThat(previous.code === cfg.code, 'previous_authoritative_site_record_mismatch');
   const alreadyCurrent = previous.evidence_event_key === p.event_key;
+  if (!alreadyCurrent && previous.observed_at) requireThat(captureDateKey(previous.observed_at) !== p.evidence_date, 'duplicate_toronto_checkout_day');
   if (alreadyCurrent) {
     requireThat(previous.run_type === 'automated' && previous.observed_at === p.observed_at && previous.evidence_sha256 === p.original_screenshot.sha256 && previous.product_name === p.product && previous.product_url === p.product_url && previous.quantity === p.quantity && previous.subtotal_cad === p.subtotal && previous.discount_cad === p.discount && previous.shipping_cad === p.shipping && previous.currency_fee_discount_cad === p.currency_fee_discount && previous.total_cad === p.total && previous.charge_usd === p.charge_usd && ['owner_accepted', 'published'].includes(previous.publication_phase), 'already_current_evidence_mismatch');
   } else requireThat(typeof previous.record_reference === 'string' && previous.record_reference.length > 0 && observed > new Date(previous.observed_at), 'new_observation_must_follow_authoritative_current_record');

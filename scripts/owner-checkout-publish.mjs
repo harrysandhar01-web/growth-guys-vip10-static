@@ -57,18 +57,18 @@ const excerptUrl = manual ? null : '/' + candidateFolder + '/' + candidate.sourc
 // confirmation advances with the accepted checkout observation.
 const explicitAutomated = candidate.run_type === 'automated';
 const independent = (!manual && candidate.schemaVersion === 2) || explicitAutomated;
-const publicUtc = profile === 'vip10' && explicitAutomated && candidate.public_date_convention === 'UTC';
+const publicSafe = profile === 'vip10' && explicitAutomated && candidate.public_date_convention === 'America/Toronto';
 const publicVerificationDate = new Intl.DateTimeFormat('sv-SE', {timeZone:'America/Toronto'}).format(new Date(candidate.observed_at));
 const record = {
-  version: '1.1', status: publicUtc ? 'Verified at Checkout' : 'Verified at checkout', code: cfg.code,
+  version: '1.1', status: 'Verified at checkout', code: cfg.code,
   record_reference: id, record_url: recordUrl,
   canonical_url: `https://${cfg.domain}/${cfg.route}/#current-record`,
   observed_at: candidate.observed_at, observed_timezone: 'America/Toronto',
   observed_time_precision: manual && !explicitAutomated ? 'minute' : 'milliseconds', timestamp_precision: manual && !explicitAutomated ? 'minute' : 'milliseconds',
-  ...(publicUtc ? {} : { timestamp_uncertainty: candidate.timestamp_uncertainty }),
-  ...(publicUtc ? { public_date_convention: 'America/Toronto', public_verification_date: publicVerificationDate } : explicitAutomated ? { time_source: candidate.time_source } : {}),
+  ...(publicSafe ? {} : { timestamp_uncertainty: candidate.timestamp_uncertainty }),
+  ...(publicSafe ? { public_date_convention: 'America/Toronto', public_verification_date: publicVerificationDate } : explicitAutomated ? { time_source: candidate.time_source } : {}),
   published_at: now, method: manual || independent ? 'Verified at checkout' : 'Automated laptop checkout verification',
-  run_type: explicitAutomated ? 'automated' : manual ? 'checkout' : 'automated', ...(publicUtc ? {} : { browser_route: candidate.browser_route }), observation_type: 'checkout',
+  run_type: explicitAutomated ? 'automated' : manual ? 'checkout' : 'automated', ...(publicSafe ? {} : { browser_route: candidate.browser_route }), observation_type: 'checkout',
   scope: 'The discount was verified on the merchant checkout screen.',
   product: candidate.product, product_name: candidate.product, product_url: candidate.product_url,
   quantity: candidate.quantity ?? 1, currency: 'CAD', cart_subtotal: candidate.subtotal, subtotal_cad: candidate.subtotal,
@@ -82,13 +82,12 @@ const record = {
   payment_method: candidate.payment_method, payment_details_entered: manual ? null : false, order_submitted: manual ? null : false,
   evidence_url: evidenceUrl, source_excerpt_url: excerptUrl, evidence_sha256: candidate.original_screenshot.sha256,
   evidence_event_key: candidate.event_key, source_record_reference: manual ? null : previous.record_reference,
-  ...(publicUtc ? {} : { source_task: candidate.source_task }),
+  ...(publicSafe ? {} : { source_task: candidate.source_task }),
   // The checkout subtotal is aggregate evidence, never an observed unit price.
   line_items: [{ name: candidate.product, quantity: candidate.quantity ?? 1 }],
   publication_phase: preview ? 'local_validation_only' : 'published',
 };
 const observed = new Date(record.observed_at);
-// B.C. remains UTC−07 after March 8, 2026; do not depend on stale hosted ICU data.
 const displayObserved = observed;
 const displayZone = 'America/Toronto';
 const date = new Intl.DateTimeFormat('en-US', { timeZone: displayZone, month: 'long', day: 'numeric', year: 'numeric' }).format(displayObserved);
