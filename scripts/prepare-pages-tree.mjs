@@ -4,6 +4,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { projectPublicStatuses } from './public-verification-status.mjs';
+import { currentCheckoutFacts } from './current-checkout-facts.mjs';
 
 const source = path.resolve(process.argv[2] || 'public');
 const destination = path.resolve(process.argv[3] || '.pages-deploy');
@@ -32,6 +33,33 @@ const currentAnalytics = JSON.parse(execFileSync('python3', [
   '-B', fileURLToPath(new URL('./remove-current-manus-analytics.py', import.meta.url)),
   '--site', 'vip10', '--public-dir', destination
 ], { encoding: 'utf8' }));
+
+// Supplement generated current projections only, from the exact original
+// observation. Accepted source JSON and every historical source remain read-only.
+const sourceCurrentFile = path.join(source, 'api/current-record.json');
+if (fs.existsSync(sourceCurrentFile)) {
+  const current = JSON.parse(fs.readFileSync(sourceCurrentFile));
+  const facts = currentCheckoutFacts(source, current);
+  if (current.observation_type === 'checkout' && current.observed_at) {
+    for (const relative of ['api/current-record.json', 'owner-records/current.json', 'current-record.json',
+      'api/commercial-record.json', `owner-records/${current.record_reference}/record.json`]) {
+      const file = path.join(destination, relative);
+      if (!fs.existsSync(file)) continue;
+      const record = relative === 'api/commercial-record.json' ? {...current} : JSON.parse(fs.readFileSync(file));
+      if (record.record_reference !== current.record_reference) continue;
+      fs.writeFileSync(file, JSON.stringify({...record, ...facts}, null, 2) + '\n');
+    }
+    if (facts.payment_adjustment_label && current.currency_fee_discount_cad != null) {
+      const file = path.join(destination, `owner-records/${current.record_reference}/index.html`);
+      if (fs.existsSync(file)) {
+        const original = fs.readFileSync(file, 'utf8');
+        const previous = `a separate CAD $${current.currency_fee_discount_cad} ${current.payment_method} discount`;
+        const label = facts.payment_adjustment_label.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+        fs.writeFileSync(file, original.replace(previous, `a separate CAD $${current.currency_fee_discount_cad} ${label}`));
+      }
+    }
+  }
+}
 
 // Keep provenance in the accepted source records, but never ship operational IDs
 // or private source fingerprints in public JSON projections. Safe commercial
@@ -89,7 +117,7 @@ function redactPrivateFields(value) {
     // Retain only validated public values, never arbitrary payment/private text.
     const safeCommercial =
       (['bitcoin_adjustment_cad', 'bitcoin_adjustment', 'bitcoinAdjustment'].includes(key) && /^(?:0|[1-9]\d*)\.\d{2}$/.test(String(value[key]))) ||
-      (['payment_method', 'paymentMethod'].includes(key) && ['Bitcoin', 'Interac e-Transfer', 'Credit or Visa Debit', 'Credit Card', 'Visa Debit'].includes(value[key]));
+      (['payment_method', 'paymentMethod'].includes(key) && ['Bitcoin', 'Interac e-Transfer', 'Card', 'Credit or Visa Debit', 'Credit Card', 'Visa Debit'].includes(value[key]));
     if (privateProjectionFields.has(key) && !safeCommercial) {
       delete value[key];
       redactedProjectionFields[key] = (redactedProjectionFields[key] || 0) + 1;

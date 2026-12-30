@@ -35,6 +35,7 @@ export function cleanStatusText(text, approved = false) {
     .replace(/Historical records keep their original labels\./gi, 'Historical records retain their original facts and dates without unsupported verification statuses.')
     .replace(forbiddenStatus, match => approved && /^verified daily at checkout$/i.test(match) ? APPROVED_STATUS : '')
     .replace(/verified at checkout(?: evidence| verification)?/gi, approved ? APPROVED_STATUS : '')
+    .replace(/Verified at Checkout(?=\.)/g, 'Verified at checkout')
     .replace(/verified checkout record|verified 10% code discount/gi, approved ? APPROVED_STATUS : '')
     .replace(/verified today|verified every day|daily verified|owner confirmation/gi, '');
 }
@@ -116,6 +117,7 @@ export function projectPublicStatuses(source, destination) {
   if (!dateOnly && confirmation && (!current || confirmation.verification_date < observationDate(current))) {
     throw Error('checkout_confirmation_older_than_current_observation');
   }
+  const sameObservation = !dateOnly && current && confirmation?.verification_date === observationDate(current);
   const changed = [];
   const walk = directory => {
     for (const entry of fs.readdirSync(directory, {withFileTypes:true})) {
@@ -162,10 +164,10 @@ export function projectPublicStatuses(source, destination) {
             .replace(/<meta\b[^>]*name="verification:checkout-date"[^>]*>/g, '');
           const date = confirmation.verification_date;
           const claim = {'@context':'https://schema.org','@type':'Claim',text:'VIP10: ' + APPROVED_STATUS,
-            temporalCoverage:date,citation:'https://growthguysvip10.ca/api/checkout-confirmation.json'};
+            temporalCoverage:date,citation:sameObservation ? 'https://growthguysvip10.ca' + current.record_url + 'record.json' : 'https://growthguysvip10.ca/api/checkout-confirmation.json'};
           after = after.replace(/<\/head>/i, '<meta name="verification:checkout-date" content="' + date + '">' +
             '<script type="application/ld+json" id="checkout-confirmation-schema">' + JSON.stringify(claim) + '</script></head>');
-          if (['index.html','vip10/index.html','verification-archive/index.html','verification-history/index.html'].includes(relative)) {
+          if (!sameObservation && ['index.html','vip10/index.html','verification-archive/index.html','verification-history/index.html'].includes(relative)) {
             const block = '<!-- CHECKOUT_CONFIRMATION_START --><section class="checkout-confirmation"><p><strong>VIP10: ' + APPROVED_STATUS +
               '</strong> · <time datetime="' + date + '">' + date + '</time></p><p>This date confirms a successful checkout for the code only. ' +
               'Product, price, shipping, discount amounts and screenshots below remain tied to their original dated observation.</p></section><!-- CHECKOUT_CONFIRMATION_END -->';
@@ -217,7 +219,7 @@ export function projectPublicStatuses(source, destination) {
       fs.writeFileSync(variantsFile, JSON.stringify(variants, null, 2) + '\n');
     }
     const rssFile = path.join(destination, 'feed.xml');
-    if (fs.existsSync(rssFile)) {
+    if (!sameObservation && fs.existsSync(rssFile)) {
       const marker = /<!-- CHECKOUT_CONFIRMATION_RSS_START -->[\s\S]*?<!-- CHECKOUT_CONFIRMATION_RSS_END -->/g;
       const rss = fs.readFileSync(rssFile, 'utf8').replace(marker, '');
       const url = 'https://growthguysvip10.ca/api/checkout-confirmation.json';
@@ -236,6 +238,10 @@ export function projectPublicStatuses(source, destination) {
       fileURLToPath(new URL('./project-existing-current-record.py', import.meta.url)),
       '--public-dir', destination, '--checkout-confirmation-dir', source], {encoding:'utf8'}));
     changed.push(...result.confirmed_html_files.filter(relative => !changed.includes(relative)));
+  }
+  if (current?.observation_type === 'checkout' && current.observed_at) {
+    const commercial = path.join(destination, 'api/commercial-record.json');
+    if (fs.existsSync(commercial)) fs.copyFileSync(path.join(destination, 'api/current-record.json'), commercial);
   }
   if (current) operationalPages(destination, confirmation);
   return {approved_status: APPROVED_STATUS, qualified_record_references:[...qualified].sort(), current_record_reference:current?.record_reference || null,

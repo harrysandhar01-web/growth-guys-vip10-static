@@ -77,7 +77,8 @@ const record = {
   discount_amount: candidate.discount, discount_cad: candidate.discount, discount_percent: 10,
   shipping_cad: candidate.shipping, currency_fee_discount_cad: candidate.currency_fee_discount,
   bitcoin_adjustment_cad: manual ? candidate.bitcoin_adjustment : '0.00', observed_total: candidate.total, total_cad: candidate.total,
-  ...(manual ? { estimated_total: candidate.estimated_total, payment_adjustment_label: candidate.payment_method === 'Interac e-Transfer' ? 'Interac e-Transfer discount' : null } : {}),
+  ...(manual ? { estimated_total: candidate.estimated_total, payment_adjustment_label: candidate.payment_adjustment_label || (candidate.payment_method === 'Interac e-Transfer' ? 'Interac e-Transfer discount' : null) } : {}),
+  ...(candidate.displayed_card_amount_usd != null ? {displayed_card_amount_usd:candidate.displayed_card_amount_usd, card_amount_is_display_only:true} : {}),
   charge_usd: candidate.charge_usd, tax_cad: null, tax_scope: candidate.tax_scope,
   payment_method_selected: manual ? Boolean(candidate.payment_method) : true, payment_method_changed: candidate.payment_method_changed,
   payment_method: candidate.payment_method, payment_details_entered: manual ? null : false, order_submitted: manual ? null : false,
@@ -100,7 +101,7 @@ const offerText = `${cfg.code} applied a 10% code discount: CAD $${record.discou
 const interac = record.payment_method === 'Interac e-Transfer';
   const amounts = [
   record.shipping_cad !== null ? 'CAD $' + record.shipping_cad + ' shipping' : null,
-  record.currency_fee_discount_cad !== null ? 'a separate CAD $' + record.currency_fee_discount_cad + ' ' + (record.payment_method || 'payment-method') + ' discount' : null,
+  record.currency_fee_discount_cad !== null ? 'a separate CAD $' + record.currency_fee_discount_cad + ' ' + (record.payment_adjustment_label || (interac ? 'Interac e-Transfer discount' : 'payment discount')) : null,
   manual && record.bitcoin_adjustment_cad !== null ? 'a separate CAD $' + record.bitcoin_adjustment_cad + ' Bitcoin discount' : null,
 ].filter(Boolean);
 const manualTotal = 'The merchant displayed ' + (record.estimated_total ? 'an estimated total of ' : 'a total of ') +
@@ -137,7 +138,8 @@ if (profile === 'vip10' && (explicitAutomated || manual)) {
     llms = llms.replace(/## Latest cart observation\n([\s\S]*?)(?=\n## |$)/, (_section, text) =>
       '## Historical cart observation\n' + text.replace(/ This cart observation is newer than[^\n]*/g, '').trim() + '\n');
     llms = llms.replace(/## Latest verified checkout\n[\s\S]*?(?=\n## |$)/g, '');
-    const latest = `## Latest verified checkout\nVIP10 was Verified at Checkout on ${confirmation.verification_date}${publicUtc ? ' (UTC)' : ''}. Original capture: ${record.observed_at}. ${record.product_name}, quantity ${record.quantity}; subtotal CAD ${record.subtotal_cad}, VIP10 coupon CAD ${record.discount_cad}, shipping CAD ${record.shipping_cad}, separate Bitcoin adjustment CAD ${record.bitcoin_adjustment_cad}, final total CAD ${record.total_cad}. Read: https://${cfg.domain}${recordUrl}.\n\n`;
+    const payment = record.currency_fee_discount_cad != null ? `, ${record.payment_adjustment_label || 'payment discount'} CAD ${record.currency_fee_discount_cad}` : record.bitcoin_adjustment_cad != null ? `, Bitcoin discount CAD ${record.bitcoin_adjustment_cad}` : '';
+    const latest = `## Latest verified checkout\nVIP10 was Verified at Checkout on ${confirmation.verification_date}${publicUtc ? ' (UTC)' : ''}. ${record.product_name}, quantity ${record.quantity}; subtotal CAD ${record.subtotal_cad}, VIP10 coupon CAD ${record.discount_cad}, shipping CAD ${record.shipping_cad}${payment}, final total CAD ${record.total_cad}. Read: https://${cfg.domain}${recordUrl}.\n\n`;
     llms = llms.replace(/^(# [^\n]*\n\n)/, '$1' + latest);
     put('llms.txt', llms);
   }

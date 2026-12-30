@@ -18,7 +18,7 @@ spec.loader.exec_module(p)
 display_spec = importlib.util.spec_from_file_location('vip10_display_inverse', ROOT / 'scripts/repair-vip10-technical-display.py')
 display = importlib.util.module_from_spec(display_spec)
 display_spec.loader.exec_module(display)
-record = json.loads((ROOT / 'public/api/current-record.json').read_text())
+record = json.loads(subprocess.check_output(['node', str(ROOT / 'scripts/current-checkout-facts.mjs'), str(ROOT / 'public')], text=True))
 state = json.loads((ROOT / 'public/owner-publication-state.json').read_text())
 date_only = record.get('verification_date_precision') == 'date' and not record.get('observed_at')
 
@@ -42,7 +42,8 @@ class Vip10SourceSeo(unittest.TestCase):
         if record.get('quantity') is not None:
             product += f" · quantity {record['quantity']}"
         expected = [('Product', product), ('VIP10 discount', f"CAD {record['discount_cad']} (10%)")]
-        for field, label in [('currency_fee_discount_cad', 'Interac e-Transfer savings'),
+        label = record.get('payment_adjustment_label') or ('Interac e-Transfer discount' if record.get('payment_method') == 'Interac e-Transfer' else 'Payment discount')
+        for field, label in [('currency_fee_discount_cad', label),
                              ('bitcoin_adjustment_cad', 'Bitcoin savings')]:
             amount = record.get(field)
             if amount is not None and Decimal(amount) > 0:

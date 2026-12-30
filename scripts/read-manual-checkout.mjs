@@ -94,6 +94,12 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
     throw new Error('invalid_manual_checkout_payment_method');
   }
   if (request.estimated_total !== undefined && typeof request.estimated_total !== 'boolean') throw new Error('invalid_total_label');
+  if (request.product_url != null) {
+    let url; try { url = new URL(request.product_url); } catch { throw new Error('invalid_manual_checkout_product_url'); }
+    if (url.origin !== 'https://growthguys.com' || !url.pathname.startsWith('/shop/') || url.username || url.password) throw new Error('invalid_manual_checkout_product_url');
+  }
+  if (request.payment_adjustment_label != null && (typeof request.payment_adjustment_label !== 'string' || !request.payment_adjustment_label.trim() || /[<>\r\n]/.test(request.payment_adjustment_label))) throw new Error('invalid_manual_checkout_payment_adjustment_label');
+  if (request.displayed_card_amount_usd != null && (typeof request.displayed_card_amount_usd !== 'string' || !money.test(request.displayed_card_amount_usd) || request.payment_method !== 'Card' || request.card_amount_is_display_only !== true)) throw new Error('invalid_manual_checkout_displayed_card_amount');
   if (reused) {
     const expected = {
       observed_at: observed.toISOString(), evidence_sha256: evidenceHash, observation_type: 'checkout',
@@ -104,16 +110,21 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
       bitcoin_adjustment_cad: request.payment_method === 'Bitcoin' ? request.payment_discount ?? null : null,
     };
     for (const [field, value] of Object.entries(expected)) if (previous[field] !== value) throw new Error('manual_already_current_evidence_mismatch:' + field);
+    for (const field of ['product_url','payment_adjustment_label','displayed_card_amount_usd','card_amount_is_display_only']) {
+      if (previous[field] != null && request[field] != null && previous[field] !== request[field]) throw new Error('manual_already_current_evidence_mismatch:' + field);
+    }
   }
   return {
     observed_at: observed.toISOString(),
     timestamp_uncertainty: publicSafe ? 'Exact supplied UTC capture timestamp; not visibly embedded in the screenshot.' : automated ? 'Exact supplied My Browser capture/response timestamp; not visibly embedded in the screenshot.' : 'Approximate to the minute, based on the phone notification for this checkout observation.',
     ...(automated ? { run_type: 'automated', observed_timezone: publicSafe ? 'UTC' : 'America/Vancouver', timestamp_precision: 'milliseconds', verification_date: request.verification_date, ...(publicSafe ? { public_safe_provenance: true } : { browser_route: request.browser_route, time_source: request.time_source, source_task: request.source_task }) } : {}),
     ...(publicDateOverride ? { public_date_convention: request.public_date_convention, public_verification_date: request.public_verification_date } : {}),
-    product: request.product.trim(), product_url: null, quantity: request.quantity,
+    product: request.product.trim(), product_url: request.product_url ?? null, quantity: request.quantity,
     subtotal: request.subtotal, discount: request.discount, total: request.total,
     shipping: request.shipping ?? null, currency_fee_discount: request.payment_method === 'Bitcoin' ? null : request.payment_discount ?? null,
     bitcoin_adjustment: request.payment_method === 'Bitcoin' ? request.payment_discount ?? null : null,
+    payment_adjustment_label: request.payment_adjustment_label ?? null,
+    ...(request.displayed_card_amount_usd != null ? {displayed_card_amount_usd:request.displayed_card_amount_usd, card_amount_is_display_only:true} : {}),
     payment_method: request.payment_method ?? null, payment_method_changed: null,
     charge_usd: null, tax_scope: null, estimated_total: request.estimated_total === true,
     original_screenshot: { path: 'checkout' + extension, sha256: evidenceHash, bytes: image },
