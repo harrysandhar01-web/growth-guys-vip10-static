@@ -7,7 +7,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { assessPublicationCompletion } from './publication-completion.mjs';
-import { assessFreshCheckout, verifyPublicationFreshness, vancouverDate } from './verify-publication-freshness.mjs';
+import { assessFreshCheckout, verifyPublicationFreshness, torontoDate } from './verify-publication-freshness.mjs';
 import { resolveManualCartRequest } from './resolve-manual-cart-request.mjs';
 import { readManualCheckout } from './read-manual-checkout.mjs';
 const root = process.cwd();
@@ -45,7 +45,7 @@ test('missing, empty, failed and partial live audits do not confirm',()=>{
   const r=readback();r.evidence_readback.status='not_provided';assert.equal(assessPublicationCompletion(gateEnv,r,current).confirmed,false);
   assert.equal(assessPublicationCompletion({...gateEnv,PUBLICATION_REQUIRED:'false'},null,null).confirmed,false);
 });
-function freshInput() { return {expectedDate:vancouverDate(current.observed_at),expected:current,current,detail:current,home:current.record_reference+' '+current.product_name+' '+current.total_cad,archive:current.record_url,feed:{records:[{recordReference:current.record_reference,status:'accepted'}]},evidenceHash:current.evidence_sha256,aliases:[current,current,current]}; }
+function freshInput() { return {expectedDate:torontoDate(current.observed_at),expected:current,current,detail:current,home:current.record_reference+' '+current.product_name+' '+current.total_cad,archive:current.record_url,feed:{records:[{recordReference:current.record_reference,status:'accepted'}]},evidenceHash:current.evidence_sha256,aliases:[current,current,current]}; }
 test('a current checkout with independently matching evidence and projections passes freshness',()=>assert.deepEqual(assessFreshCheckout(freshInput()).failures,[]));
 test('retained Dec16 checkout cannot satisfy Dec18 Vancouver requirement',()=>{
   const result=assessFreshCheckout({...freshInput(),expectedDate:'2026-12-18'});assert.equal(result.status,'required_checkout_not_current');assert.ok(result.failures.includes('current:stale_checkout_date'));assert.equal(result.daily_checkout_acceptance_claimed,false);
@@ -70,7 +70,7 @@ test('read-only freshness transport requests exact own-site surfaces with uncach
   };
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),'vip10-freshness-fixture-'));
   fs.mkdirSync(path.join(temp,'api'));fs.writeFileSync(path.join(temp,'api/current-record.json'),JSON.stringify(current));
-  try {const result=await verifyPublicationFreshness({publicRoot:temp,expectedDate:vancouverDate(current.observed_at),request});assert.deepEqual(result.failures,[]);assert.equal(calls.length,9);assert.equal(result.daily_checkout_acceptance_claimed,false);}
+  try {const result=await verifyPublicationFreshness({publicRoot:temp,expectedDate:torontoDate(current.observed_at),request});assert.deepEqual(result.failures,[]);assert.equal(calls.length,9);assert.equal(result.daily_checkout_acceptance_claimed,false);}
   finally {fs.rmSync(temp,{recursive:true,force:true});}
 });
 test('immutable original cart pointer resolves date-only Toronto scope, quantity and unknown shipping idempotently',()=>isolated(()=>{

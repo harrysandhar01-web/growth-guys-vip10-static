@@ -51,11 +51,11 @@ for (const profile of profiles) {
       runSite(f.site, 'owner-checkout-publish.mjs', f.env);
       const record = JSON.parse(fs.readFileSync(path.join(f.site, 'public/api/current-record.json')));
       assert.equal(record.observed_at, '2026-12-16T04:01:00.000Z');
-      assert.equal(record.observed_timezone, 'America/Vancouver');
+      assert.equal(record.observed_timezone, 'America/Toronto');
       assert.equal(record.method, 'Verified at checkout'); assert.equal(record.run_type, 'automated');
       const html = fs.readFileSync(path.join(f.site, 'public', record.record_url, 'index.html'), 'utf8');
-      assert.match(html, /December 15, 2026/); assert.match(html, /9:01:00 PM Vancouver \(UTC−07:00\)/);
-      assert.doesNotMatch(html, /December 16, 2026|\bEST\b|\bEDT\b|Toronto/);
+      assert.match(html, /December 15, 2026/); assert.match(html, /11:01:00 PM EST/);
+      assert.doesNotMatch(html, /December 16, 2026|PST|PDT|Vancouver/);
       assert.equal(sha256(fs.readFileSync(path.join(f.site, 'public', record.evidence_url))), f.captured.raw.evidence.sha256);
     } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   });
@@ -123,10 +123,10 @@ for (const profile of profiles) {
       assert.notEqual(runSite(f.site, 'verify-acceptance-artifact.mjs', f.env, [f.env.ACCEPTANCE_RECEIPT, artifactReceipt, profile, f.packagePath], false).status, 0, 'borrowed artifact rejection');
       runSite(f.site, 'owner-checkout-publish.mjs', f.env);
       const expected = JSON.parse(fs.readFileSync(path.join(f.site, 'public/api/current-record.json')));
-      assert.equal(expected.method, 'Verified at checkout'); assert.equal(expected.run_type, 'automated'); assert.equal(expected.observed_timezone, 'America/Vancouver');
+      assert.equal(expected.method, 'Verified at checkout'); assert.equal(expected.run_type, 'automated'); assert.equal(expected.observed_timezone, 'America/Toronto');
       assert.equal(expected.browser_route, 'GitHub Actions isolated anonymous Playwright context'); assert.equal(expected.quantity, f.pkg.quantity);
       const summary = fs.readFileSync(path.join(f.site, 'public', expected.record_url, 'index.html'), 'utf8');
-      assert.match(summary, /Vancouver \(UTC−07:00\)/); assert.doesNotMatch(summary, /\bEST\b|\bEDT\b|Toronto/);
+      assert.match(summary, /EST|EDT/); assert.doesNotMatch(summary, /Vancouver/);
       runSite(f.site, 'sanitize-automated-checkout-tree.mjs', f.env, ['public', '.pages-deploy']);
       const deployment = path.join(f.site, '.pages-deploy');
       assert.equal(fs.existsSync(path.join(deployment, f.packagePath.replace(/^public\//, ''))), false, 'new capture receipt must not be public');

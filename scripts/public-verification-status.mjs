@@ -85,18 +85,8 @@ export function loadCheckoutConfirmation(root) {
   return value;
 }
 
-// Only an explicitly declared Vancouver observation changes the legacy UTC
-// comparison. B.C. remains UTC−07 after March 8, 2026, even with older ICU data.
 export function observationDate(record) {
-  if (record.observed_timezone !== 'America/Vancouver') return record.observed_at.slice(0,10);
-  const observed = new Date(record.observed_at);
-  if (observed >= new Date('2026-03-08T10:00:00.000Z')) {
-    return new Date(observed.getTime() - 7 * 3600000).toISOString().slice(0,10);
-  }
-  const parts = new Intl.DateTimeFormat('en-US', {timeZone:'America/Vancouver',
-    year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(observed);
-  const part = type => parts.find(value => value.type === type).value;
-  return `${part('year')}-${part('month')}-${part('day')}`;
+  return new Intl.DateTimeFormat('sv-SE', {timeZone:'America/Toronto'}).format(new Date(record.observed_at));
 }
 
 export function projectPublicStatuses(source, destination) {

@@ -42,11 +42,11 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(request.observed_at || '') || !/^[a-f0-9]{64}$/.test(request.source_image_sha256 || '')) throw new Error('invalid_explicit_automated_browser_provenance');
     if (publicSafe) {
       if (request.notification_minute !== request.observed_at.slice(0, 16) + 'Z' || request.date_convention !== 'UTC' || request.verification_date !== request.observed_at.slice(0, 10) || request.public_date_convention !== 'UTC' || request.public_verification_date !== request.observed_at.slice(0, 10)) throw new Error('invalid_public_safe_utc_provenance');
-    } else if (request.date_convention !== 'America/Vancouver' || !/^\d{4}-\d{2}-\d{2}$/.test(request.verification_date || '') || typeof request.browser_route !== 'string' || !request.browser_route.includes('My Browser') || typeof request.time_source !== 'string' || !request.time_source.includes('My Browser') || typeof request.source_task !== 'string' || !request.source_task.trim()) throw new Error('invalid_explicit_automated_browser_provenance');
+    } else if (!['America/Toronto','America/Vancouver'].includes(request.date_convention) || !/^\d{4}-\d{2}-\d{2}$/.test(request.verification_date || '') || typeof request.browser_route !== 'string' || !request.browser_route.includes('My Browser') || typeof request.time_source !== 'string' || !request.time_source.includes('My Browser') || typeof request.source_task !== 'string' || !request.source_task.trim()) throw new Error('invalid_explicit_automated_browser_provenance');
     observed = new Date(request.observed_at);
     if (!Number.isFinite(observed.getTime()) || observed.toISOString() !== request.observed_at || observed < notificationObserved || observed.getTime() - notificationObserved.getTime() >= 60000) throw new Error('automated_capture_timestamp_mismatch');
     const local = publicSafe ? observed.toISOString().slice(0,10) : observed >= new Date('2026-03-08T10:00:00.000Z') ? new Date(observed.getTime() - 7 * 3600000).toISOString().slice(0,10) : new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver' }).format(observed);
-    if (local !== request.verification_date || minute[1].slice(0,10) !== local) throw new Error('automated_verification_date_mismatch');
+    if ((request.date_convention === 'America/Toronto' ? toronto.format(observed) : local) !== request.verification_date) throw new Error('automated_verification_date_mismatch');
   }
   const normalized = new Date(minute[1] + ':00Z');
   if (!Number.isFinite(observed.getTime()) || normalized.toISOString().slice(0, 16) !== minute[1] || observed > now) {
@@ -70,8 +70,7 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
   const eventKey = 'manual-' + hash(code + ':' + evidenceHash);
   const reused = previous.evidence_event_key === eventKey;
   const prior = previous.observed_at ? Date.parse(previous.observed_at) : null;
-  const day = publicSafe ? observed.toISOString().slice(0, 10) : automated
-    ? request.verification_date : toronto.format(observed);
+  const day = toronto.format(observed);
   if (!reused && (prior === null ? !(day > previous.verification_date) : !(observed.getTime() > prior))) {
     throw new Error('manual_checkout_observation_must_advance_the_site_date');
   }
@@ -117,7 +116,7 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
   return {
     observed_at: observed.toISOString(),
     timestamp_uncertainty: publicSafe ? 'Exact supplied UTC capture timestamp; not visibly embedded in the screenshot.' : automated ? 'Exact supplied My Browser capture/response timestamp; not visibly embedded in the screenshot.' : 'Approximate to the minute, based on the phone notification for this checkout observation.',
-    ...(automated ? { run_type: 'automated', observed_timezone: publicSafe ? 'UTC' : 'America/Vancouver', timestamp_precision: 'milliseconds', verification_date: request.verification_date, ...(publicSafe ? { public_safe_provenance: true } : { browser_route: request.browser_route, time_source: request.time_source, source_task: request.source_task }) } : {}),
+    ...(automated ? { run_type: 'automated', observed_timezone: publicSafe ? 'UTC' : request.date_convention, timestamp_precision: 'milliseconds', verification_date: request.verification_date, ...(publicSafe ? { public_safe_provenance: true } : { browser_route: request.browser_route, time_source: request.time_source, source_task: request.source_task }) } : {}),
     ...(publicDateOverride ? { public_date_convention: request.public_date_convention, public_verification_date: request.public_verification_date } : {}),
     product: request.product.trim(), product_url: request.product_url ?? null, quantity: request.quantity,
     subtotal: request.subtotal, discount: request.discount, total: request.total,

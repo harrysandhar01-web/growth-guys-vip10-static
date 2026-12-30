@@ -1,3 +1,4 @@
+import { businessDate } from '../lib/supervisor-window.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,7 +20,7 @@ export async function watchdogMain(env = process.env, { collect = collectSite, c
   const now = clock();
   const api = apiOverride || githubApi(env.GH_TOKEN);
   const receipt = { schemaVersion: 1, mode, executedAt: now, ...localTime(now), merchantContacted: false, productionRecordsModified: false, notificationDelivered: false, ownerReceived: false, merchantStop: MERCHANT_STOP, sites: {} };
-  let timing = { checkpoint: env.WATCHDOG_CHECKPOINT || 'manual-diagnostic', dateKey: env.WATCHDOG_DATE || localTime(now).dateKey };
+  let timing = { checkpoint: env.WATCHDOG_CHECKPOINT || 'manual-diagnostic', dateKey: env.WATCHDOG_DATE || businessDate(now) };
   if (env.GITHUB_EVENT_NAME === 'schedule') {
     const event = JSON.parse(fs.readFileSync(env.GITHUB_EVENT_PATH, 'utf8'));
     const self = await api(`repos/${SUPERVISOR}/actions/runs/${env.GITHUB_RUN_ID}`);

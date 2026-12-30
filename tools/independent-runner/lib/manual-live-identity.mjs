@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { SITE_DESTINATIONS } from './checkout-capture-package.mjs';
-import { vancouverDateKey } from './supervisor-window.mjs';
+import { businessDate } from './supervisor-window.mjs';
 import { githubApi } from './github-watchdog-storage.mjs';
 import { checkoutExecutionConfig } from './checkout-execution-config.mjs';
 import { merchantAccess } from './checkout-merchant-access.mjs';
@@ -36,7 +36,7 @@ export function assertManualLiveContext(env, run) {
   const created = new Date(run.created_at);
   demand(typeof run.created_at === 'string' && Number.isFinite(created.getTime()), 'authenticated_run_created_at_required');
   // An immutable API-created date, not the clock of a retry and not a nominal 21:01 tick.
-  const dateKey = vancouverDateKey(run.created_at);
+  const dateKey = businessDate(run.created_at);
   demand(!env.RUNNER_DATE || env.RUNNER_DATE === dateKey, 'original_manual_date_required');
   return { schemaVersion: 1, profile, repository: cfg.repository, workflow: MANUAL_WORKFLOW,
     eventName: 'workflow_dispatch', mode: 'live', runId: env.GITHUB_RUN_ID, sourceRevision: env.GITHUB_SHA,
@@ -46,7 +46,7 @@ export function assertManualLiveContext(env, run) {
 export function manualLiveCurrentDecision(record, identity) {
   demand(record?.code === SITE_DESTINATIONS[identity.profile]?.code
     && typeof record.observed_at === 'string' && Number.isFinite(Date.parse(record.observed_at)), 'authoritative_same_site_record_required');
-  if (['Verified at Checkout', 'Verified at checkout', 'accepted'].includes(record.status) && vancouverDateKey(record.observed_at) >= identity.dateKey)
+  if (['Verified at Checkout', 'Verified at checkout', 'accepted'].includes(record.status) && businessDate(record.observed_at) >= identity.dateKey)
     return { shouldRun: false, reason: 'accepted_same_date_or_newer_no_repeat' };
   return { shouldRun: true, reason: 'authenticated_manual_live_original' };
 }

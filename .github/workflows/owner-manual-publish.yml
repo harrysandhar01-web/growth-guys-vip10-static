@@ -67,7 +67,7 @@ on:
       observation_timezone:
         type: choice
         required: false
-        default: America/Vancouver
+        default: America/Toronto
         options: [America/Vancouver, America/Toronto, UTC]
         description: "Explicit owner-confirmed date convention for cart-only evidence; does not change checkout records"
       bitcoin_adjustment:
@@ -157,7 +157,7 @@ jobs:
           OWNER_REASON: ${{ inputs.owner_reason }}
           OWNER_CONFIRMED: ${{ inputs.owner_confirmed }}
         run: |
-          export CART_OBSERVATION_TIMEZONE="${MANUAL_CART_OBSERVATION_TIMEZONE:-${CART_OBSERVATION_TIMEZONE:-America/Vancouver}}"
+          export CART_OBSERVATION_TIMEZONE="${MANUAL_CART_OBSERVATION_TIMEZONE:-${CART_OBSERVATION_TIMEZONE:-America/Toronto}}"
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             export PUBLICATION_MODE=new OBSERVATION_SCOPE=cart-only OWNER_CONFIRMED=true
             export OWNER_REASON="Authenticated phone cart observation"

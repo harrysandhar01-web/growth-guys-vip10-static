@@ -1,9 +1,7 @@
 name: Automated checkout acceptance (nonpublishing)
 on:
   schedule:
-    # Owner-required 21:01 Vancouver seasonal UTC−08/UTC−07 policy.
-    # Keep only the two seasonal UTC candidates; the timing helper rejects the inactive tick.
-    # GitHub ticks are best effort; nominal time does not imply wall-clock execution.
+    # 21:01 Vancouver preflight. Only Toronto 00:01 admits checkout.
     - cron: '1 4 * * *'
     - cron: '1 5 * * *'
   workflow_dispatch:
