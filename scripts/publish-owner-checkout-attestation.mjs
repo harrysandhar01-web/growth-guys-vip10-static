@@ -22,7 +22,7 @@ export function publishAttestation(root, input, actor, now = new Date()) {
   const currentFile = path.join(root,'api/current-record.json');
   const current = fs.existsSync(currentFile) ? JSON.parse(fs.readFileSync(currentFile,'utf8')) : null;
   if (current && current.code !== value.code) throw Error('current_code_binding_mismatch');
-  const currentDate = current?.verification_date || current?.public_verification_date || current?.observed_at?.slice(0,10);
+  const currentDate = current?.verification_date || current?.public_verification_date || (current?.observed_at && new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Toronto'}).format(new Date(current.observed_at)));
   if (currentDate && currentDate > value.verification_date) throw Error('checkout_confirmation_cannot_move_backwards');
   if (fs.existsSync(file)) {
     const previous=JSON.parse(fs.readFileSync(file,'utf8'));

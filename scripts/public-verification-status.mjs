@@ -109,9 +109,10 @@ export function projectPublicStatuses(source, destination) {
   if (current && !dateOnly && !finalCheckout(current, source)) throw Error('public_status_requires_retained_final_checkout');
   if (current) qualified.add(current.record_reference);
   const confirmation = loadCheckoutConfirmation(source);
-  if (!dateOnly && confirmation && current?.public_date_convention === 'UTC' &&
-      (current.observed_timezone !== 'UTC' || confirmation.verification_date !== new Date(current.observed_at).toISOString().slice(0,10) ||
-       current.public_verification_date !== confirmation.verification_date)) throw Error('public_utc_confirmation_date_mismatch');
+  if (!dateOnly && confirmation && current?.public_date_convention &&
+      (current.public_date_convention !== 'America/Toronto' ||
+       confirmation.verification_date !== observationDate(current) ||
+       current.public_verification_date !== confirmation.verification_date)) throw Error('public_toronto_confirmation_date_mismatch');
   if (!dateOnly && confirmation && (!current || confirmation.verification_date < observationDate(current))) {
     throw Error('checkout_confirmation_older_than_current_observation');
   }

@@ -36,3 +36,15 @@ for (const [day, hour] of [['2026-03-08',5],['2026-03-09',4],['2026-11-01',4],['
     assert.throws(()=>read({...exact,observed_at:before,notification_minute:before.slice(0,16)+'Z'},'2026-01-01T00:00:00Z'),/provenance|date_mismatch/);
   });
 }
+
+test('an archived original cannot be submitted as a later observation', t=>{
+  const dir=fs.mkdtempSync('operations/manual-checkout/replay-');
+  t.after(()=>fs.rmSync(dir,{recursive:true}));
+  const current=JSON.parse(fs.readFileSync('public/api/current-record.json'));
+  const image=current.evidence_url.split('/').pop();
+  fs.copyFileSync('public'+current.evidence_url, dir+'/'+image);
+  const file=dir+'/observation.json';
+  fs.writeFileSync(file,JSON.stringify({code,checkout_code_applied:true,public_safe_image:true,image,
+    notification_minute:'2026-12-30T06:00Z'}));
+  assert.throws(()=>readManualCheckout(file,code,{code,observed_at:'2026-12-29T06:00:00Z'},new Date('2026-12-31Z')),/archived_checkout_image/);
+});

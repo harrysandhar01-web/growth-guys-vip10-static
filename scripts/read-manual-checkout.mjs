@@ -83,6 +83,15 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
   if (request.source_image_sha256 !== undefined && request.source_image_sha256 !== evidenceHash) throw new Error('manual_original_image_hash_mismatch');
   const eventKey = 'manual-' + hash(code + ':' + evidenceHash);
   const reused = previous.evidence_event_key === eventKey;
+  const prior = previous.observed_at ? Date.parse(previous.observed_at) : null;
+  const day = toronto.format(observed);
+  if (!reused && prior !== null && observed.getTime() > prior && day === toronto.format(new Date(prior))) {
+    throw new Error('duplicate_toronto_checkout_day');
+  }
+  if (!reused && (prior === null ? !(day > previous.verification_date) : !(observed.getTime() > prior))) {
+    throw new Error('manual_checkout_observation_must_advance_the_site_date');
+  }
+
   if (!reused && fs.existsSync('public/owner-records')) {
     for (const entry of fs.readdirSync('public/owner-records')) {
       const archived = path.join('public/owner-records', entry, 'record.json');
@@ -91,14 +100,6 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
       if (old.evidence_sha256 === evidenceHash || old.evidence_event_key === eventKey)
         throw new Error('archived_checkout_image_cannot_be_redated');
     }
-  }
-  const prior = previous.observed_at ? Date.parse(previous.observed_at) : null;
-  const day = toronto.format(observed);
-  if (!reused && prior !== null && observed.getTime() > prior && day === toronto.format(new Date(prior))) {
-    throw new Error('duplicate_toronto_checkout_day');
-  }
-  if (!reused && (prior === null ? !(day > previous.verification_date) : !(observed.getTime() > prior))) {
-    throw new Error('manual_checkout_observation_must_advance_the_site_date');
   }
 
   if (typeof request.product !== 'string' || !request.product.trim() || /[\r\n<>]/.test(request.product) || request.product.length > 250 ||
