@@ -69,6 +69,15 @@ class CurrentCheckoutCopy(unittest.TestCase):
         self.assertIn('Currency fee discount (2.5%)',text)
         self.assertNotIn('0.51 Card discount',text)
 
+    def test_cart_only_projection_preserves_its_discount_fields(self):
+        cart = json.loads((ROOT / 'public/owner-records/vip10-owner-20261123052000-45119874256/record.json').read_text())
+        projection = p.Projection(cart, dict(state, latest=cart['record_reference']), 'index.html')
+        card = p.el('section', id='current-record', className='current-record-refresh')
+        projection.card(card)
+        self.assertFalse(projection.checkout)
+        self.assertIn('Discount: CAD ' + cart['discount_cad'],p.plain(card))
+        self.assertIn(cart['product_name'],p.plain(card))
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

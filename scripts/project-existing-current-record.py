@@ -406,7 +406,8 @@ class Projection:
             evidence_note = [el('p', self.evidence_note, className='evidence-scope-note')] if self.evidence_note else []
             node.put(el('div',
                         el('h2', 'Growth Guys promo code: VIP10', **({'id': heading_id} if heading_id else {})),
-                        el('p', self.customer_summary if self.checkout else self.summary),
+                        (el('p', self.customer_summary) if self.checkout else
+                         el('p', el('strong', 'Code: VIP10'), ' · Product: ', self.product, ' · Discount: CAD ', self.discount, ' (10%) · Verified: ', self.date, '.')),
                         *self.payment_highlight(),
                         *evidence_note,
                         el('div', el('a', 'View dated VIP10 record', href=self.record['record_url'], style='min-height:48px;display:inline-flex;align-items:center'),
@@ -418,7 +419,8 @@ class Projection:
         heading = el('h2', 'VIP10: 10% item discount verified at checkout' if self.checkout else 'VIP10: dated cart discount evidence', **({'id': heading_id} if heading_id else {}))
         evidence_note = [el('p', self.evidence_note, className='evidence-scope-note')] if self.evidence_note else []
         node.put(el('div', heading,
-                    el('p', self.customer_summary if self.checkout else self.summary),
+                    (el('p', self.customer_summary) if self.checkout else
+                     el('p', el('strong', 'Code: VIP10'), ' · Product: ', self.product, ' · Discount: CAD ', self.discount, ' (10%) · Verified: ', self.date, '.')),
                     *self.payment_highlight(),
                     *evidence_note,
                     el('div', *links, className='reader-notice-links'),
