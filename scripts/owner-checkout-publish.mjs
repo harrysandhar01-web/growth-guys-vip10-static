@@ -64,7 +64,7 @@ const record = {
   record_reference: id, record_url: recordUrl,
   canonical_url: `https://${cfg.domain}/${cfg.route}/#current-record`,
   observed_at: candidate.observed_at, observed_timezone: 'America/Toronto',
-  observed_time_precision: manual && !explicitAutomated ? 'minute' : 'milliseconds', timestamp_precision: manual && !explicitAutomated ? 'minute' : 'milliseconds',
+  observed_time_precision: manual && !explicitAutomated && candidate.timestamp_precision !== 'milliseconds' ? 'minute' : 'milliseconds', timestamp_precision: manual && !explicitAutomated && candidate.timestamp_precision !== 'milliseconds' ? 'minute' : 'milliseconds',
   ...(publicSafe ? {} : { timestamp_uncertainty: candidate.timestamp_uncertainty }),
   ...(publicSafe ? { public_date_convention: 'America/Toronto', public_verification_date: publicVerificationDate } : explicitAutomated ? { time_source: candidate.time_source } : {}),
   published_at: now, method: manual || independent ? 'Verified at checkout' : 'Automated laptop checkout verification',
@@ -91,7 +91,7 @@ const observed = new Date(record.observed_at);
 const displayObserved = observed;
 const displayZone = 'America/Toronto';
 const date = new Intl.DateTimeFormat('en-US', { timeZone: displayZone, month: 'long', day: 'numeric', year: 'numeric' }).format(displayObserved);
-const time = (manual && !explicitAutomated ? 'Approximately ' : '') + new Intl.DateTimeFormat('en-US', { timeZone: displayZone, month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', ...(manual && !explicitAutomated ? {} : { second: '2-digit' }), timeZoneName: 'short' }).format(displayObserved);
+const time = (manual && !explicitAutomated && candidate.timestamp_precision !== 'milliseconds' ? 'Approximately ' : '') + new Intl.DateTimeFormat('en-US', { timeZone: displayZone, month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', ...(manual && !explicitAutomated && candidate.timestamp_precision !== 'milliseconds' ? {} : { second: '2-digit' }), timeZoneName: 'short' }).format(displayObserved);
 const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const offerText = `${cfg.code} applied a 10% code discount: CAD $${record.discount_cad} off the CAD $${record.subtotal_cad} ${record.product_name}.`;
 const interac = record.payment_method === 'Interac e-Transfer';

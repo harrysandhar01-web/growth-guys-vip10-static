@@ -26,6 +26,10 @@ for (const [day, hour] of [['2026-03-08',5],['2026-03-09',4],['2026-11-01',4],['
     assert.equal(read(base).verification_date,day);
     const exact={...base,run_type:'automated',public_safe_provenance:true,observed_at,date_convention:zone,public_date_convention:zone,verification_date:day,public_verification_date:day,source_image_sha256:createHash('sha256').update(image).digest('hex')};
     assert.equal(read(exact).observed_at,observed_at);
+    const manual={...exact,run_type:'manual',public_safe_provenance:undefined};
+    assert.equal(read(manual).observed_at, observed_at);
+    assert.throws(()=>read({...manual,verification_date:'2026-01-01'}),/invalid_exact_manual/);
+    assert.throws(()=>read({...manual,source_image_sha256:'0'.repeat(64)}),/hash/);
     assert.throws(()=>read(exact,observed_at.replace('.123','.001')),/duplicate/);
     assert.throws(()=>read({...exact,public_date_convention:'UTC'}));
     assert.throws(()=>read({...exact,source_image_sha256:'0'.repeat(64)}),/hash/);
