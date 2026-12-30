@@ -74,3 +74,24 @@ test('current Card field preservation does not alter historical public Card omis
   assert.equal(Object.hasOwn(projection,'payment_method'),false);
   assert.equal(JSON.parse(fs.readFileSync(older.file)).payment_method,'Card','historical source relabeled');
 });
+
+test('history uses the original current checkout adjustment label without changing older rows', t => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'vip-history-'));
+  t.after(() => fs.rmSync(temp, {recursive:true, force:true}));
+  const source = path.join(temp, 'public');
+  fs.mkdirSync(path.join(source, 'api'), {recursive:true});
+  fs.mkdirSync(path.join(source, 'owner-records'));
+  for (const file of ['CNAME','api/current-record.json','verification-feed.json'])
+    fs.copyFileSync(path.join(publicRoot,file), path.join(source,file));
+  const build = () => {
+    execFileSync(process.execPath, [path.join(root,'scripts/build-public-record-indexes.mjs'),source]);
+    return JSON.parse(fs.readFileSync(path.join(source,'api/verification-history.json'))).records;
+  };
+  const before = build();
+  const directory = path.dirname(originalPath);
+  fs.cpSync(path.join(root,directory), path.join(temp,directory), {recursive:true});
+  const after = build();
+  assert.equal(after.find(row => row.current).payment_adjustment_label, expected.payment_adjustment_label);
+  assert.deepEqual(after.filter(row => !row.current), before.filter(row => !row.current));
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(source,'api/current-record.json'))), record);
+});
