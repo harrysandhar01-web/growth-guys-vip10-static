@@ -26,12 +26,12 @@ const format = execFileSync('identify', ['-quiet', '-format', '%m', file], {
 });
 assert(['JPEG', 'PNG', 'WEBP'].includes(format), 'Expected one JPEG, PNG or WebP image');
 const replay = sha === current.evidence_sha256;
-const zone = code === 'VIP10' ? 'America/Vancouver' : 'UTC';
+const zone = 'America/Toronto';
 let date;
 if (replay) {
   assert.equal(digest('public' + current.evidence_url), sha);
-  date = current.verification_date || new Intl.DateTimeFormat('sv-SE', {
-    timeZone: zone === 'UTC' ? zone : 'Etc/GMT+7'
+  date = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: zone
   }).format(new Date(current.observed_at));
 } else {
   // An undated submission cannot establish when a historical checkout happened.

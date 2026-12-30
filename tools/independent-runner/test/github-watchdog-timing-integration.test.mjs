@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { CHECKPOINTS, localTime, validDateKey, checkpointTiming, scheduledBusinessDate, classifySite, notificationBody, OWNER, SUPERVISOR, SITES } from '../lib/github-watchdog.mjs';
-import { SEASONAL_CHECKPOINTS, vancouverLocalTime, validBusinessDate, seasonalCheckpointTiming, scheduledBusinessDateForRun, vancouverScheduledAt, SCHEDULE_POLICY } from '../lib/supervisor-window.mjs';
+import { SEASONAL_CHECKPOINTS, vancouverLocalTime, validBusinessDate, seasonalCheckpointTiming, scheduledBusinessDateForRun, captureAt, SCHEDULE_POLICY } from '../lib/supervisor-window.mjs';
 import { watchdogMain } from '../scripts/github-watchdog.mjs';
 import { collectSite } from '../lib/github-watchdog-collector.mjs';
 import { missedRunDecision } from '../lib/github-site-recovery.mjs';
@@ -14,9 +14,9 @@ import { resolveRunTiming } from '../scripts/resolve-run-timing.mjs';
 // Official source: https://www2.gov.bc.ca/gov/content/governments/celebrating-british-columbia/daylight-saving-time
 const sha = 'a'.repeat(40);
 const seasons = [
-  { name: 'current winter', day: '2026-12-17', dateKey: '2026-12-16', hour: 4, offset: '-07:00' },
-  { name: 'historical winter', day: '2026-01-17', dateKey: '2026-01-16', hour: 5, offset: '-08:00' },
-  { name: 'summer', day: '2026-07-17', dateKey: '2026-07-16', hour: 4, offset: '-07:00' },
+  { name: 'current winter', day: '2026-12-17', dateKey: '2026-12-17', hour: 5, offset: '-07:00' },
+  { name: 'historical winter', day: '2026-01-17', dateKey: '2026-01-17', hour: 5, offset: '-08:00' },
+  { name: 'summer', day: '2026-07-17', dateKey: '2026-07-17', hour: 4, offset: '-07:00' },
 ];
 const cronAt = (day, schedule) => {
   const [minute, hour] = schedule.split(' ').map(Number);
@@ -69,7 +69,7 @@ for (const season of seasons) {
         assert.equal(x.receipt.timing.shouldRun, expected.shouldRun);
         assert.equal(x.receipt.timing.checkpoint, checkpoint);
         assert.equal(x.receipt.timing.dateKey, season.dateKey);
-        assert.equal(x.receipt.timing.scheduledAt, vancouverScheduledAt(season.dateKey));
+        assert.equal(x.receipt.timing.scheduledAt, captureAt(season.dateKey));
         assert.equal(x.receipt.timing.offsetPolicy, SCHEDULE_POLICY);
         assert.ok(['America/Vancouver', 'official_BC_Pacific_2026_override_outdated_iana'].includes(x.receipt.timing.timezoneRuleSource));
         if (!expected.shouldRun) {
@@ -87,8 +87,8 @@ for (const season of seasons) {
       } finally { fs.rmSync(c.dir, { recursive: true, force: true }); }
     });
   }
-  test(`${season.name}: central due boundary, primary resolver and missed-run recovery use the same 21:01 instant`, () => {
-    const at = vancouverScheduledAt(season.dateKey), before = new Date(Date.parse(at) - 1).toISOString();
+  test(`${season.name}: central due boundary, primary resolver and missed-run recovery use the same Toronto 00:01 instant`, () => {
+    const at = captureAt(season.dateKey), before = new Date(Date.parse(at) - 1).toISOString();
     for (const profile of Object.keys(SITES)) {
       const classify = now => classifySite({ profile, dateKey: season.dateKey, checkpoint: 'missed-start', run: null, now });
       assert.equal(classify(before).condition, 'not-due'); assert.equal(classify(before).material, false);
@@ -106,17 +106,17 @@ for (const season of seasons) {
   });
   test(`${season.name}: notification copy reports actual offset and discloses the official rule source`, () => {
     const body = notificationBody({ profile: 'vip10', dateKey: season.dateKey, checkpoint: 'material-failure', now: cronAt(season.day, `5 ${season.hour} * * *`), result: { stage: 'merchant-authorization', condition: 'blocked', reason: 'retained_stop' }, diagnosticUrl: `https://github.com/${SUPERVISOR}/actions/runs/999` });
-    assert.ok(body.includes(`21:05:00${season.offset}`)); assert.ok(body.includes(SCHEDULE_POLICY));
+    assert.ok(body.includes(`${season.name === 'current winter' ? 22 : 21}:05:00${season.offset}`)); assert.ok(body.includes(SCHEDULE_POLICY));
     assert.match(body, /rule source (?:America\/Vancouver|official_BC_Pacific_2026_override_outdated_iana)/);
     assert.ok(body.includes('https://www2.gov.bc.ca/gov/content/governments/celebrating-british-columbia/daylight-saving-time')); assert.doesNotMatch(body, /owner seasonal policy|not a claim about current B\.C\. law|Los_Angeles|owner_fixed_UTC/);
   });
 }
 
 for (const [schedule, createdAt, executionAt, active, dateKey] of [
-  ['5 4 * * *', '2026-12-17T06:00:00Z', '2026-12-18T09:00:00Z', true, '2026-12-16'],
-  ['5 5 * * *', '2026-12-17T05:06:00Z', '2026-12-18T04:05:00Z', false, '2026-12-16'],
-  ['5 5 * * *', '2026-03-08T05:06:00Z', '2026-03-09T15:00:00Z', true, '2026-03-07'],
-  ['5 4 * * *', '2026-11-01T04:06:00Z', '2026-11-02T15:00:00Z', true, '2026-10-31'],
+  ['5 5 * * *', '2026-12-17T06:00:00Z', '2026-12-18T09:00:00Z', true, '2026-12-17'],
+  ['5 4 * * *', '2026-12-17T05:06:00Z', '2026-12-18T04:05:00Z', false, '2026-12-17'],
+  ['5 5 * * *', '2026-03-08T05:06:00Z', '2026-03-09T15:00:00Z', true, '2026-03-08'],
+  ['5 4 * * *', '2026-11-01T04:06:00Z', '2026-11-02T15:00:00Z', true, '2026-11-01'],
 ]) test(`authenticated nominal eligibility survives queue/UTC/local/March-transition rollover: ${schedule} ${createdAt}`, async () => {
   const c = context(schedule, createdAt, 'audit'); let collections = 0;
   try {
@@ -171,11 +171,11 @@ for (const season of seasons) test(`${season.name}: central real collector binds
 });
 
 test('central date inference retains explicit nominal provenance and rejects conflicting dates without rewriting source', () => {
-  const run = { created_at: '2026-12-18T09:00:00Z', scheduled_at: '2026-12-17T04:01:00Z', date_key: '2026-12-16' }, saved = JSON.stringify(run);
-  assert.equal(scheduledBusinessDate(run), '2026-12-16'); assert.equal(JSON.stringify(run), saved);
-  assert.throws(() => scheduledBusinessDate({ ...run, date_key: '2026-12-17' }), /nominal_business_date_mismatch/);
-  assert.throws(() => scheduledBusinessDate({ ...run, scheduled_at: '2026-12-17T05:01:00Z' }), /nominal_schedule_identity_mismatch/);
-  assert.equal(scheduledBusinessDate({ schedule: '45 3 * * *', created_at: '2026-12-17T03:45:00Z' }), '2026-12-16');
+  const run = { created_at: '2026-12-18T09:00:00Z', scheduled_at: '2026-12-17T05:01:00Z', date_key: '2026-12-17' }, saved = JSON.stringify(run);
+  assert.equal(scheduledBusinessDate(run), '2026-12-17'); assert.equal(JSON.stringify(run), saved);
+  assert.throws(() => scheduledBusinessDate({ ...run, date_key: '2026-12-18' }), /nominal_business_date_mismatch/);
+  assert.throws(() => scheduledBusinessDate({ ...run, scheduled_at: '2026-12-17T04:01:00Z' }), /nominal_schedule_identity_mismatch/);
+  assert.equal(scheduledBusinessDate({ schedule: '45 3 * * *', created_at: '2026-12-17T03:45:00Z' }), '2026-12-17');
   for (const value of ['2026-02-30', '2026-13-01', '', null]) assert.throws(() => validDateKey(value), /invalid_business_date/);
 });
 

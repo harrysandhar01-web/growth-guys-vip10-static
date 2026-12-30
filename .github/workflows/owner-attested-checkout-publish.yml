@@ -15,7 +15,7 @@ on:
         description: Calendar used for the supplied checkout date
         type: choice
         required: false
-        default: America/Vancouver
+        default: America/Toronto
         options: [UTC, America/Toronto, America/Vancouver]
       checkout_confirmed:
         type: boolean
@@ -59,7 +59,7 @@ jobs:
         env:
           CHECKOUT_CODE: ${{ inputs.code }}
           GH_TOKEN: ${{ github.token }}
-          DATE_CONVENTION: ${{ inputs.date_convention || 'America/Vancouver' }}
+          DATE_CONVENTION: ${{ inputs.date_convention || 'America/Toronto' }}
           VERIFICATION_DATE: ${{ inputs.verification_date }}
           CHECKOUT_CONFIRMED: ${{ inputs.checkout_confirmed }}
         run: |

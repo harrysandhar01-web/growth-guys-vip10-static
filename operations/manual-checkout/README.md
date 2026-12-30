@@ -1,5 +1,8 @@
 ## One screenshot on GitHub
 
+Owner directive 2026-12-30 supersedes conflicting instructions. Schedule 21:01 America/Vancouver for next calendar day's America/Toronto business key. Target 00:15 Toronto (21:15 Vancouver when aligned). BC UTC−07 winter means 21:01 is 23:01 Toronto. Preflight then, resume at Toronto midnight before capturing. VIP10 first then immediately GROWTH10. Manual and automated verification require genuine checkout screenshots and actual untouched UTC observation converted to America/Toronto matching target. Never credit prior-day evidence or date-only confirmations. Preserve originals, history, retry limits, fallback and access stops. Recover missing sites and verify all public projections including PeptideIndex.ca.
+
+
 Submitting an image through the owner workflow confirms you reviewed it and saw VIP10 applied successfully at checkout on the stated date. One screenshot is enough. If automated validation fails or stalls, use this route directly. The image is checked for format and reuse without OCR.
 
 Run **Owner checkout publication — VIP10** on main as the repository owner. Set only `evidence_package` to the path of a private screenshot under `operations/manual-checkout/YYYY-MM-DD/` using the actual checkout date. Use a simple filename such as `checkout.webp`, `checkout.png` or `checkout.jpg`. The checkout summary must clearly show the successful code. Keep personal details out of the image. GitHub generates the receipt. New submissions use the existing confirmed-date publisher and keep the image private.

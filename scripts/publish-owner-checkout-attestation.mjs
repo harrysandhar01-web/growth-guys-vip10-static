@@ -10,7 +10,7 @@ export function validateAttestation({code, verification_date, checkout_confirmed
   const date = new Date(verification_date + 'T12:00:00Z');
   if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0,10) !== verification_date) throw Error('invalid_verification_date');
   const submission = normalizeSubmission({code, checkoutConfirmed:checkout_confirmed,
-    verificationDate:verification_date, datePrecision:'date', dateConvention:date_convention ?? 'America/Vancouver',
+    verificationDate:verification_date, datePrecision:'date', dateConvention:date_convention ?? 'America/Toronto',
     ownerAuthorizationRef:'owner-dispatch'}, {receivedAt:now.toISOString()});
   if (submission.disposition !== 'accepted') throw Error('future_checkout_confirmation_not_allowed');
   return {code, verification_date, status:'Verified at Checkout'};
