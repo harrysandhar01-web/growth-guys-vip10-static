@@ -40,6 +40,14 @@ export function cleanStatusText(text, approved = false) {
     .replace(/verified today|verified every day|daily verified|owner confirmation/gi, '');
 }
 
+export function currentCheckoutCustomerHtml(text, record) {
+  let result = text.replace(/Verified at Checkout\.?/g, 'Verified at checkout.');
+  if (Number.isInteger(record.quantity) && record.quantity > 0 && !/\bQuantity\s*:/i.test(result)) {
+    result = result.replace('</h1>', '</h1><p>Quantity: ' + record.quantity + '.</p>');
+  }
+  return result;
+}
+
 export function projectJson(value, qualified, inherited = null) {
   if (Array.isArray(value)) return value.map(x => projectJson(x, qualified, inherited));
   if (!value || typeof value !== 'object') return typeof value === 'string' ? cleanStatusText(value, false) : value;
@@ -158,6 +166,9 @@ export function projectPublicStatuses(source, destination) {
         if (relative.endsWith('.xml')) text = text.replace(/<item>[\s\S]*?<\/item>/gi,
           item => cleanStatusText(item, [...qualified].some(ref => item.includes(ref))));
         after = cleanStatusText(text, approved);
+        if (id === current?.record_reference && relative.endsWith('.html') && approved && !dateOnly) {
+          after = currentCheckoutCustomerHtml(after, current);
+        }
         if (!dateOnly && confirmation && relative.endsWith('.html') && !historical && /<\/head>/i.test(after)) {
           after = after.replace(/<!-- CHECKOUT_CONFIRMATION_START -->[\s\S]*?<!-- CHECKOUT_CONFIRMATION_END -->/g, '')
             .replace(/<script\b[^>]*id="checkout-confirmation-schema"[^>]*>[\s\S]*?<\/script>/g, '')
