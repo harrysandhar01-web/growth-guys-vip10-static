@@ -3,10 +3,10 @@
   "profileId": "vip10",
   "code": "VIP10",
   "canonicalOrigin": "https://growthguysvip10.ca",
-  "generatedAt": "2026-12-30T10:54:18.809Z",
+  "generatedAt": "2027-01-01T11:49:42.086Z",
   "source": "canonical_public_html_snapshot",
-  "eventKey": "vip10-checkout-20261230105138-52734985292",
-  "recordPublishedAt": "2026-12-30T10:54:18.809Z",
+  "eventKey": "vip10-checkout-20270101114536-53134290837",
+  "recordPublishedAt": "2027-01-01T11:49:42.086Z",
   "staticRoutes": {
     "/": "/index.html",
     "/boxing-week-2026/": "/boxing-week-2026/index.html",
@@ -234,12 +234,13 @@
     "/owner-records/vip10-checkout-20261226041000-51895305793/": "/owner-records/vip10-checkout-20261226041000-51895305793/index.html",
     "/owner-records/vip10-checkout-20261229070140-52470187308/": "/owner-records/vip10-checkout-20261229070140-52470187308/index.html",
     "/owner-records/vip10-checkout-20261230042707-52679308446/": "/owner-records/vip10-checkout-20261230042707-52679308446/index.html",
-    "/owner-records/vip10-checkout-20261230105138-52734985292/": "/owner-records/vip10-checkout-20261230105138-52734985292/index.html"
+    "/owner-records/vip10-checkout-20261230105138-52734985292/": "/owner-records/vip10-checkout-20261230105138-52734985292/index.html",
+    "/owner-records/vip10-checkout-20270101114536-53134290837/": "/owner-records/vip10-checkout-20270101114536-53134290837/index.html"
   },
   "deploymentState": "built_not_deployed",
   "canonicalSnapshot": {
     "generatedAt": "2026-10-19T16:29:50.000Z",
-    "publicRouteCount": 274,
+    "publicRouteCount": 275,
     "nextAssetCount": 125,
     "publicHostedAssetCount": 3,
     "currentRecordEventKey": "vip10-observed-20261019-161519",
