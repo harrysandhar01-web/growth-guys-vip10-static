@@ -255,34 +255,14 @@ class Projection:
         self.record, self.state, self.relative = record, state, relative
         self.checkout = record.get('observation_type') == 'checkout' or record['status'] == 'Verified at checkout'
         observed_utc = datetime.fromisoformat(record['observed_at'].replace('Z', '+00:00'))
-        vancouver = record.get('observed_timezone') == 'America/Vancouver'
-        if vancouver:
-            # BC remains at UTC−07 after the March 8, 2026 transition. Older
-            # system tzdata incorrectly returns PST for later winters.
-            zone = (timezone(timedelta(hours=-7))
-                    if observed_utc >= datetime(2026, 3, 8, 10, tzinfo=timezone.utc)
-                    else ZoneInfo('America/Vancouver'))
-            self.observed = observed_utc.astimezone(zone)
-            date_observed = self.observed
-        elif record.get('observed_timezone') == 'UTC':
-            self.observed = observed_utc.astimezone(timezone.utc)
-            date_observed = self.observed
-        else:
-            self.observed = observed_utc.astimezone(ZoneInfo('America/Toronto'))
-            date_observed = observed_utc  # Preserve the historical VIP UTC date.
+        self.observed = observed_utc.astimezone(ZoneInfo('America/Toronto'))
+        date_observed = self.observed
         self.date = f'{date_observed:%B} {date_observed.day}, {date_observed.year}'
         zone_label = f'{self.observed:%Z}'
-        if vancouver:
-            offset = self.observed.strftime('%z').replace('-', '−')
-            zone_label = f'Vancouver (UTC{offset[:3]}:{offset[3:]})'
         self.manual = record.get('run_type') in ('manual', 'checkout') and record.get('observed_time_precision') == 'minute'
         seconds = '' if self.manual else f':{self.observed.second:02d}'
         precision = ' (approx.)' if self.manual else ''
         self.time = f"{self.date} at {self.observed.hour % 12 or 12}:{self.observed.minute:02d}{seconds} {'a.m.' if self.observed.hour < 12 else 'p.m.'} {zone_label}{precision}"
-        # A UTC date and Toronto wall-clock date can differ. Never combine them.
-        if not vancouver:
-            local_date = f'{self.observed:%B} {self.observed.day}, {self.observed.year}'
-            self.time = f"{local_date} at {self.observed.hour % 12 or 12}:{self.observed.minute:02d}{seconds} {'a.m.' if self.observed.hour < 12 else 'p.m.'} {zone_label}{precision}"
         self.product = record['product_name']
         self.subtotal = self.amount('subtotal_cad')
         self.discount = self.amount('discount_cad')
@@ -327,7 +307,7 @@ class Projection:
         if self.checkout and self.shipping is not None:
             self.customer_summary += f' Shipping: CAD {self.shipping}.'
         self.customer_summary += f' Total: CAD {self.total}. Verified {self.date}'
-        self.customer_summary += ', Vancouver.' if vancouver else '.'
+        self.customer_summary += '.'
         self.answers = {
             'What is the Growth Guys discount code?': self.benefit + ' ' + self.summary,
             'What does verified at checkout mean here?': f'{self.method} retained the code response, item, discount and displayed checkout amounts on {self.time}. {self.scope} This is evidence for that session, not a guarantee for every product or future checkout.',
@@ -942,7 +922,7 @@ def refresh_archive_coverage(public, dry_run=False):
         if not raw:
             continue
         try:
-            day = datetime.fromisoformat(raw.replace('Z', '+00:00')).astimezone(timezone(timedelta(hours=-7))).date()
+            day = datetime.fromisoformat(raw.replace('Z', '+00:00')).astimezone(ZoneInfo('America/Toronto')).date()
         except ValueError:
             continue
         observed.setdefault(day.isoformat(), item)
@@ -997,12 +977,7 @@ CONFIRMED_STATUS = 'Verified at Checkout'
 
 def current_observation_date(record):
     observed = datetime.fromisoformat(record['observed_at'].replace('Z', '+00:00'))
-    if record.get('observed_timezone') == 'America/Vancouver':
-        zone = (timezone(timedelta(hours=-7))
-                if observed >= datetime(2026, 3, 8, 10, tzinfo=timezone.utc)
-                else ZoneInfo('America/Vancouver'))
-        observed = observed.astimezone(zone)
-    return observed.date().isoformat()
+    return observed.astimezone(ZoneInfo('America/Toronto')).date().isoformat()
 
 
 def project_checkout_confirmation(original, confirmation, record):

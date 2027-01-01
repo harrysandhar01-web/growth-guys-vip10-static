@@ -1,5 +1,8 @@
 # GitHub runner paths
 
+Owner directive 2026-12-30 supersedes conflicting instructions. Schedule 21:01 America/Vancouver for next calendar day's America/Toronto business key. Target 00:15 Toronto (21:15 Vancouver when aligned). BC UTC−07 winter means 21:01 is 23:01 Toronto. Preflight then, resume at Toronto midnight before capturing. VIP10 first then immediately GROWTH10. Manual and automated verification require genuine checkout screenshots and actual untouched UTC observation converted to America/Toronto matching target. Never credit prior-day evidence or date-only confirmations. Preserve originals, history, retry limits, fallback and access stops. Recover missing sites and verify all public projections including PeptideIndex.ca.
+
+
 ## Source-level operating status
 
 The repository contains more than the original planning preflight: shared checkout execution code, localhost capture rehearsals, evidence and acceptance checks, timing receipts, stage monitoring, and site-owned recovery adapters are present. This is a description of source capabilities, not a receipt for deployment, merchant access, accepted evidence, publication, or owner notification.
@@ -19,7 +22,7 @@ There is no central scheduled checkout lane. Separate site repositories own sche
 
 The shared helper `lib/supervisor-window.mjs` resolves the intended **21:01 America/Vancouver** business tick. [Official B.C. guidance](https://www2.gov.bc.ca/gov/content/governments/celebrating-british-columbia/daylight-saving-time) identifies March 8, 2026 as the final spring-forward. Vancouver did not turn clocks back on November 1, 2026.
 
-Current winter and summer ticks are **04:01 UTC the next day**. Historical January 2026 and March 7 evening ticks remain **05:01 UTC the next day**. The existing dual cron candidates are retained; actual Vancouver timing decides eligibility before side effects. GitHub scheduling is best-effort, so nominal timing is not a guarantee of exact wall-clock execution.
+Run preflight at 21:01 Vancouver. Only the candidate at 00:01 Toronto can capture, at 04:01 UTC in summer or 05:01 UTC in winter. Publication is due at 00:15 Toronto. GitHub cron may be delayed.
 
 The helper uses native `America/Vancouver` rules. From `2026-03-08T10:00:00Z`, obsolete ICU rules may be corrected to official UTC−07 with a disclosed `timezoneRuleSource` and official source URL. No Los Angeles fallback is used. See [the official timing notes](docs/vancouver-official-time-20261217.md).
 

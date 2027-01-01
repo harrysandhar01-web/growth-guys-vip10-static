@@ -1,5 +1,6 @@
+import { businessDate } from './supervisor-window.mjs';
 import { SITES, OWNER, MERCHANT_STOP, validDateKey } from './github-watchdog.mjs';
-import { PRIMARY_SCHEDULES, SEASONAL_CHECKPOINTS, vancouverLocalTime, vancouverScheduledAt, scheduledRunDecision, seasonalCheckpointTiming } from './supervisor-window.mjs';
+import { PRIMARY_SCHEDULES, SEASONAL_CHECKPOINTS, vancouverLocalTime, captureAt, scheduledRunDecision, seasonalCheckpointTiming } from './supervisor-window.mjs';
 
 // Git refs are atomic, durable reservations, not mutable evidence or public posts.
 // Only profile/date/source IDs appear in their names; the object is an existing commit.
@@ -23,7 +24,7 @@ export function missedRunDecision({ profile, dateKey, schedule, now, runCreatedA
   const deny = reason => ({ shouldRun: false, reason, dateKey, merchantContacted: false });
   if (!SITES[profile] || (!SEASONAL_CHECKPOINTS[schedule] && !PRIMARY_SCHEDULES.includes(schedule))) throw Error('recovery_checkpoint_required');
   vancouverLocalTime(now); // Invalid input must fail closed, not become an overdue run.
-  const scheduledAt = vancouverScheduledAt(dateKey);
+  const scheduledAt = captureAt(dateKey);
   // Existing callers provide an explicit business date; newer callers can also
   // provide authenticated created_at for delayed checkpoints. Never gate by
   // the local hour at execution, which may be across either midnight.
@@ -40,8 +41,8 @@ export function missedRunDecision({ profile, dateKey, schedule, now, runCreatedA
   if (timing.dateKey !== dateKey) return deny('nominal_business_date_mismatch');
   if (!inventoryComplete || !Array.isArray(runs)) return deny('complete_due_run_inventory_required');
   if (!currentRecord || currentRecord.code !== SITES[profile].code || !Number.isFinite(Date.parse(currentRecord.observed_at))) return deny('authoritative_same_site_current_record_required');
-  if (['Verified at Checkout', 'Verified at checkout', 'accepted'].includes(currentRecord.status) && vancouverLocalTime(currentRecord.observed_at).dateKey === dateKey) return deny('accepted_same_date_no_repeat');
-  if (['Verified at Checkout', 'Verified at checkout', 'accepted'].includes(currentRecord.status) && vancouverLocalTime(currentRecord.observed_at).dateKey > dateKey) return deny('newer_accepted_record_no_repeat');
+  if (['Verified at Checkout', 'Verified at checkout', 'accepted'].includes(currentRecord.status) && businessDate(currentRecord.observed_at) === dateKey) return deny('accepted_same_date_no_repeat');
+  if (['Verified at Checkout', 'Verified at checkout', 'accepted'].includes(currentRecord.status) && businessDate(currentRecord.observed_at) > dateKey) return deny('newer_accepted_record_no_repeat');
   if (merchantStop?.cleared !== true) return deny('known_HTTP403_security_stop_no_retry');
   // Runs supplied here have been authenticated and exclude completed skipped checkpoint lanes.
   if (runs.length) return deny('due_run_exists_no_full_run_retry');
@@ -106,7 +107,7 @@ export async function checkoutReplayBlocker(api, profile, publicRecord, checkpoi
     if (record.status !== 'authoritative_acceptance' || record.profile !== profile ||
         record.code !== site.code || typeof record.observed_at !== 'string' ||
         new Date(record.observed_at).toISOString() !== record.observed_at) return 'owner_acceptance_unconfirmed';
-    return vancouverLocalTime(record.observed_at).dateKey >= dateKey ? 'owner_accepted_no_repeat' : null;
+    return businessDate(record.observed_at) >= dateKey ? 'owner_accepted_no_repeat' : null;
   } catch {
     return 'owner_acceptance_unconfirmed';
   }

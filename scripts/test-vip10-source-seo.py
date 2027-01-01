@@ -136,11 +136,11 @@ class Vip10SourceSeo(unittest.TestCase):
                        timestamp_precision='second')
         projection = p.Projection(fixture, state, 'index.html')
         self.assertEqual(projection.date, 'December 31, 2026')
-        self.assertIn('December 31, 2026 at 6:26:00 p.m. Vancouver (UTC−07:00)', projection.time)
+        self.assertIn('December 31, 2026 at 8:26:00 p.m. EST', projection.time)
         manual = dict(fixture, run_type='checkout', observed_time_precision='minute',
                       timestamp_precision='minute')
         self.assertEqual(p.Projection(manual, state, 'index.html').time,
-                         'December 31, 2026 at 6:26 p.m. Vancouver (UTC−07:00) (approx.)')
+                         'December 31, 2026 at 8:26 p.m. EST (approx.)')
         toronto = dict(fixture, observed_timezone='America/Toronto', run_type='checkout',
                        observed_time_precision='minute', timestamp_precision='minute')
         local = p.Projection(toronto, state, 'index.html')

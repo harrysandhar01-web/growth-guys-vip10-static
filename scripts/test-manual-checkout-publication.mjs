@@ -27,7 +27,7 @@ try {
   date.setUTCDate(date.getUTCDate() - 1);
   date.setUTCHours(12, 15, 0, 0);
   const older = new Date(date);
-  older.setUTCMinutes(older.getUTCMinutes() - 1);
+  older.setUTCDate(older.getUTCDate() - 1);
   previous.observed_at = older.toISOString();
   fs.writeFileSync(current, JSON.stringify(previous));
 

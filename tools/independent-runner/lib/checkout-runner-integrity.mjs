@@ -2,10 +2,10 @@ import { classifyBrowserFailure } from './checkout-browser-health.mjs';
 export { merchantBlocked } from './checkout-browser-health.mjs';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { vancouverDateKey } from './supervisor-window.mjs';
+import { businessDate } from './supervisor-window.mjs';
 import { inspectOriginalPng } from './screenshot-image.mjs';
 
-export function localDate(value) { try { return vancouverDateKey(value); } catch { return null; } }
+export function localDate(value) { try { return businessDate(value); } catch { return null; } }
 export function alreadyVerified(record, code, dateKey) {
   return record?.code === code && ['Verified at Checkout', 'Verified at checkout', 'accepted'].includes(record.status)
     && localDate(record.observed_at || record.observedAt || record.checkedAt) === dateKey;
