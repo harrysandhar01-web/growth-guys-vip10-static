@@ -51,3 +51,14 @@ test('handoff, acceptance and only the three artifact paths share one private ro
     root + '/${{ steps.handoff.outputs.evidence_directory }}/'
   ]);
 });
+
+test('VIP10 can capture immediately without another site publishing first', () => {
+  const workflow = fs.readFileSync('.github/workflows/automated-checkout-accept.yml', 'utf8');
+  const capture = workflow.indexOf('- name: Capture exact-code checkout safely with same-day guard');
+  assert.ok(capture > 0);
+  const before = workflow.slice(0, capture);
+  assert.doesNotMatch(before, /growth10|\bsleep\s+\d/i);
+  assert.match(before, /needs\.timing\.outputs\.access_ready != 'true' && steps\.exact_state\.outputs\.handoff_only != 'true'/);
+  assert.match(before, /SCREENSHOT_RETRIES: '7'/);
+  assert.deepEqual([...before.matchAll(/- cron: '([^']+)'/g)].map(m => m[1]), ['1 4 * * *', '1 5 * * *']);
+});
