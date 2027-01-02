@@ -119,6 +119,11 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
   if (request.payment_method != null && !['Interac e-Transfer', 'Bitcoin', 'Card'].includes(request.payment_method)) {
     throw new Error('invalid_manual_checkout_payment_method');
   }
+  if (Object.hasOwn(request, 'payment_method_changed') &&
+      (typeof request.payment_method_changed !== 'boolean' || !request.payment_method)) {
+    throw new Error('invalid_manual_checkout_payment_method_changed');
+  }
+  const paymentChanged = request.payment_method_changed ?? null;
   if (request.estimated_total !== undefined && typeof request.estimated_total !== 'boolean') throw new Error('invalid_total_label');
   if (request.product_url != null) {
     let url; try { url = new URL(request.product_url); } catch { throw new Error('invalid_manual_checkout_product_url'); }
@@ -127,6 +132,9 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
   if (request.payment_adjustment_label != null && (typeof request.payment_adjustment_label !== 'string' || !request.payment_adjustment_label.trim() || /[<>\r\n]/.test(request.payment_adjustment_label))) throw new Error('invalid_manual_checkout_payment_adjustment_label');
   if (request.displayed_card_amount_usd != null && (typeof request.displayed_card_amount_usd !== 'string' || !money.test(request.displayed_card_amount_usd) || request.payment_method !== 'Card' || request.card_amount_is_display_only !== true)) throw new Error('invalid_manual_checkout_displayed_card_amount');
   if (reused) {
+    if ((previous.payment_method_changed ?? null) !== paymentChanged) {
+      throw new Error('manual_already_current_evidence_mismatch:payment_method_changed');
+    }
     const expected = {
       observed_at: observed.toISOString(), evidence_sha256: evidenceHash, observation_type: 'checkout',
       product_name: request.product.trim(), quantity: request.quantity, subtotal_cad: request.subtotal,
@@ -152,7 +160,7 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
     bitcoin_adjustment: request.payment_method === 'Bitcoin' ? request.payment_discount ?? null : null,
     payment_adjustment_label: request.payment_adjustment_label ?? null,
     ...(request.displayed_card_amount_usd != null ? {displayed_card_amount_usd:request.displayed_card_amount_usd, card_amount_is_display_only:true} : {}),
-    payment_method: request.payment_method ?? null, payment_method_changed: null,
+    payment_method: request.payment_method ?? null, payment_method_changed: paymentChanged,
     charge_usd: null, tax_scope: null, estimated_total: request.estimated_total === true,
     original_screenshot: { path: 'checkout' + extension, sha256: evidenceHash, bytes: image },
     event_key: eventKey, reused,
