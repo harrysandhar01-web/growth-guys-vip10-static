@@ -158,3 +158,14 @@ export function readManualCheckout(filename, code, previous, now = new Date()) {
     event_key: eventKey, reused,
   };
 }
+
+// The historical reader also supports old notification-only records. Do not
+// mint a new checkout from the minute it synthesizes for those records.
+export function requireObservedCheckout(candidate) {
+  const instant = new Date(candidate.observed_at);
+  if (candidate.timestamp_precision !== 'milliseconds' ||
+      !Number.isFinite(+instant) || instant.toISOString() !== candidate.observed_at ||
+      candidate.verification_date !== toronto.format(instant)) {
+    throw new Error('original_utc_checkout_observation_required');
+  }
+}

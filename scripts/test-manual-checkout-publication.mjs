@@ -1,3 +1,4 @@
+import {requireObservedCheckout} from './read-manual-checkout.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -65,6 +66,17 @@ try {
   assert.equal(exact.timestamp_precision,'milliseconds');
   assert.equal(exact.observed_at,stamp);
   assert.equal(exact.run_type,'automated');
+  assert.throws(()=>requireObservedCheckout(record),/original_utc_checkout_observation_required/);
+  requireObservedCheckout(exact);
+  const owner = {...request,run_type:'manual',observed_at:stamp,date_convention:'America/Toronto',
+    verification_date:day,source_image_sha256:record.original_screenshot.sha256};
+  fs.writeFileSync(file,JSON.stringify(owner));
+  const original = readManualCheckout(file,code,previous);
+  requireObservedCheckout(original);
+  assert.equal(original.observed_at,stamp);
+  assert.throws(()=>requireObservedCheckout({...original,verification_date:'2000-01-01'}));
+  assert.throws(()=>requireObservedCheckout({...original,observed_at:day}));
+  assert.throws(()=>requireObservedCheckout({...original,observed_at:stamp.replace('Z','+00:00')}));
   fs.writeFileSync(file,JSON.stringify(request));
   const accepted = { ...previous, evidence_event_key:record.event_key, evidence_sha256:record.original_screenshot.sha256,
     observed_at:record.observed_at, observation_type:'checkout', product_name:record.product, quantity:record.quantity,
