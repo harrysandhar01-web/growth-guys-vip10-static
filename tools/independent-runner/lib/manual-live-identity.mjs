@@ -57,6 +57,33 @@ export function assertManualLiveHost(env, profile, at = new Date()) {
   return access;
 }
 
+async function checkManualCaptureClaims(api, root, identity) {
+  const base = `${root}/git/ref/heads/automation-recovery/${identity.profile}/${identity.dateKey}`;
+  for (const [claim, reason] of [
+    ['missed-run-0', 'scheduled_date_already_reserved_no_manual_capture'],
+    ['manual-publication', 'publication_already_reserved_no_manual_capture']
+  ]) {
+    try { await api(`${base}/${claim}`); }
+    catch (error) { if (error.status === 404) continue; throw error; }
+    demand(false, reason);
+  }
+}
+
+// Only new browser work uses this guard. Restoring retained evidence stays independent.
+export async function recheckManualCapture(identity, api) {
+  const root = 'repos/' + identity.repository;
+  const file = await api(root + '/contents/public/api/current-record.json?ref=main');
+  demand(manualLiveCurrentDecision(decodeCurrentRecord(file), identity).shouldRun, 'accepted_since_admission_no_manual_capture');
+  await checkManualCaptureClaims(api, root, identity);
+}
+
+function decodeCurrentRecord(file) {
+  demand(file.encoding === 'base64' && typeof file.content === 'string' && Number.isSafeInteger(file.size) && file.size > 0 && file.size <= 1000000, 'bounded_authenticated_current_record_required');
+  const bytes = Buffer.from(file.content, 'base64');
+  demand(bytes.length === file.size && bytes.toString('base64') === file.content.replace(/[\r\n]/g, ''), 'current_record_encoding_mismatch');
+  return JSON.parse(bytes);
+}
+
 /** No merchant/browser network, dispatch, payment, secrets or scheduled identity. */
 export async function prepareManualLive(env = process.env, { apiOverride, clock = () => new Date().toISOString(), executionConfig } = {}) {
   demand(env.GITHUB_RUN_ATTEMPT === '1', 'full_manual_rerun_cannot_replace_original_timing');
@@ -68,8 +95,7 @@ export async function prepareManualLive(env = process.env, { apiOverride, clock 
   const readiness = executionConfig || checkoutExecutionConfig({ profile: identity.profile, at: checkedAt });
   demand(readiness.profile === identity.profile && readiness.accessReady === true, 'merchant_approval_and_declared_ready_host_required');
   const file = await api(`${root}/contents/public/api/current-record.json?ref=${identity.sourceRevision}`);
-  demand(file.encoding === 'base64' && typeof file.content === 'string' && Number.isSafeInteger(file.size) && file.size > 0 && file.size <= 1000000, 'bounded_authenticated_current_record_required');
-  const decision = manualLiveCurrentDecision(JSON.parse(Buffer.from(file.content, 'base64')), identity);
+  const decision = manualLiveCurrentDecision(decodeCurrentRecord(file), identity);
   if (decision.shouldRun) {
     // One manual admission per site/date. A previous or uncertain reservation is
     // never reused by another run, even at the same code revision.
@@ -77,11 +103,7 @@ export async function prepareManualLive(env = process.env, { apiOverride, clock 
     try { await api(`${root}/git/ref/${identity.reservationRef.slice(5)}`); }
     catch (error) { if (error.status !== 404) throw error; exists = false; }
     demand(!exists, 'manual_date_already_reserved_no_new_capture');
-    // Do not race a scheduled capture already admitted for the same business date.
-    exists = true;
-    try { await api(`${root}/git/ref/heads/automation-recovery/${identity.profile}/${identity.dateKey}/missed-run-0`); }
-    catch (error) { if (error.status !== 404) throw error; exists = false; }
-    demand(!exists, 'scheduled_date_already_reserved_no_manual_capture');
+    await checkManualCaptureClaims(api, root, identity);
     const ref = await api(`${root}/git/refs`, { method: 'POST', body: { ref: identity.reservationRef, sha: identity.sourceRevision } });
     demand(ref?.ref === identity.reservationRef && ref.object?.sha === identity.sourceRevision, 'atomic_manual_reservation_unconfirmed_no_capture');
   }

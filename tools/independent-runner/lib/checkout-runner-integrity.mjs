@@ -19,18 +19,35 @@ export function assessCouponRow({code, rowText, bodyText}) {
 }
 export async function retainScreenshot({page, outputRoot, maxAttempts, allowed, log, delay, startAttempt = 1, onAttempt = () => {}, validateFacts = async () => {}}) {
   if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 7 || !Number.isInteger(startAttempt) || startAttempt < 1) throw Error('capture_attempt_policy_violation');
-  fs.mkdirSync(outputRoot, { recursive: true });
+  fs.mkdirSync(outputRoot, { recursive: true, mode: 0o700 });
   for (let attempt=startAttempt; attempt<=maxAttempts; attempt++) {
     if (!allowed(attempt)) throw new Error('capture_attempt_policy_violation');
-    onAttempt(attempt); // Persist before capture so interruption cannot reset the capture budget.
+    await onAttempt(attempt); // Persist before capture so interruption cannot reset the capture budget.
     const file = outputRoot + '/checkout-' + attempt + '.png';
     if (fs.existsSync(file)) throw Error('original_screenshot_collision');
     try {
       await validateFacts();
+      // Another writer can finish while facts are being checked. Reserve the
+      // attempt exclusively before giving Playwright a writable pathname.
+      try {
+        fs.closeSync(fs.openSync(file, 'wx', 0o600));
+      } catch (error) {
+        if (error.code === 'EEXIST') throw Error('original_screenshot_collision');
+        throw error;
+      }
       await page.screenshot({path:file,fullPage:true});
-      const data = fs.readFileSync(file);
+      // Flush the bytes and directory entry before the next browser operation.
+      const image = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+      let data;
+      try {
+        fs.fsyncSync(image);
+        data = fs.readFileSync(image);
+      } finally { fs.closeSync(image); }
+      const directory = fs.openSync(outputRoot, 'r');
+      try { fs.fsyncSync(directory); } finally { fs.closeSync(directory); }
       const imageInspection = inspectOriginalPng(data);
       await validateFacts();
+      if (!fs.readFileSync(file).equals(data)) throw Error('original_screenshot_collision');
       const sha256=crypto.createHash('sha256').update(data).digest('hex');
       log('evidence_capture_succeeded',{attempt,sha256,imageInspection});
       return {path:file,sha256,imageInspection};

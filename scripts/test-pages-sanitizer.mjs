@@ -9,6 +9,35 @@ try {
   const source = path.join(tmp, 'public');
   const out = path.join(tmp, 'deploy');
   fs.cpSync('public', source, { recursive: true });
+  const linked = path.join(tmp,'linked-source');
+  fs.symlinkSync(source,linked,'dir');
+  const original = fs.readFileSync(path.join(source,'api/current-record.json'));
+  for (const target of [source,tmp,path.join(source,'nested'),linked,path.join(linked,'new','deploy')]) {
+    assert.throws(()=>execFileSync(process.execPath,['scripts/prepare-pages-tree.mjs',source,target],{stdio:'pipe'}),
+      error=>error.stderr.toString().includes('pages_source_output_overlap'));
+    assert.deepEqual(fs.readFileSync(path.join(source,'api/current-record.json')),original);
+  }
+  // Keep these fixtures apart from the source and the actual build output.
+  const trial = path.join(tmp,'trial');
+  const prior = path.join(tmp,'prior');
+  const alias = path.join(tmp,'trial-alias');
+  fs.cpSync(source,trial,{recursive:true});
+  fs.mkdirSync(prior);
+  fs.writeFileSync(path.join(trial,'evidence','original'),'retained');
+  fs.writeFileSync(path.join(prior,'record'),'published');
+  fs.symlinkSync(trial,alias,'dir');
+  const rejectLink = input => {
+    assert.throws(()=>execFileSync(process.execPath,['scripts/prepare-pages-tree.mjs',input,prior],{stdio:'pipe'}),
+      error=>error.stderr.toString().includes('pages_linked_source'));
+    assert.equal(fs.readFileSync(path.join(trial,'evidence','original'),'utf8'),'retained');
+    assert.equal(fs.readFileSync(path.join(prior,'record'),'utf8'),'published');
+  };
+  fs.symlinkSync('original',path.join(trial,'evidence','copy'));
+  rejectLink(trial);
+  fs.symlinkSync('unavailable',path.join(trial,'missing'));
+  fs.unlinkSync(path.join(trial,'evidence','copy'));
+  rejectLink(trial);
+  rejectLink(alias);
   const live=JSON.parse(fs.readFileSync(path.join(source,'api/current-record.json')));
   if (live.verification_date_precision==='date' && !live.observed_at) {
     // Restore the whole immutable commercial fixture, not a Dec 19 pointer
@@ -38,6 +67,7 @@ try {
   fs.writeFileSync(path.join(source, 'current-record.json'), JSON.stringify(stale));
   fs.writeFileSync(path.join(source, 'api/variants/index.html'), JSON.stringify({ schema_version: 1,
     ...privateFields, record_reference: stale.record_reference, observed_at: stale.observed_at,
+    verification_date: '2020-01-01', verification_date_precision: 'date',
     status: stale.status, record: stale }));
   const sourceBytes = new Map(['api/current-record.json', 'api/current-record', 'current-record.json',
     'api/variants/index.html'].map(file => [file, fs.readFileSync(path.join(source, file))]));
@@ -81,8 +111,27 @@ try {
   for (const key of ['method', 'scope', 'browser_route', 'run_type']) {
     assert.equal(Object.hasOwn(deployedCurrent, key), false, `operational field ${key} leaked into deployment`);
   }
-  if (['Bitcoin', 'Interac e-Transfer', 'Credit or Visa Debit', 'Credit Card', 'Visa Debit'].includes(current.payment_method))
+  // Compare against the accepted source, so a field stripped everywhere cannot pass.
+  if (['Bitcoin', 'Interac e-Transfer', 'Credit or Visa Debit', 'Credit Card', 'Visa Debit', 'Card'].includes(current.payment_method)) {
     assert.equal(deployedCurrent.payment_method, current.payment_method, 'safe commercial payment label lost');
+    const read = relative => JSON.parse(fs.readFileSync(path.join(out,relative),'utf8'));
+    const ref = current.record_reference;
+    for (const file of ['owner-records/current.json', 'owner-records/'+ref+'/record.json']) {
+      const row = read(file);
+      assert.equal(row.record_reference,ref,file);
+      assert.equal(row.payment_method,current.payment_method,file);
+    }
+    const history = read('api/verification-history.json').records.filter(row=>row.record_reference===ref);
+    assert.equal(history.length,1);
+    assert.equal(history[0].payment_method,current.payment_method);
+    for (const file of ['verification-feed.json','api/verification-feed.json']) {
+      const feed = read(file);
+      const rows = feed.records.filter(row=>row.recordReference===ref);
+      assert.equal(rows.length,1,file);
+      for (const row of [...rows,...Object.values(feed.health).filter(row=>row?.recordReference===ref)])
+        assert.equal(row.paymentMethod ?? row.payment_method,current.payment_method,file);
+    }
+  }
   const publicText = fs.readFileSync(path.join(out, 'api/current-record.json'), 'utf8').toLowerCase();
   for (const term of ['manual verification', 'automated verification', 'laptop verification', 'operator', 'connected-laptop', 'internal approval', 'supervisor', 'workflow', 'documented checkout']) {
     assert.equal(publicText.includes(term), false, `operational wording ${term} leaked into deployment`);

@@ -48,6 +48,8 @@ export function retainedStageFailure(profile, run, artifact, files) {
   if (matches.length !== 1) return null;
   const receipt = jsonFile(files, matches[0]);
   if (receipt.profileId !== profile || receipt.code !== SITES[profile].code || receipt.dateKey !== scheduledBusinessDate(run)) throw Error('retained_runner_receipt_identity_mismatch');
+  if (receipt.status === 'merchant_access_not_authorized' || receipt.reason === 'merchant_authorization_lost')
+    return {stage:'merchant-authorization',condition:'blocked',reason:'merchant_authorization_missing_or_lost_no_retry'};
   if (!['terminal_stop', 'resume_required'].includes(receipt.status)) return null;
   const reason = String(receipt.reason || 'retained_runner_failed');
   if (/security_or_access_challenge|HTTP403|just_a_moment/i.test(reason)) return {stage:'merchant-authorization',condition:'blocked',reason:'retained_HTTP403_or_security_challenge_no_retry'};

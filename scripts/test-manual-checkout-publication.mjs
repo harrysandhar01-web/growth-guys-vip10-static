@@ -48,6 +48,24 @@ try {
   const record = readManualCheckout(file, code, previous);
   assert.equal(record.observed_at, date.toISOString());
   assert.equal(record.shipping, null);
+  // A notification minute cannot stand in for the browser's original UTC.
+  const stamp = new Date(date.getTime()+12345).toISOString();
+  const day = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',dateStyle:'short'}).format(date);
+  const automated = {...request, estimated_total:false, shipping:'0.00', run_type:'automated',
+    observed_at:stamp, public_safe_provenance:true, source_image_sha256:record.original_screenshot.sha256,
+    date_convention:'America/Toronto', public_date_convention:'America/Toronto',
+    verification_date:day, public_verification_date:day};
+  for (const patch of [{observed_at:undefined},{observed_at:null},{verification_date:'1900-01-01'},
+      {source_image_sha256:'0'.repeat(64)},{notification_minute:day+'T12:15-07:00'}]) {
+    fs.writeFileSync(file,JSON.stringify({...automated,...patch}));
+    assert.throws(()=>readManualCheckout(file,code,previous));
+  }
+  fs.writeFileSync(file,JSON.stringify(automated));
+  const exact = readManualCheckout(file,code,previous);
+  assert.equal(exact.timestamp_precision,'milliseconds');
+  assert.equal(exact.observed_at,stamp);
+  assert.equal(exact.run_type,'automated');
+  fs.writeFileSync(file,JSON.stringify(request));
   const accepted = { ...previous, evidence_event_key:record.event_key, evidence_sha256:record.original_screenshot.sha256,
     observed_at:record.observed_at, observation_type:'checkout', product_name:record.product, quantity:record.quantity,
     subtotal_cad:record.subtotal, discount_cad:record.discount, total_cad:record.total, shipping_cad:record.shipping,

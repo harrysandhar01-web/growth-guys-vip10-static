@@ -5,9 +5,9 @@ import { archiveFiles, inventory, timingArtifactName, bindRecoveryExecution } fr
 import { stateArtifactIdentity } from './checkout-state-restore-policy.mjs';
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
-const stopped = value => /security|challenge|HTTP[_ ]?(?:401|403|429)|forbidden|unauthorized|rate.limit/i.test(String(value || ''));
+const stopped = value => /merchant_authorization_lost|merchant_access_not_authorized|security|challenge|HTTP[_ ]?(?:401|403|429)|forbidden|unauthorized|rate.limit/i.test(String(value || ''));
 const safe = value => typeof value === 'string' && /^[a-zA-Z0-9_:.-]{1,180}$/.test(value) ? value : 'private_diagnostic_withheld';
-export const SOURCE_REPAIR_LIMIT = 1; // Runtime retains its six site attempts and five capture attempts.
+export const SOURCE_REPAIR_LIMIT = 1; // Runtime retains its six site attempts and seven capture attempts.
 
 export function bindRecoveryState({ profile, dateKey, source, run, artifact, files, manualIdentity = null }) {
   const identity = stateArtifactIdentity(artifact, profile);
