@@ -2,12 +2,25 @@
   "schema_version": "1.0",
   "site": "VIP10",
   "canonical_origin": "https://growthguysvip10.ca",
-  "current_record_reference": "vip10-checkout-20270101114536-53134290837",
-  "current_observed_at": "2027-01-01T11:45:36.177Z",
+  "current_record_reference": "vip10-checkout-20270102092236-53278304509",
+  "current_observed_at": "2027-01-02T09:22:36.709Z",
   "current_record_url": "https://growthguysvip10.ca/api/current-record.json",
   "scope": "Derived index of existing public records only; not a new verification or an independent validation. Historical corrections may have multiple references for one observation.",
-  "evidence_count": 74,
+  "evidence_count": 75,
   "evidence": [
+    {
+      "evidence_url": "https://growthguysvip10.ca/evidence/vip10-checkout-20270102092236-53278304509/checkout.webp",
+      "availability": "file_present_in_snapshot",
+      "sha256": "17bc7124500eb4854064597cce3765d241eee74f8a5fed81fdabf1bbe107e1cd",
+      "bytes": 35284,
+      "record_references": [
+        "vip10-checkout-20270102092236-53278304509"
+      ],
+      "declared_hashes": [
+        "17bc7124500eb4854064597cce3765d241eee74f8a5fed81fdabf1bbe107e1cd"
+      ],
+      "declared_hash_match": true
+    },
     {
       "evidence_url": "https://growthguysvip10.ca/evidence/vip10-checkout-20270101114536-53134290837/checkout.webp",
       "availability": "file_present_in_snapshot",

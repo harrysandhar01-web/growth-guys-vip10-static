@@ -82,6 +82,7 @@ jobs:
           node scripts/validate-current-record-projection.mjs .pages-deploy
           node scripts/test-pages-sanitizer.mjs
           node --test scripts/test-public-projection-contract.mjs
+          node --test scripts/test-current-checkout-facts.mjs
       - name: Test VIP10 source, evidence boundaries and native runtime
         run: |
           python3 -B scripts/test-vip10-source-seo.py
