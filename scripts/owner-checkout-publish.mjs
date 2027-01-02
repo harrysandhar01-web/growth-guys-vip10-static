@@ -3,7 +3,7 @@ import { withCheckoutMetadata } from './checkout-detail-metadata.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { validateCheckoutPackage } from './validate-checkout-evidence.mjs';
+import { validateCheckoutPackage, readValidatedCandidate } from './validate-checkout-evidence.mjs';
 import { readManualCheckout } from './read-manual-checkout.mjs';
 import { verifyAutomatedSource } from './verify-automated-source.mjs';
 
@@ -32,7 +32,7 @@ const manual = packageInput?.startsWith('operations/manual-checkout/');
 const validation = manual ? null : validateCheckoutPackage(packageInput, profile);
 const candidate = manual
   ? readManualCheckout(packageInput, cfg.code, previous)
-  : JSON.parse(fs.readFileSync(packageInput, 'utf8'));
+  : readValidatedCandidate(packageInput, validation);
 const syncAliases = () => execFileSync('node', [path.join(root, 'scripts', 'sync-api-aliases.mjs'), path.join(root, 'public')], { cwd: root, stdio: 'inherit' });
 if (candidate.reused === true || validation?.status === 'validated_existing_checkout_record') {
   if (preview) throw new Error('already_current_record_needs_no_preview');
