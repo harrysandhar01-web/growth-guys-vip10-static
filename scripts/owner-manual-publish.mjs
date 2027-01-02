@@ -22,12 +22,20 @@ if (!["cart-only","checkout-payment-screen"].includes(scope)) throw new Error("i
 const checkout = scope === "checkout-payment-screen";
 if (mode === "republish" && !checkout) throw new Error("republish_requires_checkout_record");
 const reason = (process.env.OWNER_REASON || "").trim();
-if (reason.length < 8 || reason.length > 700) throw new Error("owner_reason_required");
+if (!reason || reason.length > 700) throw new Error("owner_reason_required");
 if (historicalOnly) {
   publishCartObservation(profile, cfg);
   process.exit(0);
 }
-const eastern = String(process.env.OBSERVED_EASTERN || "").trim();
+if (mode === "new") {
+  if (!/^operations\/manual-checkout\/[A-Za-z0-9_-]+\/observation\.json$/.test(process.env.EVIDENCE_PACKAGE || "")) throw new Error("manual_checkout_evidence_required");
+  await import("./owner-checkout-publish.mjs");
+  process.exit(0);
+}
+const retained = mode === "new" ? null : new Date(JSON.parse(fs.readFileSync("public/api/current-record.json")).observed_at);
+const eastern = String(process.env.OBSERVED_EASTERN || (retained && new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "America/Toronto", dateStyle: "short", timeStyle: "short"
+}).format(retained)) || "").trim();
 const parts = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/.exec(eastern);
 if (!parts) throw new Error("enter_observed_eastern_as_YYYY-MM-DD_HH:MM");
 const [year,month,day,hour,minute] = parts.slice(1).map(Number);
@@ -37,6 +45,7 @@ const candidates = [4,5].map(offset=>new Date(Date.UTC(year,month-1,day,hour+off
   const o = Object.fromEntries(fmt.formatToParts(d).map(x=>[x.type,x.value]));
   return +o.year===year && +o.month===month && +o.day===day && +o.hour===hour && +o.minute===minute;
 });
+if (retained && candidates.length === 2) candidates.splice(0, 2, retained);
 if (candidates.length!==1) throw new Error("Eastern_time_ambiguous_or_invalid_choose_an_unambiguous_time");
 const exactIso = String(process.env.OBSERVED_ISO || "").trim();
 const exactDate = exactIso ? new Date(exactIso) : candidates[0];
@@ -56,7 +65,18 @@ const writeJson=(f,v)=>write(f,JSON.stringify(v,null,2)+"\n");
 const prev=readJson("api/current-record.json");
 if (prev.code!==cfg.code) throw new Error("record_site_identity_mismatch");
 if (!prev.record_reference || !prev.observed_at) throw new Error("previous_record_incomplete");
+if (mode === "republish") {
+  if (prev.observation_type !== "checkout" || prev.status !== "Verified at checkout") throw new Error("republish_requires_retained_checkout_record");
+  if (Math.floor(new Date(prev.observed_at).getTime()/60000) !== Math.floor(candidates[0].getTime()/60000) || (exactIso && exactIso !== prev.observed_at)) throw new Error("republish_observation_must_match_accepted_record");
+  for (const [input, field] of Object.entries({PRODUCT_NAME:"product_name",CART_SUBTOTAL:"subtotal_cad",DISCOUNT_AMOUNT:"discount_cad",DISPLAYED_TOTAL:"total_cad",DISPLAYED_SHIPPING:"shipping_cad",PAYMENT_METHOD:"payment_method",PAYMENT_ADJUSTMENT:"currency_fee_discount_cad",BITCOIN_ADJUSTMENT:"bitcoin_adjustment_cad",QUANTITY:"quantity",EVIDENCE_URL:"evidence_url",PRODUCT_URL:"product_url"})) {
+    if (process.env[input] && String(prev[field] ?? "") !== process.env[input].trim()) throw new Error("republish_values_must_match_accepted_record:" + field);
+  }
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT,"record_reference="+prev.record_reference+"\nprevious_record_reference="+prev.record_reference+"\nreused=true\n");
+  console.log("OWNER_EXISTING_PUBLICATION_REUSED " + prev.record_reference);
+  process.exit(0); // Workflow repairs derived projections; never replace original timestamps/hash.
+}
 if (mode==="new" && candidates[0].getTime()<new Date(prev.observed_at).getTime()) throw new Error("new_record_cannot_precede_existing_record");
+
 const oldRef=prev.record_reference;
 let expectedEvent = null;
 if (mode === "correction") {
@@ -87,7 +107,7 @@ const bitcoin=optionalCents((process.env.BITCOIN_ADJUSTMENT || "").trim(),"bitco
 const shipping=optionalCents((process.env.DISPLAYED_SHIPPING || "").trim(),"displayed_shipping",prev.shipping_cad);
 const paymentAdjustment=optionalCents((process.env.PAYMENT_ADJUSTMENT || "").trim(),"payment_adjustment",prev.currency_fee_discount_cad);
 if (subtotal<=0 || discount<=0 || discount>subtotal) throw new Error("positive_discount_within_subtotal_required");
-if (mode === "correction" && (product !== existingProduct || subtotal !== toCents(existingSubtotal,"existing_subtotal") || discount !== toCents(existingDiscount,"existing_discount") || total !== toCents(existingTotal,"existing_total") || (process.env.EVIDENCE_URL || prev.evidence_url || "").trim() !== (prev.evidence_url || ""))) throw new Error("correction_values_must_match_accepted_record");
+if (mode === "correction" && process.env.EVIDENCE_URL && process.env.EVIDENCE_URL.trim() !== prev.evidence_url) throw new Error("correction_evidence_must_match_original");
 if ([bitcoin,shipping,paymentAdjustment].some(value=>value!==null && value<0) || total<0) throw new Error("invalid_total_components");
 if ([bitcoin,shipping,paymentAdjustment].every(value=>value!==null)) {
   const reconciledTotal = subtotal-discount+shipping-bitcoin-paymentAdjustment;
@@ -127,7 +147,7 @@ const record={
   ...(checkout && (process.env.PAYMENT_ADJUSTMENT_LABEL || "").trim() ? {payment_adjustment_label:(process.env.PAYMENT_ADJUSTMENT_LABEL || "").trim()} : {}),
   ...(bitcoin!==null ? {bitcoin_adjustment_cad:dollars(bitcoin)} : {}),
   ...(process.env.QUANTITY ? {quantity:Number(process.env.QUANTITY)} : {}),
-  scope:checkout?"Checkout/payment screen observation stopped before payment. No personal, contact, identity, address or payment details were entered, and no order or payment was submitted.":"Documented pre-payment cart observation; no checkout, identity, address, payment details, order submission or purchase was used."
+  scope:"The discount was verified on the merchant checkout screen."
 };
 if (timestampPrecision) record.timestamp_precision=timestampPrecision;
 if (timestampUncertainty) record.timestamp_uncertainty=timestampUncertainty;
@@ -145,19 +165,24 @@ if (mode === "correction") {
   if (Object.hasOwn(prev, "timestamp_precision")) record.timestamp_precision = prev.timestamp_precision;
 } else if (inferredPrecision) record.timestamp_precision = inferredPrecision;
 if (mode === "correction") {
-  const pinned = immutableObservationSnapshot(prev);
+  // Keep the event and its original evidence. The owner can correct transcription errors.
+  const corrected = { ...prev, product_name: product, product, cart_subtotal: dollars(subtotal),
+    subtotal_cad: dollars(subtotal), discount_amount: dollars(discount), discount_cad: dollars(discount),
+    observed_total: dollars(total), total_cad: dollars(total) };
+  if (shipping !== null) corrected.shipping_cad = dollars(shipping);
+  const pinned = immutableObservationSnapshot(corrected);
   for (const [key, value] of Object.entries(pinned)) record[key] = value;
-  assertCorrectionPreservesObservation(prev, record);
+  assertCorrectionPreservesObservation(corrected, record);
 }
 const audit={schemaVersion:1,profile,code:cfg.code,mode,observationScope:scope,recordReference:id,sourceRecordReference:oldRef,correctionEventId:expectedEvent,previousObservedAt:prev.observed_at,observedAt,owner:"harrysandhar01-web",reason,originalEvidence:evidence,bitcoinAdjustmentCad:bitcoin===null?null:dollars(bitcoin),timestampUncertainty:timestampUncertainty||null,timestampPrecision:record.timestamp_precision||null,publishedByRun:process.env.GITHUB_RUN_ID||null,submittedAt:now};
 const bannerKind = checkout ? "checkout result" : "cart observation";
   const observedLabel = checkout ? "Checkout observed" : "Cart observed";
   const paymentLabel = checkout ? ((process.env.PAYMENT_ADJUSTMENT_LABEL || "Payment-method discount").replace(/ discount$/i, "")) : "";
   const adjustmentText = checkout && paymentAdjustment ? " · CAD "+dollars(paymentAdjustment)+" "+escapeHtml(paymentLabel)+" discount" : "";
-  const scopeText = checkout ? "Checkout/payment screen observed before payment; no personal, contact, identity, address or payment details were entered, and no order or payment was submitted." : "Documented pre-payment cart observation; no checkout, identity, address, payment details, order submission or purchase was used.";
+  const scopeText = "Verified on the merchant checkout screen.";
   const badge = "<!-- OWNER_RECORD_START --><section aria-label=\"Current verified "+bannerKind+"\" data-owner-current-record=\""+id+"\" style=\"margin:12px auto;padding:16px;max-width:1200px;background:#f0f8ed;color:#16391c;border:3px solid #248044;font:16px/1.5 Arial,sans-serif;position:relative;z-index:10\"><strong>Latest verified "+escapeHtml(cfg.code)+" "+bannerKind+" — "+escapeHtml(dateLabel)+"</strong><p style=\"margin:5px 0\">"+observedLabel+" "+escapeHtml(timeLabel)+" · "+escapeHtml(product)+" · CAD "+dollars(subtotal)+" subtotal · CAD "+dollars(discount)+" code discount"+adjustmentText+" · CAD "+dollars(total)+" displayed total.</p><p style=\"margin:5px 0\">"+scopeText+" <a href=\""+url+"\">View record and evidence</a>.</p></section><!-- OWNER_RECORD_END -->";
 const optionalAmount = (label, value) => value === null ? "" : "<p><strong>"+label+":</strong> CAD "+dollars(value)+"</p>";
-const summary = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>"+cfg.code+" verified record — "+dateLabel+"</title><link rel=\"canonical\" href=\"https://"+cfg.domain+url+"\"></head><body style=\"font:18px/1.6 Arial,sans-serif;max-width:820px;margin:auto;padding:20px\"><p><a href=\"/\">Home</a></p><h1>"+cfg.code+" documented "+(checkout?"checkout record":"cart-only record")+"</h1><p><strong>Observed:</strong> "+escapeHtml(timeLabel)+"</p><p><strong>Product:</strong> "+escapeHtml(product)+"</p><p><strong>Subtotal:</strong> CAD "+dollars(subtotal)+"</p><p><strong>Code discount:</strong> CAD "+dollars(discount)+"</p>"+optionalAmount("Shipping", shipping)+optionalAmount("Separate payment-method discount", paymentAdjustment)+"<p><strong>Displayed total:</strong> CAD "+dollars(total)+"</p><p><strong>Source evidence:</strong> <a href=\""+escapeHtml(evidence)+"\">View evidence</a></p><p><strong>Record type:</strong> "+(checkout?"Verified at checkout":"Verified cart-only observation")+"</p><p>This reports a genuine pre-payment checkout observation. The timestamp is retained from the original evidence receipt. No personal, contact, identity, address or payment details were entered, and no order or payment was submitted.</p></body></html>";
+const summary = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>"+cfg.code+" verified record — "+dateLabel+"</title><link rel=\"canonical\" href=\"https://"+cfg.domain+url+"\"></head><body style=\"font:18px/1.6 Arial,sans-serif;max-width:820px;margin:auto;padding:20px\"><p><a href=\"/\">Home</a></p><h1>"+cfg.code+" documented "+(checkout?"checkout record":"cart-only record")+"</h1><p><strong>Observed:</strong> "+escapeHtml(timeLabel)+"</p><p><strong>Product:</strong> "+escapeHtml(product)+"</p><p><strong>Subtotal:</strong> CAD "+dollars(subtotal)+"</p><p><strong>Code discount:</strong> CAD "+dollars(discount)+"</p>"+optionalAmount("Shipping", shipping)+optionalAmount("Separate payment-method discount", paymentAdjustment)+"<p><strong>Displayed total:</strong> CAD "+dollars(total)+"</p><p><strong>Source evidence:</strong> <a href=\""+escapeHtml(evidence)+"\">View evidence</a></p><p><strong>Record type:</strong> "+(checkout?"Verified at checkout":"Verified cart-only observation")+"</p><p>The discount was verified on the merchant checkout screen. The timestamp is retained from the original evidence receipt.</p></body></html>";
 // Stage every file in memory first; invalid input must cause no partial writes.
 const out=new Map();
 const put=(f,v)=>out.set(f,typeof v==="string"?v:JSON.stringify(v,null,2)+"\n");
@@ -219,6 +244,7 @@ put("deployment-manifest.json",manifest);
 put("owner-publication-state.json",{latest:id,profile,code:cfg.code,observedAt,submittedAt:now,mode,previousReference:oldRef});
 } catch (error) {
   console.error("DOWNSTREAM_REPAIR_REQUIRED public_projection "+(error instanceof Error ? error.message : String(error)));
+  throw error; // Required projections cannot be green or partially written when missing.
 }
 for(const [file,content] of out) write(file,content);
 if(process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT,"record_reference="+id+"\nprevious_record_reference="+oldRef+"\n");

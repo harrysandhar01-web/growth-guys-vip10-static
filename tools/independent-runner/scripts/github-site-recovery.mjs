@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { SITES, classifySite, recoveryPlan } from '../lib/github-watchdog.mjs';
 import { githubApi } from '../lib/github-watchdog-storage.mjs';
 import { collectSite } from '../lib/github-watchdog-collector.mjs';
-import { scheduledRunDecision, seasonalCheckpointTiming, PRIMARY_SCHEDULES, vancouverScheduledAt } from '../lib/supervisor-window.mjs';
-import { reserveSiteRecovery, missedRunDecision, assertRecoveryContext } from '../lib/github-site-recovery.mjs';
+import { scheduledRunDecision, seasonalCheckpointTiming, PRIMARY_SCHEDULES, captureAt } from '../lib/supervisor-window.mjs';
+import { checkoutReplayBlocker, reserveSiteRecovery, missedRunDecision, assertRecoveryContext } from '../lib/github-site-recovery.mjs';
 import { checkoutExecutionConfig } from '../lib/checkout-execution-config.mjs';
 import { collectRecoveryState, stageRecoveryPlan, recoveryOutcome, requireOriginalRecoveryWiring } from '../lib/github-stage-recovery.mjs';
 const safeReason = error => /^[a-zA-Z0-9_:.-]{1,180}$/.test(error.message || '') ? error.message : 'private_recovery_error_withheld';
@@ -13,7 +13,7 @@ function persistSiteRecoveryReceipt(receipt, env) {
   const output = env.RECOVERY_RECEIPT || 'private-results/site-recovery.json';
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output, JSON.stringify(receipt, null, 2) + '\n');
-  if (env.GITHUB_OUTPUT) fs.appendFileSync(env.GITHUB_OUTPUT, `should_run=${receipt.shouldRun}\ndate_key=${receipt.timing.dateKey}\nscheduled_at=${vancouverScheduledAt(receipt.timing.dateKey)}\nrecovery_ref=${receipt.reservation?.ref || ''}\n`);
+  if (env.GITHUB_OUTPUT) fs.appendFileSync(env.GITHUB_OUTPUT, `should_run=${receipt.shouldRun}\ndate_key=${receipt.timing.dateKey}\nscheduled_at=${captureAt(receipt.timing.dateKey)}\nrecovery_ref=${receipt.reservation?.ref || ''}\n`);
   if (env.GITHUB_STEP_SUMMARY && receipt.missedRunDecision?.reason === 'known_HTTP403_security_stop_no_retry' && !receipt.source) {
     fs.appendFileSync(env.GITHUB_STEP_SUMMARY,
       `### ${receipt.profile} · ${receipt.timing.dateKey} · Checkout blocked\n\nNo new capture was started by this checkpoint. Merchant access is unprovisioned or unconfirmed after HTTP 403. This timing receipt does not verify checkout, publication or live readback.\n`);
@@ -83,6 +83,10 @@ export async function siteRecoveryMain(env = process.env, { apiOverride, collect
       try { receipt.originalRecoveryWiring = await requireOriginalRecoveryWiring({ api: ownApi, profile, source: observation.source }); }
       catch (error) { plan.allowed = false; plan.reason = safeReason(error); }
     }
+    if (plan.allowed && plan.kind === 'source') {
+      const blocker = await checkoutReplayBlocker(ownApi, profile, observation.publicRecord, self.id, timing.dateKey);
+      if (blocker) Object.assign(plan, { allowed: false, action: 'escalate_without_recapture', merchantContact: false, reason: blocker });
+    }
     if (plan.allowed) {
       const reservation = await reserveSiteRecovery({ api: ownApi, profile, dateKey: timing.dateKey, kind: plan.kind, sourceRunId: plan.sourceRunId, sha: self.head_sha });
       receipt.reservation = reservation;
@@ -104,13 +108,17 @@ export async function siteRecoveryMain(env = process.env, { apiOverride, collect
 
   // Timing-only/skipped jobs are not merchant captures. Missing-run repair uses
   // the current site's guarded engine; it is not a cross-repository dispatch.
-  const missing = missedRunDecision({ profile, dateKey: timing.dateKey, schedule: event.schedule, now, runCreatedAt: self.created_at, runs: observation.captureRuns, inventoryComplete: observation.captureInventoryComplete === true, currentRecord: observation.publicRecord, merchantStop: { cleared: execution.accessReady === true } });
+  let missing = missedRunDecision({ profile, dateKey: timing.dateKey, schedule: event.schedule, now, runCreatedAt: self.created_at, runs: observation.captureRuns, inventoryComplete: observation.captureInventoryComplete === true, currentRecord: observation.publicRecord, merchantStop: { cleared: execution.accessReady === true } });
+  if (missing.shouldRun && !receipt.stageRequest && !receipt.publicationRequest) {
+    const blocker = await checkoutReplayBlocker(ownApi, profile, observation.publicRecord, self.id, timing.dateKey);
+    if (blocker) missing = { ...missing, shouldRun: false, reason: blocker };
+  }
   receipt.missedRunDecision = missing;
   if (missing.shouldRun && !receipt.stageRequest && !receipt.publicationRequest) {
     const reservation = await reserveSiteRecovery({ api: ownApi, profile, dateKey: timing.dateKey, kind: 'missed-run', sourceRunId: '0', sha: self.head_sha });
     receipt.reservation = reservation;
     receipt.shouldRun = reservation.allowed;
-    if (reservation.allowed) receipt.localExecution = { status: 'durably_reserved_existing_engine_output_not_execution', checkpointRunId: String(self.id), guard: { profile, dateKey: timing.dateKey, sourceSha: self.head_sha, reservationRef: reservation.ref }, runtimeMaxSiteAttempts: 6, runtimeMaxCaptureAttempts: 5 };
+    if (reservation.allowed) receipt.localExecution = { status: 'durably_reserved_existing_engine_output_not_execution', checkpointRunId: String(self.id), guard: { profile, dateKey: timing.dateKey, sourceSha: self.head_sha, reservationRef: reservation.ref }, runtimeMaxSiteAttempts: 6, runtimeMaxCaptureAttempts: 7 };
   }
   receipt.recoveryOutcome = recoveryOutcome({ result, plan: receipt.stagePlan || receipt.publicationPlan, state: receipt.recoveryState, request: receipt.stageRequest || receipt.publicationRequest || receipt.localExecution, missing, execution });
   return persistSiteRecoveryReceipt(receipt, env);

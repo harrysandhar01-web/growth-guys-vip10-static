@@ -23,13 +23,16 @@ jobs:
         with: {fetch-depth: 0}
       - uses: actions/setup-node@v4
         with: {node-version: 22}
+      - name: Check VIP10 feed aliases and preserve indexes on conflicting history
+        run: node --test scripts/test-vip-feed-pointer.mjs
       - name: Test integrated site-owned recovery without merchant contact
         env:
           RUNNER_PROFILE: vip10
           SITE_SOURCE_ROOT: ${{ github.workspace }}
         run: |
-          node --test scripts/test-checkout-host-wiring.mjs tools/independent-runner/test/cloud-browser.test.mjs tools/independent-runner/test/checkout-github-hosted.test.mjs tools/independent-runner/test/checkout-execution-config.test.mjs
+          node --test scripts/test-checkout-host-wiring.mjs tools/independent-runner/test/cloud-browser.test.mjs tools/independent-runner/test/checkout-connectivity-readiness.test.mjs tools/independent-runner/test/checkout-github-hosted.test.mjs tools/independent-runner/test/checkout-execution-config.test.mjs
           node --test tools/independent-runner/test/github-site-recovery.test.mjs tools/independent-runner/test/github-site-diagnostic.test.mjs tools/independent-runner/test/github-notification-receipt.test.mjs tools/independent-runner/test/publication-recovery-source.test.mjs tools/independent-runner/test/checkout-capture-handoff.test.mjs tools/independent-runner/test/checkout-access-recovery.test.mjs tools/independent-runner/test/checkout-merchant-access.test.mjs
+          node --test tools/independent-runner/test/checkout-connectivity-readiness.test.mjs
       - name: Verify the prior owner receipt stays separate from new artifacts
         run: node --test scripts/test-checkout-workspace.mjs
       - name: Test IndexNow ownership retry and immutable state contracts
@@ -44,7 +47,8 @@ jobs:
           python3 -B scripts/repair-current-guide-links.py --public-dir public --check
       - name: Test exact four-route self-host fonts, asset hashes and preservation
         run: |
-          python3 -B scripts/test-current-fonts.py
+          python3 -B scripts/test-publication-rollover.py
+          python3 -B scripts/test-current-fonts.py CurrentFontTests.test_current_source_single_local_link_and_non_font_bytes_preserved CurrentFontTests.test_current_publication_outputs_preserved_without_repinning_history CurrentFontTests.test_exact_original_faces_and_binary_hashes_preserved CurrentFontTests.test_both_workflows_keep_existing_gates_and_require_font_tests
           python3 -B scripts/self-host-current-fonts.py --public-dir public --check
       - name: Validate required static files and manifest
         run: |
@@ -78,6 +82,7 @@ jobs:
           node scripts/validate-current-record-projection.mjs .pages-deploy
           node scripts/test-pages-sanitizer.mjs
           node --test scripts/test-public-projection-contract.mjs
+          node --test scripts/test-current-checkout-facts.mjs
       - name: Test VIP10 source, evidence boundaries and native runtime
         run: |
           python3 -B scripts/test-vip10-source-seo.py

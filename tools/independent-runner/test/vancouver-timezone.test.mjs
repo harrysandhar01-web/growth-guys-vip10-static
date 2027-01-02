@@ -212,3 +212,10 @@ test('isolated obsolete ICU formatter uses official override only from March 8 1
   const output = execFileSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8', timeout: 10000 });
   assert.deepEqual(JSON.parse(output), { checked: 9, zones: ['America/Vancouver', 'UTC'] });
 });
+
+test('site workflow registers each primary and recovery tick exactly once', () => {
+  const yaml = fs.readFileSync(new URL('../../../.github/workflows/automated-checkout-accept.yml', import.meta.url), 'utf8');
+  const ticks = Array.from(yaml.matchAll(/^    - cron: '([^']+)'/gm), match => match[1]);
+  assert.deepEqual(PRIMARY_SCHEDULES, ['1 4 * * *', '1 5 * * *']);
+  assert.deepEqual(ticks.sort(), [...PRIMARY_SCHEDULES, ...Object.keys(SEASONAL_CHECKPOINTS)].sort());
+});

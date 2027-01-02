@@ -3,7 +3,20 @@ export class RunnerFailure extends Error {
     super(code); this.code = code; this.failureStage = stage; this.retryable = retryable;
   }
 }
+export function merchantBlocked(status, text) {
+  return [401,403,429].includes(status) || /captcha|access denied|security check|verify you are human|just a moment|cf-chl-|cloudflare ray id/i.test(String(text));
+}
+function accessDenied(error) {
+  const message = String(error?.message || error);
+  const status = error?.status ?? error?.statusCode ?? error?.response?.status;
+  return merchantBlocked(typeof status === 'string' ? Number(status) : status, message) ||
+    /(?:http(?:\/\d(?:\.\d)?)?|status(?: code)?)[\s:_=-]+(?:401|403|429)\b|access[_-]denied|forbidden|too many requests|unauthorized/i.test(message);
+}
 export function classifyBrowserFailure(error, stage = 'browser_operation', event = null) {
+  // A denial can arrive alongside a timeout or disconnection.
+  if (accessDenied(error) || (error?.cause && accessDenied(error.cause))) {
+    return new RunnerFailure('merchant_security_or_access_challenge', stage, false);
+  }
   if (error instanceof RunnerFailure) return error;
   const text = String(error?.message || error);
   const failure = (code, retryable) => new RunnerFailure(code, stage, retryable);

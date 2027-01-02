@@ -21,10 +21,10 @@ test('VIP10 archive is included in bounded same-origin public canonical submissi
  assert.ok(archive.includes(config.origin+'/verification-archive/'));
 });
 test('owner IndexNow step follows full live validation and public record confirmation exactly once',()=>{
- const submission=workflow.indexOf('run: node scripts/submit-indexnow.mjs');
- assert.ok(submission>workflow.indexOf('run: node scripts/confirm-live-publication.mjs'));
+ const submission=workflow.indexOf('node scripts/submit-indexnow.mjs');
+ assert.ok(submission>workflow.indexOf('node scripts/confirm-live-publication.mjs'));
  assert.ok(submission>workflow.indexOf('- name: Confirm public record'));
- assert.equal((workflow.match(/run: node scripts\/submit-indexnow\.mjs/g)||[]).length,1);
+ assert.equal((workflow.match(/node scripts\/submit-indexnow\.mjs/g)||[]).length,1);
  assert.match(workflow,/GH_TOKEN: \$\{\{ github\.token \}\}/);
  assert.match(workflow,/inputs\.owner_confirmed == true/);
  assert.match(workflow,/historical_only|HISTORICAL_ONLY/);

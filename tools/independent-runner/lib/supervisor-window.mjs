@@ -65,11 +65,11 @@ export function vancouverScheduledAt(dateKey, { hour = 21, minute = 1 } = {}) {
 export function supervisorWindowDecision(value, { eventName = 'schedule', manual = false, executionAt = value } = {}) {
   const nominal = validDate(value), executed = validDate(executionAt);
   if (executed < nominal) throw Error('invalid_window_chronology');
-  if (manual || eventName === 'workflow_dispatch' || eventName === 'push') return { shouldRun: true, reason: 'authorized_non_schedule_event', ...vancouverLocalTime(executed), scheduledAt: null, executionAt: executed.toISOString(), delaySeconds: 0, deadlineMissed: false, precisionGuaranteed: false };
+  if (manual || eventName === 'workflow_dispatch' || eventName === 'push') return { shouldRun: true, reason: 'authorized_non_schedule_event', ...vancouverLocalTime(executed), dateKey: businessDate(executed), scheduledAt: null, executionAt: executed.toISOString(), delaySeconds: 0, deadlineMissed: false, precisionGuaranteed: false };
   const local = vancouverLocalTime(nominal);
-  const shouldRun = eventName === 'schedule' && local.hour === 21 && local.minute === 1 && local.second === 0 && nominal.getUTCMilliseconds() === 0;
+  const shouldRun = eventName === 'schedule' && nominal.toISOString() === captureAt(cycleDate(nominal)) && local.second === 0 && nominal.getUTCMilliseconds() === 0;
   const delaySeconds = Math.floor((executed - nominal) / 1000);
-  return { shouldRun, reason: shouldRun ? 'vancouver_21_01_nominal_schedule' : 'inactive_seasonal_schedule_candidate', ...local, scheduledAt: nominal.toISOString(), executionAt: executed.toISOString(), executionDateKey: vancouverDateKey(executed), delaySeconds, deadlineMissed: shouldRun && delaySeconds > 14 * 60, precisionGuaranteed: false };
+  return { shouldRun, reason: shouldRun ? 'toronto_capture_tick' : 'inactive_seasonal_schedule_candidate', ...local, dateKey: cycleDate(nominal), scheduledAt: nominal.toISOString(), executionAt: executed.toISOString(), executionDateKey: vancouverDateKey(executed), delaySeconds, deadlineMissed: shouldRun && delaySeconds > 14 * 60, precisionGuaranteed: false };
 }
 function cronNominal({ schedule, runCreatedAt, executionAt, scheduledAt }) {
   const match = /^(\d{1,2}) (\d{1,2}) \* \* \*$/.exec(schedule || '');
@@ -101,8 +101,10 @@ export function seasonalCheckpointTiming({ schedule, runCreatedAt, executionAt =
   if (!checkpoint) throw Error('unsupported_checkpoint_cron');
   const { nominal, created, executed, basis } = cronNominal({ schedule, runCreatedAt, executionAt, scheduledAt });
   const local = vancouverLocalTime(nominal);
-  const shouldRun = `${String(local.hour).padStart(2, '0')}:${String(local.minute).padStart(2, '0')}` === CHECKPOINT_LOCAL[checkpoint];
-  return { checkpoint, shouldRun, reason: shouldRun ? 'active_vancouver_checkpoint' : 'inactive_seasonal_schedule_candidate', ...local, inferredNominalAt: nominal.toISOString(), scheduledAt: vancouverScheduledAt(local.dateKey), nominalBasis: basis, runCreatedAt: created.toISOString(), executionAt: executed.toISOString(), executionDateKey: vancouverDateKey(executed), delaySeconds: Math.floor((executed - nominal) / 1000), precisionGuaranteed: false };
+  const [hour, minute] = CHECKPOINT_LOCAL[checkpoint].split(':').map(Number);
+  const offset = (hour - 21) * 60 + minute;
+  const shouldRun = +nominal === Date.parse(captureAt(cycleDate(nominal), 0)) + offset * 60000;
+  return { checkpoint, shouldRun, reason: shouldRun ? 'active_vancouver_checkpoint' : 'inactive_seasonal_schedule_candidate', ...local, dateKey: cycleDate(nominal), inferredNominalAt: nominal.toISOString(), scheduledAt: captureAt(cycleDate(nominal)), nominalBasis: basis, runCreatedAt: created.toISOString(), executionAt: executed.toISOString(), executionDateKey: vancouverDateKey(executed), delaySeconds: Math.floor((executed - nominal) / 1000), precisionGuaranteed: false };
 }
 /** Run API inventories omit cron identity. Keep optional authenticated timing
  * keys when available; otherwise report the date of the latest due 21:01 tick. */
@@ -111,14 +113,36 @@ export function scheduledBusinessDateForRun(run) {
   if (run.scheduledAt !== undefined || run.scheduled_at !== undefined) {
     const at = validDate(run.scheduledAt ?? run.scheduled_at);
     const local = vancouverLocalTime(at);
-    if (at.toISOString() !== vancouverScheduledAt(local.dateKey)) throw Error('nominal_schedule_identity_mismatch');
-    if (explicitDate !== undefined && validBusinessDate(explicitDate) !== local.dateKey) throw Error('nominal_business_date_mismatch');
-    return local.dateKey;
+    if (at.toISOString() !== captureAt(cycleDate(at))) throw Error('nominal_schedule_identity_mismatch');
+    if (explicitDate !== undefined && validBusinessDate(explicitDate) !== cycleDate(at)) throw Error('nominal_business_date_mismatch');
+    return cycleDate(at);
   }
   if (explicitDate !== undefined) return validBusinessDate(explicitDate);
   if (PRIMARY_SCHEDULES.includes(run.schedule)) return scheduledRunDecision({ eventName: 'schedule', schedule: run.schedule, runCreatedAt: run.created_at, executionAt: run.created_at }).dateKey;
   if (SEASONAL_CHECKPOINTS[run.schedule]) return seasonalCheckpointTiming({ schedule: run.schedule, runCreatedAt: run.created_at, executionAt: run.created_at }).dateKey;
-  const created = validDate(run.created_at), local = vancouverLocalTime(created);
-  if (created >= new Date(vancouverScheduledAt(local.dateKey))) return local.dateKey;
-  return new Date(Date.parse(`${local.dateKey}T12:00:00Z`) - 86400000).toISOString().slice(0, 10);
+  const created = validDate(run.created_at);
+  const key = businessDate(created);
+  if (created >= new Date(captureAt(key))) return key;
+  return new Date(Date.parse(key) - 86400000).toISOString().slice(0,10);
+}
+
+export const BUSINESS_ZONE = 'America/Toronto';
+const toronto = makeFormatter(BUSINESS_ZONE);
+export function businessDate(value) {
+  const {year, month, day} = partsMap(toronto, validDate(value));
+  return [year, month, day].join('-');
+}
+export function cycleDate(value) {
+  const evening = vancouverDateKey(value);
+  return new Date(Date.parse(evening + 'T00:00Z') + 86400000).toISOString().slice(0,10);
+}
+export function captureAt(key, minute = 1) {
+  validBusinessDate(key);
+  // Midnight in Toronto precedes both of its seasonal clock changes.
+  const utc = Date.parse(key + 'T00:00Z');
+  for (const hour of [4,5]) {
+    const instant = new Date(utc + hour * 3600000 + minute * 60000);
+    if (partsMap(toronto, instant).hour === '00') return instant.toISOString();
+  }
+  throw Error('toronto_midnight_unresolved');
 }

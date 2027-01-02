@@ -1,20 +1,28 @@
-name: Owner approved automated checkout publication
+name: Owner checkout publication — VIP10
 on:
+  workflow_call:
+    inputs:
+      evidence_package:
+        type: string
+        required: true
+      expected_date:
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       evidence_package:
         type: string
         required: true
-        description: Site-specific checkout package or operations/manual-checkout/<event>/observation.json
+        description: Reviewed checkout image with adjacent observation.json, retained package JSON, or current public image for replay
       owner_reason:
         type: string
-        required: true
-        description: Owner's publication instruction for this verified observation
+        required: false
+        description: Legacy automated package instruction only
       owner_confirmed:
         type: boolean
-        required: true
+        required: false
         default: false
-        description: I approve publication of this retained verified evidence
+        description: Legacy automated package approval only
   repository_dispatch:
     types: [owner-checkout-package]
   push:
@@ -29,6 +37,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   authorize:
+    if: github.event_name != 'workflow_dispatch' || endsWith(inputs.evidence_package, '.json')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -176,7 +185,6 @@ jobs:
           node scripts/validate-seo-snapshot.mjs .pages-deploy
           node scripts/validate-current-record-projection.mjs .pages-deploy
       - name: Commit validated current records and projections
-        if: steps.owner.outputs.reused != 'true'
         env:
           RECORD: ${{ steps.owner.outputs.record_reference }}
         run: |
@@ -187,7 +195,7 @@ jobs:
           git config user.name "Owner-Approved GitHub Publication"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/
-          git diff --cached --quiet && exit 1
+          git diff --cached --quiet && exit 0
           git commit -m "Owner approved checkout record $RECORD"
           git push origin HEAD:main
       - uses: actions/configure-pages@v5
@@ -216,11 +224,14 @@ jobs:
       - name: Confirm optional public history and evidence indexes
         run: node scripts/confirm-public-record-indexes.mjs
       - name: Confirm canonical routes and slash variants before publication receipt
+        id: live_readback
         env:
           SITE_CODE: VIP10
           SITE_ORIGIN: https://growthguysvip10.ca
+          PAGES_DEPLOY_URL: ${{ steps.deploy.outputs.page_url }}
         run: node scripts/confirm-live-publication.mjs
       - name: Confirm authoritative live record and homepage
+        id: record_readback
         env:
           RECORD: ${{ steps.owner.outputs.record_reference }}
           DOMAIN: growthguysvip10.ca
@@ -252,6 +263,9 @@ jobs:
         env:
           PUBLICATION_JOB_STATUS: ${{ job.status }}
           PUBLICATION_DEPLOYMENT_URL: ${{ steps.deploy.outputs.page_url }}
+          PUBLICATION_DEPLOYMENT_OUTCOME: ${{ steps.deploy.outcome }}
+          PUBLICATION_READBACK_OUTCOME: ${{ steps.live_readback.outcome }}
+          PUBLICATION_RECORD_OUTCOME: ${{ steps.record_readback.outcome }}
         run: node scripts/write-publication-execution-receipt.mjs
       - name: Save authoritative publication receipt
         if: always()
@@ -265,3 +279,104 @@ jobs:
             pages-deploy-receipt.json
           if-no-files-found: error
           retention-days: 30
+
+  screenshot:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'harrysandhar01-web' && !endsWith(inputs.evidence_package, '.json')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      SITE_CODE: VIP10
+      SITE_ORIGIN: https://growthguysvip10.ca
+      CHECKOUT_CODE: VIP10
+      CHECKOUT_CONFIRMED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check image decoder
+        run: command -v identify || (sudo apt-get update -qq && sudo apt-get install -y imagemagick)
+      - name: Accept one owner-submitted checkout screenshot
+        id: accept
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER_SCREENSHOT_REVIEW: ${{ github.event_name == 'workflow_dispatch' && github.actor == 'harrysandhar01-web' && github.triggering_actor == github.actor }}
+          EXPECTED_DATE: ${{ inputs.expected_date }}
+          SCREENSHOT: ${{ inputs.evidence_package }}
+        run: |
+          export RECEIVED_AT="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)"
+          echo "RECEIVED_AT=$RECEIVED_AT" >> "$GITHUB_ENV"
+          node scripts/validate-manual-screenshot.mjs
+      - name: Publish reviewed checkout using the validated observation and original image
+        if: steps.accept.outputs.replay == 'false'
+        env:
+          SITE_PROFILE: vip10
+          OWNER_REASON: Authenticated owner screenshot review
+          OWNER_CONFIRMED: ${{ github.actor == 'harrysandhar01-web' && github.triggering_actor == github.actor }}
+        run: node scripts/owner-checkout-publish.mjs
+      - name: Build and validate public projections
+        run: |
+          node scripts/build-public-record-indexes.mjs
+          node scripts/sanitize-automated-checkout-tree.mjs public .pages-deploy
+          node scripts/validate-canonical-snapshot.mjs .pages-deploy
+          node scripts/validate-seo-snapshot.mjs .pages-deploy
+          if [[ "${{ steps.accept.outputs.replay }}" == true ]]; then
+            node scripts/validate-current-record-projection.mjs .pages-deploy
+            git diff --exit-code -- public/api/current-record.json public/owner-records
+          else
+            node scripts/validate-current-record-projection.mjs .pages-deploy
+            node scripts/validate-public-verification-status.mjs .pages-deploy
+          fi
+      - name: Preserve validated source and refuse stale snapshots
+        run: |
+          git fetch origin main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
+          if [[ "${{ steps.accept.outputs.replay }}" == false ]]; then
+            git config user.name 'GitHub Checkout Publication'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add public/
+            git diff --cached --quiet || git commit -m 'Publish screenshot-backed checkout confirmation'
+            git push origin HEAD:main
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./.pages-deploy
+      - uses: actions/deploy-pages@v4
+        id: deploy
+      - name: Verify live publication
+        env:
+          PAGES_DEPLOY_URL: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          export GITHUB_SHA="$(git rev-parse HEAD)"
+          if [[ "${{ steps.accept.outputs.replay }}" == true ]]; then
+            node scripts/confirm-live-publication.mjs
+            url=$(node -p 'require("./public/api/current-record.json").evidence_url')
+            curl -fsSL "$SITE_ORIGIN$url?check=$GITHUB_RUN_ID" -o /tmp/live-image
+            echo "$(node -p 'require("./manual-acceptance.json").sha')  /tmp/live-image" | sha256sum -c -
+          else
+            node scripts/confirm-live-publication.mjs
+          fi
+      - name: Submit changed URLs
+        if: steps.accept.outputs.replay == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export GITHUB_SHA="$(git rev-parse HEAD)"
+          node scripts/submit-indexnow.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: manual-publication-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            manual-acceptance.json
+            *readback-receipt.json
+            private-date-intake.json

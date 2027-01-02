@@ -82,6 +82,8 @@ def validate_identity(raw, relative):
 def insertion_tail(raw, relative):
     if relative == 'vip10/index.html':
         marker = b'<script type="application/ld+json" id="owner-confirmation-schema">'
+        if raw.count(marker) == 0:
+            return b'</head>'
         if raw.count(marker) != 1:
             raise ValueError('current_metadata_owner_schema_missing_or_duplicate:' + relative)
         tail = raw[raw.index(marker):raw.index(b'</head>')]

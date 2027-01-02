@@ -9,6 +9,7 @@ import { inventory, archiveFiles } from '../lib/github-watchdog-collector.mjs';
 import { stateArtifactIdentity, stateRestoreSource } from '../lib/checkout-state-restore-policy.mjs';
 import { bindRecoveryState } from '../lib/github-stage-recovery.mjs';
 import { extractCompletedState } from '../lib/runner-state-artifact.mjs';
+import { verifyManualLiveGuard } from '../lib/manual-live-identity.mjs';
 
 // Unlike a repo-wide latest-artifact restore, a GitHub failed-job rerun must
 // restore ONLY its original ended attempt. Missing state fails closed on reruns.
@@ -17,7 +18,8 @@ export async function restoreExactSiteRunnerState(env = process.env, { apiOverri
   if (!site || env.GITHUB_REPOSITORY !== site.repository || !/^[1-9]\d*$/.test(env.GITHUB_RUN_ATTEMPT || '')) throw Error('same_site_natural_attempt_required');
   const api = apiOverride || githubApi(env.GH_TOKEN), root = `repos/${site.repository}`;
   const run = await api(`${root}/actions/runs/${env.GITHUB_RUN_ID}`);
-  assertRecoveryContext(env, run);
+  const manualIdentity = env.GITHUB_EVENT_NAME === 'workflow_dispatch' ? await verifyManualLiveGuard(env, { apiOverride: api }) : null;
+  if (!manualIdentity) assertRecoveryContext(env, run);
   if (Number(run.run_attempt) !== Number(env.GITHUB_RUN_ATTEMPT)) throw Error('exact_current_run_attempt_required');
   const output = path.resolve(env.RUNNER_STATE_DIR || 'private-state');
   if (fs.existsSync(output) && (!fs.lstatSync(output).isDirectory() || fs.realpathSync(output) !== output || fs.readdirSync(output).length)) throw Error('empty_exact_state_destination_required');
@@ -32,7 +34,7 @@ export async function restoreExactSiteRunnerState(env = process.env, { apiOverri
   if (matches.length !== 1 || stateRestoreSource(matches[0], run, env).allowed !== true) throw Error('unique_immediately_prior_original_state_required');
   const archive = await api(`${root}/actions/artifacts/${matches[0].id}/zip`, { raw: true });
   const source = { sourceAuthenticated: true, profile, repository: site.repository, runId: env.GITHUB_RUN_ID, sourceSha: env.GITHUB_SHA };
-  const bound = bindRecoveryState({ profile, dateKey: env.RUNNER_DATE, source, run: { ...run, run_attempt: priorAttempt, sourceAuthenticated: true }, artifact: matches[0], files: archiveFiles(archive, { maxEntries: 3000 }) });
+  const bound = bindRecoveryState({ profile, dateKey: env.RUNNER_DATE, source, run: { ...run, run_attempt: priorAttempt, sourceAuthenticated: true }, artifact: matches[0], files: archiveFiles(archive, { maxEntries: 3000 }), manualIdentity });
   // Terminal and interrupted capture ledgers are retained but never reset. The
   // runner makes its same-date accepted guard and terminal/budget checks again.
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'exact-site-state-'));

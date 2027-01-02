@@ -7,11 +7,12 @@ import { pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { SOURCE_ROOTS } from './checkout-rehearsal-fixtures.mjs';
-import { PRIMARY_SCHEDULES, SEASONAL_CHECKPOINTS, scheduledRunDecision, seasonalCheckpointTiming } from '../lib/supervisor-window.mjs';
+
 const sha = 'a'.repeat(40), hash = bytes => createHash('sha256').update(bytes).digest('hex');
 for (const profile of ['growth10','vip10']) {
   const root = SOURCE_ROOTS[profile], target = path.join(root, 'tools/independent-runner');
   const available = fs.existsSync(path.join(target,'scripts/assert-site-recovery-guard.mjs'));
+  const { PRIMARY_SCHEDULES, SEASONAL_CHECKPOINTS, scheduledRunDecision, seasonalCheckpointTiming } = await import((available ? path.join(root, 'tools/independent-runner/lib/supervisor-window.mjs') : '../lib/supervisor-window.mjs'));
   const options = { skip: !available ? 'actual synchronized site source unavailable' : false };
   const repository = `harrysandhar01-web/growth-guys-${profile}-static`;
   function context() {

@@ -1,15 +1,14 @@
+import { classifyBrowserFailure } from './checkout-browser-health.mjs';
+export { merchantBlocked } from './checkout-browser-health.mjs';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { vancouverDateKey } from './supervisor-window.mjs';
+import { businessDate } from './supervisor-window.mjs';
 import { inspectOriginalPng } from './screenshot-image.mjs';
 
-export function localDate(value) { try { return vancouverDateKey(value); } catch { return null; } }
+export function localDate(value) { try { return businessDate(value); } catch { return null; } }
 export function alreadyVerified(record, code, dateKey) {
-  return record?.code === code && ['Verified at checkout', 'accepted'].includes(record.status)
+  return record?.code === code && ['Verified at Checkout', 'Verified at checkout', 'accepted'].includes(record.status)
     && localDate(record.observed_at || record.observedAt || record.checkedAt) === dateKey;
-}
-export function merchantBlocked(status, text) {
-  return [401,403,429].includes(status) || /captcha|access denied|security check|verify you are human|just a moment|cf-chl-|cloudflare ray id/i.test(String(text));
 }
 export function assessCouponRow({code, rowText, bodyText}) {
   if (!/^[A-Z0-9]+$/.test(code)) return false;
@@ -19,28 +18,49 @@ export function assessCouponRow({code, rowText, bodyText}) {
   return exact && /(?:[-−]\s*(?:CAD\s*)?\$?\s*[1-9]\d*(?:[.,]\d+)?|[-−]\s*(?:CAD\s*)?\$?\s*0[.,]\d*[1-9]\d*|\(\s*\$\s*[1-9]\d*(?:[.,]\d+)?\s*\))/.test(text);
 }
 export async function retainScreenshot({page, outputRoot, maxAttempts, allowed, log, delay, startAttempt = 1, onAttempt = () => {}, validateFacts = async () => {}}) {
-  if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 5 || !Number.isInteger(startAttempt) || startAttempt < 1) throw Error('capture_attempt_policy_violation');
-  fs.mkdirSync(outputRoot, { recursive: true });
+  if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 7 || !Number.isInteger(startAttempt) || startAttempt < 1) throw Error('capture_attempt_policy_violation');
+  fs.mkdirSync(outputRoot, { recursive: true, mode: 0o700 });
   for (let attempt=startAttempt; attempt<=maxAttempts; attempt++) {
     if (!allowed(attempt)) throw new Error('capture_attempt_policy_violation');
-    onAttempt(attempt); // Persist before capture so interruption cannot reset the five-attempt limit.
+    await onAttempt(attempt); // Persist before capture so interruption cannot reset the capture budget.
     const file = outputRoot + '/checkout-' + attempt + '.png';
     if (fs.existsSync(file)) throw Error('original_screenshot_collision');
     try {
       await validateFacts();
+      // Another writer can finish while facts are being checked. Reserve the
+      // attempt exclusively before giving Playwright a writable pathname.
+      try {
+        fs.closeSync(fs.openSync(file, 'wx', 0o600));
+      } catch (error) {
+        if (error.code === 'EEXIST') throw Error('original_screenshot_collision');
+        throw error;
+      }
       await page.screenshot({path:file,fullPage:true});
-      const data = fs.readFileSync(file);
+      // Flush the bytes and directory entry before the next browser operation.
+      const image = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+      let data;
+      try {
+        fs.fsyncSync(image);
+        data = fs.readFileSync(image);
+      } finally { fs.closeSync(image); }
+      const directory = fs.openSync(outputRoot, 'r');
+      try { fs.fsyncSync(directory); } finally { fs.closeSync(directory); }
       const imageInspection = inspectOriginalPng(data);
       await validateFacts();
+      if (!fs.readFileSync(file).equals(data)) throw Error('original_screenshot_collision');
       const sha256=crypto.createHash('sha256').update(data).digest('hex');
       log('evidence_capture_succeeded',{attempt,sha256,imageInspection});
       return {path:file,sha256,imageInspection};
     } catch(error) {
-      const reason=String(error.message || error);
-      // Failed/partial originals remain private diagnostics, never qualifying evidence.
-      log('evidence_capture_retry',{attempt,error:reason,originalPreserved:fs.existsSync(file)});
-      if (error.retryable === false || /security|challenge|state_changed|url_changed|facts_incomplete|not_blank|collision|browser_(?:process_crash|disconnected|context_closed|page_closed)/.test(reason)) throw error;
-      if (attempt<maxAttempts) await delay();
+      const failure = classifyBrowserFailure(error, 'original_screenshot_capture');
+      const reason = failure?.code || String(error?.message || error);
+      const stopped = error?.retryable === false || failure?.retryable === false ||
+        /security|challenge|state_changed|url_changed|facts_incomplete|not_blank|collision|browser_(?:process_crash|disconnected|context_closed|page_closed)/i.test(String(error?.message || error));
+      const retry = !stopped && attempt < maxAttempts;
+      log(retry ? 'evidence_capture_retry' : 'evidence_capture_stopped',
+        {attempt,error:reason,originalPreserved:fs.existsSync(file)});
+      if (stopped) throw failure?.retryable === false ? failure : error;
+      if (retry) await delay();
     }
   }
   return null;

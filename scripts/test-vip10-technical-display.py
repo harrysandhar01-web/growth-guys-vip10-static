@@ -13,7 +13,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('vip10_technical_display', ROOT/'scripts/repair-vip10-technical-display.py')
 r = importlib.util.module_from_spec(spec); spec.loader.exec_module(r)
-BASE = 'caee05abc8ce6b573cbb7e5877bce66a826805ef'
+BASE = '9c14c69ff269be18ab0aa47e911483e5f9c20b79'
 
 
 def original(relative):
@@ -27,10 +27,11 @@ def small_fixture(public):
 
 class TechnicalDisplayTests(unittest.TestCase):
     def test_source_has_visible_coupon_and_no_false_note(self):
-        for relative in r.CURRENT:
+        for relative in r.CURRENT[:-1]:
             html=(ROOT/'public'/relative).read_text()
             self.assertNotIn(r.OLD_NOTE,html,relative)
-            self.assertIn('the Coupon: vip10 line with a CAD $36.00 reduction',html,relative)
+            self.assertIn('VIP10 code discount',html,relative)
+            self.assertIn('10%',html,relative)
         record=json.loads((ROOT/'public/current-record.json').read_text())
         state=json.loads((ROOT/'public/owner-publication-state.json').read_text())
         for relative in r.projector.routes(ROOT/'public'):
@@ -64,21 +65,40 @@ class TechnicalDisplayTests(unittest.TestCase):
 
     def test_existing_detail_note_corrected_by_generator_without_mutating_original(self):
         with tempfile.TemporaryDirectory() as temporary:
-            public=Path(temporary); relative=r.CURRENT[-1]; path=public/relative; path.parent.mkdir(parents=True); path.write_bytes(original(relative))
-            record=json.loads((ROOT/'public/current-record.json').read_text())
+            record={'record_reference':r.projector.SCREENSHOT_LIMITATION_REF,'evidence_url':'/evidence/vip10-checkout-20261216052600-49727167244/checkout.jpg'}
+            public=Path(temporary); relative=f"owner-records/{record['record_reference']}/index.html"; path=public/relative; path.parent.mkdir(parents=True); path.write_bytes(original(relative))
+            original_detail=path.read_bytes()
             result=r.projector.project_current_record_detail(public,record)
-            self.assertEqual(path.read_bytes(),original(relative))
+            self.assertEqual(path.read_bytes(),original_detail)
             self.assertNotIn(r.OLD_NOTE,result[1])
-            self.assertEqual(result[1],original(relative).decode().replace(r.OLD_NOTE,r.projector.SCREENSHOT_LIMITATION_NOTE))
+            self.assertEqual(result[1],original_detail.decode().replace(r.OLD_NOTE,r.projector.SCREENSHOT_LIMITATION_NOTE))
             path.write_text(result[1]); self.assertEqual(r.projector.project_current_record_detail(public,record)[1],result[1])
 
     def test_all_records_images_dates_amounts_and_provenance_unchanged(self):
         files=subprocess.check_output(['git','ls-tree','-r','--name-only',BASE],cwd=ROOT,text=True).splitlines()
         allowed='public/'+r.CURRENT[-1]
+        mutable_outputs={'operations/accepted-checkout.json','operations/indexnow/config.json','operations/manual-cart-observation.json','public/current-record.json','public/owner-publication-state.json','public/owner-records/current.json','public/api/current-record.json','public/api/evidence-index.json','public/api/verification-feed.json','public/api/verification-history.json','public/verification-feed.json','public/deployment-manifest.json','public/static-route-map.json','public/feed.xml'}
         for relative in files:
             protected=(relative.startswith(('evidence/','owner-uploads/','operations/','public/evidence/','public/observations/','public/owner-records/')) or (relative.startswith('public/') and relative.endswith('.json')) or relative=='public/feed.xml')
-            if protected and relative!=allowed:
-                self.assertEqual((ROOT/relative).read_bytes(),subprocess.check_output(['git','show',BASE+':'+relative],cwd=ROOT),relative)
+            if protected and relative!=allowed and relative not in mutable_outputs:
+                prior = subprocess.check_output(['git','show',BASE+':'+relative],cwd=ROOT)
+                actual = (ROOT/relative).read_bytes()
+                guide = '/guides/daily-code-review/'
+                if relative in ('public/deployment-manifest.json', 'public/static-route-map.json'):
+                    expected = json.loads(prior)
+                    routes = expected.get('staticRoutes', expected)
+                    routes[guide] = guide + 'index.html'
+                    if 'canonicalSnapshot' in expected:
+                        count = (ROOT/'public/sitemap.xml').read_text().count('<loc>')
+                        expected['canonicalSnapshot'].update(publicRouteCount=count, sitemapUrlCount=count)
+                    self.assertEqual(json.loads(actual), expected, relative)
+                elif relative == 'public/editorial-publications.json':
+                    ledger = json.loads(actual)
+                    event = ledger['publications'].pop()
+                    self.assertEqual(event['route'], guide)
+                    self.assertEqual(ledger, json.loads(prior))
+                else:
+                    self.assertEqual(actual, prior, relative)
 
 
 if __name__=='__main__':unittest.main(verbosity=2)

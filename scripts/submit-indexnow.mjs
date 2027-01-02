@@ -64,20 +64,52 @@ export function snapshots(config, root = '.pages-deploy') {
   }
   return fingerprints;
 }
+// The manual workflow commits the new public record after dispatch. VIP10
+// records the dispatch SHA in its readback and passes HEAD to IndexNow.
+// GROWTH10 does the reverse. Bind both identities to the same publication.
+function publishedRevision(config, publication, env) {
+  if (publication.source_commit === env.GITHUB_SHA) return env.GITHUB_SHA;
+  const code = config.siteCode, profile = code.toLowerCase();
+  const ref = publication.current_record_reference;
+  const fail = () => { throw Error('indexnow_confirmed_fresh_same_run_source_publication_required'); };
+  if (env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || env.GITHUB_REPOSITORY !== REPOS[code] ||
+      env.GITHUB_WORKFLOW_REF !== REPOS[code] + '/.github/workflows/owner-manual-publish.yml@refs/heads/main' ||
+      !/^[1-9][0-9]*$/.test(env.GITHUB_RUN_ATTEMPT || '') ||
+      String(publication.workflow_run_attempt) !== env.GITHUB_RUN_ATTEMPT ||
+      !/^[1-9][0-9]*$/.test(env.GITHUB_RUN_ID || '') ||
+      !new RegExp('^'+profile+'-checkout-[0-9]{14}-'+env.GITHUB_RUN_ID+'$').test(ref)) fail();
+  const git = (...args) => execFileSync('git', args, {encoding:'utf8'}).trim();
+  const [head, parent, subject] = git('log','-1','--format=%H%n%P%n%s').split('\n');
+  if (!/^[a-f0-9]{40}$/.test(parent) || subject !== 'Owner approved '+profile+' record '+ref ||
+      parent !== (code === 'VIP10' ? publication.source_commit : env.GITHUB_SHA) ||
+      head !== (code === 'VIP10' ? env.GITHUB_SHA : publication.source_commit)) fail();
+  const committed = JSON.parse(git('show','HEAD:public/api/current-record.json'));
+  const deployed = JSON.parse(fs.readFileSync('.pages-deploy/api/current-record.json','utf8'));
+  for (const record of [committed, deployed]) {
+    if (record.code !== code || record.record_reference !== ref ||
+        !Number.isFinite(Date.parse(publication.observed_at)) || record.observed_at !== publication.observed_at ||
+        record.evidence_url !== committed.evidence_url ||
+        !new RegExp('^/evidence/'+ref+'/checkout[.](webp|png|jpg|jpeg)$').test(record.evidence_url)) fail();
+  }
+  const bytes = fs.readFileSync(path.join('.pages-deploy', deployed.evidence_url));
+  if (createHash('sha256').update(bytes).digest('hex') !== committed.evidence_sha256) fail();
+  return head;
+}
 export function requirePublication(config, publication, env, now = Date.now) {
   if (env.GITHUB_ACTIONS !== 'true' || env.GITHUB_ACTOR !== 'harrysandhar01-web' || env.GITHUB_REF !== 'refs/heads/main') throw Error('indexnow_owner_main_hosted_execution_required');
-  if (publication.site !== config.siteCode || publication.canonical_origin !== config.origin || publication.publication_status !== 'live_publication_confirmed' || publication.source_commit !== env.GITHUB_SHA || String(publication.workflow_run_id) !== String(env.GITHUB_RUN_ID) || !publication.current_record_reference || !Number.isFinite(Date.parse(publication.confirmed_at)) || Math.abs(now() - Date.parse(publication.confirmed_at)) > 600000) throw Error('indexnow_confirmed_fresh_same_run_source_publication_required');
+  if (publication.site !== config.siteCode || publication.canonical_origin !== config.origin || publication.publication_status !== 'live_publication_confirmed' || String(publication.workflow_run_id) !== String(env.GITHUB_RUN_ID) || !publication.current_record_reference || !Number.isFinite(Date.parse(publication.confirmed_at)) || Math.abs(now() - Date.parse(publication.confirmed_at)) > 600000) throw Error('indexnow_confirmed_fresh_same_run_source_publication_required');
+  return publishedRevision(config, publication, env);
 }
 export async function submit(config, publication, env, options = {}) {
   const request = payload(config), fetcher = options.fetcher || fetch;
   const sleep = options.sleep || (ms => new Promise(resolve => setTimeout(resolve, ms)));
   const now = options.now || (() => Date.now());
   const prior = options.prior || { fingerprints: {} }, fingerprints = options.fingerprints || {};
-  requirePublication(config, publication, env, now);
+  const sourceRevision = requirePublication(config, publication, env, now);
   if (request.urlList.some(url => !/^[a-f0-9]{64}$/.test(fingerprints[url] || ''))) throw Error('indexnow_prepared_content_fingerprints_required');
   if (prior.site && prior.site !== config.siteCode) throw Error('indexnow_cross_site_state_rejected');
   const changed = request.urlList.filter(url => prior.fingerprints?.[url] !== fingerprints[url]);
-  const receipt = { schemaVersion: 1, site: config.siteCode, sourceRevision: env.GITHUB_SHA, workflowRunId: env.GITHUB_RUN_ID, currentRecordReference: publication.current_record_reference, originalObservedAt: publication.observed_at, endpoint: 'https://api.indexnow.org/indexnow', urlList: changed, fingerprints, startedAt: new Date(now()).toISOString(), attempts: [], submitted: false, merchantContacted: false, acceptedRecordsModified: false, googleSubmission: false, indexingConfirmed: false, rankingRecoveryConfirmed: false };
+  const receipt = { schemaVersion: 1, site: config.siteCode, sourceRevision, workflowRunId: env.GITHUB_RUN_ID, currentRecordReference: publication.current_record_reference, originalObservedAt: publication.observed_at, endpoint: 'https://api.indexnow.org/indexnow', urlList: changed, fingerprints, startedAt: new Date(now()).toISOString(), attempts: [], submitted: false, merchantContacted: false, acceptedRecordsModified: false, googleSubmission: false, indexingConfirmed: false, rankingRecoveryConfirmed: false };
   if (!changed.length) {
     receipt.status = 'unchanged_content_not_resubmitted';
     receipt.completedAt = new Date(now()).toISOString();

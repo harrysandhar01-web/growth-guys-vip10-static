@@ -1,5 +1,6 @@
+import { businessDate } from './supervisor-window.mjs';
 import { createHash } from 'node:crypto';
-import { SEASONAL_CHECKPOINTS as CHECKPOINTS, vancouverLocalTime as localTime, validBusinessDate as validDateKey, seasonalCheckpointTiming as checkpointTiming, scheduledBusinessDateForRun as scheduledBusinessDate, vancouverScheduledAt } from './supervisor-window.mjs';
+import { SEASONAL_CHECKPOINTS as CHECKPOINTS, vancouverLocalTime as localTime, validBusinessDate as validDateKey, seasonalCheckpointTiming as checkpointTiming, scheduledBusinessDateForRun as scheduledBusinessDate, captureAt } from './supervisor-window.mjs';
 
 // Central collection and site recovery share actual Vancouver timing.
 // The helper discloses the official B.C. rule when hosted ICU data is obsolete.
@@ -44,7 +45,7 @@ export function classifySite({ profile, dateKey, checkpoint, run, jobs = [], job
   if (!workflowActive) return classified('schedule', 'disabled-workflow', 'site_workflow_not_active');
   if (['preflight', 'readiness'].includes(checkpoint) && preflight?.merchantConnectivity === 'BLOCKED_known_HTTP403_no_repeat') return classified('merchant-authorization', 'blocked', 'known_HTTP403_Just_a_moment_no_connectivity_repeat_authorized');
   if (['preflight', 'readiness'].includes(checkpoint) && !run) return classified('preflight', 'readiness-unconfirmed', 'no_due_checkout_expected_before_21_01', { material: false });
-  if (!run && new Date(now) < new Date(vancouverScheduledAt(dateKey))) return classified('schedule', 'not-due', 'before_intended_business_date_21_01', { material: false });
+  if (!run && new Date(now) < new Date(captureAt(dateKey))) return classified('schedule', 'not-due', 'before_intended_business_date_21_01', { material: false });
   if (!run) return classified('schedule', 'missing', 'no_authenticated_due_scheduled_run');
   if (!run.sourceAuthenticated) return classified('authentication', 'untrusted-run', 'run_not_independently_authenticated');
   if (scheduledBusinessDate(run) !== dateKey) return classified('schedule', 'wrong-business-date', 'run_does_not_belong_to_intended_date');
@@ -67,10 +68,10 @@ export function classifySite({ profile, dateKey, checkpoint, run, jobs = [], job
   const accepted = artifacts.find(item => item.name === 'automated-checkout-acceptance' && !item.expired);
   if (!accepted) return classified('evidence', 'missing-artifact', 'Actions_success_is_not_accepted_checkout_evidence');
   if (!receipts.length) return classified('publication', 'missing-receipt', 'accepted_evidence_is_not_publication');
-  if (!publicRecord || publicRecord.code !== SITES[profile].code || publicRecord.status !== 'Verified at checkout') return classified('readback', 'invalid-public-record', 'exact_site_code_and_checkout_status_required');
+  if (!publicRecord || publicRecord.code !== SITES[profile].code || !['Verified at Checkout', 'Verified at checkout'].includes(publicRecord.status)) return classified('readback', 'invalid-public-record', 'exact_site_code_and_checkout_status_required');
   const identity = receipts.find(receipt => receipt.sourceRunId === String(run.id) && receipt.sourceSha === run.head_sha && receipt.recordReference === publicRecord.record_reference && receipt.deploymentId);
   if (!identity) return classified('publication', 'missing-receipt', 'matching_source_SHA_record_and_deployment_receipt_required');
-  if (localTime(publicRecord.observed_at).dateKey !== dateKey) return classified('readback', 'stale', 'public_observation_not_intended_business_date');
+  if (businessDate(publicRecord.observed_at) !== dateKey) return classified('readback', 'stale', 'public_observation_not_intended_business_date');
   if (!readback?.verified || readback.recordReference !== publicRecord.record_reference || readback.code !== SITES[profile].code || readback.sourceRunId !== String(run.id) || !readback.verifiedAt) return classified('readback', 'inconsistent', 'independent_same_record_live_readback_required');
   return { stage: 'readback', condition: 'verified', healthy: true, reason: 'matching_authenticated_source_deployment_and_independent_readback', recordReference: publicRecord.record_reference };
 }

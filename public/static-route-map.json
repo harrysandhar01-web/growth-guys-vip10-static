@@ -1,5 +1,6 @@
 {
   "/": "/index.html",
+  "/boxing-week-2026/": "/boxing-week-2026/index.html",
   "/about-the-desk/": "/about-the-desk/index.html",
   "/api/current-record": "/api/current-record",
   "/corrections-log/": "/corrections-log/index.html",
@@ -265,5 +266,19 @@
   "/owner-records/vip10-checkout-20261216052600-49727167244/": "/owner-records/vip10-checkout-20261216052600-49727167244/index.html",
   "/guides/vip10-expiry-date/": "/guides/vip10-expiry-date/index.html",
   "/owner-records/vip10-cart-24f700dddde0ef414cb476b1/": "/owner-records/vip10-cart-24f700dddde0ef414cb476b1/index.html",
-  "/owner-records/vip10-cart-6e3b85d025603a4004543c4e/": "/owner-records/vip10-cart-6e3b85d025603a4004543c4e/index.html"
+  "/owner-records/vip10-cart-6e3b85d025603a4004543c4e/": "/owner-records/vip10-cart-6e3b85d025603a4004543c4e/index.html",
+  "/guides/daily-code-review/": "/guides/daily-code-review/index.html",
+  "/owner-records/vip10-checkout-20261219041048-50445443359/": "/owner-records/vip10-checkout-20261219041048-50445443359/index.html",
+  "/owner-records/vip10-cart-cd9f2eb8d92def7c5e8731ba/": "/owner-records/vip10-cart-cd9f2eb8d92def7c5e8731ba/index.html",
+  "/owner-records/vip10-confirmation-20261220/": "/owner-records/vip10-confirmation-20261220/index.html",
+  "/owner-records/vip10-checkout-20261222052734-50982874850/": "/owner-records/vip10-checkout-20261222052734-50982874850/index.html",
+  "/owner-records/vip10-checkout-20261223152554-51371303442/": "/owner-records/vip10-checkout-20261223152554-51371303442/index.html",
+  "/owner-records/vip10-checkout-20261224041443-51508018312/": "/owner-records/vip10-checkout-20261224041443-51508018312/index.html",
+  "/owner-records/vip10-checkout-20261225064758-51742529034/": "/owner-records/vip10-checkout-20261225064758-51742529034/index.html",
+  "/owner-records/vip10-checkout-20261226041000-51895305793/": "/owner-records/vip10-checkout-20261226041000-51895305793/index.html",
+  "/owner-records/vip10-checkout-20261229070140-52470187308/": "/owner-records/vip10-checkout-20261229070140-52470187308/index.html",
+  "/owner-records/vip10-checkout-20261230042707-52679308446/": "/owner-records/vip10-checkout-20261230042707-52679308446/index.html",
+  "/owner-records/vip10-checkout-20261230105138-52734985292/": "/owner-records/vip10-checkout-20261230105138-52734985292/index.html",
+  "/owner-records/vip10-checkout-20270101114536-53134290837/": "/owner-records/vip10-checkout-20270101114536-53134290837/index.html",
+  "/owner-records/vip10-checkout-20270102092236-53278304509/": "/owner-records/vip10-checkout-20270102092236-53278304509/index.html"
 }

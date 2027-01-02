@@ -1,3 +1,4 @@
+import { merchantAccess } from './checkout-merchant-access.mjs';
 import { merchantBlocked } from './checkout-runner-integrity.mjs';
 import { RunnerFailure } from './checkout-browser-health.mjs';
 
@@ -50,8 +51,26 @@ export function requestDecision({ url, method = 'GET', body = '', contentType = 
     return { allowed: false, reason: 'non_allowlisted_mutation_blocked' };
   } catch { return { allowed: false, reason: 'unparseable_request_blocked' }; }
 }
-export async function installSafety(context, config, code, log = () => {}) {
+// Pin the original grant for the entire browser session. A replacement grant
+// requires fresh admission, even if it would independently authorize this host.
+export async function installRunnerSafety(context, config, code, log, env, clock = () => new Date()) {
+  const digest = config.merchantAccess?.approvalSha256;
+  const stillAuthorized = () => {
+    if (config.fixture === true) return true;
+    const current = merchantAccess(env, code.toLowerCase(), config.merchantOrigin, clock());
+    return current.authorized === true && current.approvalSha256 === digest;
+  };
+  return installSafety(context, config, code, log, stillAuthorized);
+}
+
+export async function installSafety(context, config, code, log = () => {}, stillAuthorized = () => true) {
   let stop = null;
+  const checkAccess = () => {
+    if (!stop && !stillAuthorized()) {
+      stop = { authorizationLost: true };
+      log('merchant_authorization_lost');
+    }
+  };
   const observeResponse = response => {
     let url;
     try { url = new URL(response.url()); } catch { return; }
@@ -63,6 +82,7 @@ export async function installSafety(context, config, code, log = () => {}) {
   context.on('response', observeResponse);
   // Context-wide routing covers popups/frames too; service workers are blocked at context creation.
   await context.route('**/*', route => {
+    checkAccess();
     const request = route.request();
     const decision = stop ? { allowed: false, reason: 'merchant_security_stop_latched' }
       : requestDecision({ url: request.url(), method: request.method(), body: request.postData() || '',
@@ -71,7 +91,10 @@ export async function installSafety(context, config, code, log = () => {}) {
     return route.continue();
   });
   return {
-    assert(stage = 'merchant_response') { if (stop) throw new RunnerFailure('merchant_security_or_access_challenge', stage, false); },
+    assert(stage = 'merchant_response') {
+      checkAccess();
+      if (stop) throw new RunnerFailure(stop.authorizationLost ? 'merchant_authorization_lost' : 'merchant_security_or_access_challenge', stage, false);
+    },
     cleanup() { context.off('response', observeResponse); },
   };
 }

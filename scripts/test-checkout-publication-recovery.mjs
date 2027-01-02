@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -47,6 +48,31 @@ try {
   }
   fs.copyFileSync(accepted, 'public/api/current-record.json');
   assert.equal(validateCheckoutPackage(copy, profile).status, 'validated_existing_checkout_record');
+  const published = JSON.parse(fs.readFileSync('public/api/current-record.json'));
+  published.publication_phase = 'published';
+  fs.writeFileSync('public/api/current-record.json', JSON.stringify(published));
+  const originalBytes = fs.readFileSync(copy);
+  // Reconciled predecessor is valid only for the published, byte-bound package.
+  const changed = {...pkg, previous_record_reference: profile + '-older-hint'};
+  fs.writeFileSync(copy, JSON.stringify(changed));
+  const state = { profile, latest: published.record_reference, evidenceEventKey: pkg.event_key,
+    previousReference: published.source_record_reference, observedAt: published.observed_at };
+  fs.writeFileSync('public/owner-publication-state.json', JSON.stringify(state));
+  fs.mkdirSync('operations', { recursive: true });
+  const archived = path.join('public/owner-records', state.previousReference);
+  fs.mkdirSync(archived, { recursive: true });
+  fs.copyFileSync(previous, path.join(archived, 'record.json'));
+  const receipt = { profile, status: 'authoritative_acceptance', event_key: pkg.event_key,
+    observed_at: pkg.observed_at, screenshot_sha256: pkg.original_screenshot.sha256,
+    evidence_package: path.relative(tmp, copy), package_sha256: createHash('sha256').update(fs.readFileSync(copy)).digest('hex') };
+  fs.writeFileSync('operations/accepted-checkout.json', JSON.stringify(receipt));
+  assert.equal(validateCheckoutPackage(copy, profile).status, 'validated_existing_checkout_record');
+  fs.appendFileSync(copy, '\n');
+  assert.throws(() => validateCheckoutPackage(copy, profile), /already_current_evidence_mismatch/);
+  fs.writeFileSync(copy, JSON.stringify(changed));
+  fs.writeFileSync('public/owner-publication-state.json', JSON.stringify({...state, previousReference: 'wrong'}));
+  assert.throws(() => validateCheckoutPackage(copy, profile), /already_current_evidence_mismatch/);
+  fs.writeFileSync(copy, originalBytes);
   const altered = JSON.parse(fs.readFileSync('public/api/current-record.json','utf8'));
   altered.total_cad = '0.00';
   fs.writeFileSync('public/api/current-record.json',JSON.stringify(altered));

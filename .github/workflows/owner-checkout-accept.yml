@@ -35,6 +35,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Archive prior active acceptance receipt
+        run: |
+          set -euo pipefail
+          if [ -f operations/accepted-checkout.json ]; then
+            mkdir -p operations/accepted-checkout-history
+            cp operations/accepted-checkout.json "operations/accepted-checkout-history/accepted-checkout-${GITHUB_RUN_ID}-prior.json"
+            rm operations/accepted-checkout.json
+          fi
       - name: Validate and create nonpublishing acceptance receipt
         env:
           SITE_PROFILE: vip10
@@ -61,7 +69,7 @@ jobs:
           test -s operations/accepted-checkout.json
           git config user.name "Owner-Approved Evidence Acceptance"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add operations/accepted-checkout.json
+          git add operations/accepted-checkout.json operations/accepted-checkout-history
           git diff --cached --quiet && echo "Acceptance receipt already present and unchanged" && exit 0
           git commit -m "Accept VIP10 checkout evidence without publication"
           git push origin HEAD:main

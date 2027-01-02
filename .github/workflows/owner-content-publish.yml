@@ -166,6 +166,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' || steps.request.outputs.requested == 'true'
         run: node scripts/confirm-public-record-indexes.mjs
       - name: Confirm owner update and image live
+        id: record_readback
         if: github.event_name == 'workflow_dispatch' || steps.request.outputs.requested == 'true'
         env:
           SITE_ORIGIN: https://growthguysvip10.ca
@@ -197,16 +198,22 @@ jobs:
           NODE
 
       - name: Check verification aliases separately after ordinary owner publication
+        id: live_readback
         if: github.event_name == 'workflow_dispatch' || steps.request.outputs.requested == 'true'
         env:
           SITE_CODE: VIP10
           SITE_ORIGIN: https://growthguysvip10.ca
+          PAGES_DEPLOY_URL: ${{ steps.deploy.outputs.page_url }}
         run: node scripts/confirm-live-publication.mjs
       - name: Preserve private publication execution diagnostics
         if: always()
         env:
           PUBLICATION_JOB_STATUS: ${{ job.status }}
           PUBLICATION_DEPLOYMENT_URL: ${{ steps.deploy.outputs.page_url }}
+          PUBLICATION_REQUIRED: ${{ github.event_name == 'workflow_dispatch' || steps.request.outputs.requested == 'true' }}
+          PUBLICATION_DEPLOYMENT_OUTCOME: ${{ steps.deploy.outcome }}
+          PUBLICATION_READBACK_OUTCOME: ${{ steps.live_readback.outcome }}
+          PUBLICATION_RECORD_OUTCOME: ${{ steps.record_readback.outcome }}
         run: node scripts/write-publication-execution-receipt.mjs
       - name: Retain publication diagnostics after success or failure
         if: always()

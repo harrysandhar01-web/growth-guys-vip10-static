@@ -1,25 +1,9 @@
 name: Automated checkout acceptance (nonpublishing)
 on:
   schedule:
-    # Existing engine: owner-required 21:01 Vancouver seasonal UTC−08/UTC−07 policy.
-    # Both UTC candidates are registered; the helper rejects the inactive seasonal tick.
-    # All GitHub ticks are best effort; nominal time does not imply wall-clock execution.
+    # 21:01 Vancouver preflight. Only Toronto 00:01 admits checkout.
     - cron: '1 4 * * *'
     - cron: '1 5 * * *'
-    - cron: '45 3 * * *'
-    - cron: '45 4 * * *'
-    - cron: '55 3 * * *'
-    - cron: '55 4 * * *'
-    - cron: '4 4 * * *'
-    - cron: '4 5 * * *'
-    - cron: '5 4 * * *'
-    - cron: '5 5 * * *'
-    - cron: '10 4 * * *'
-    - cron: '10 5 * * *'
-    - cron: '15 4 * * *'
-    - cron: '15 5 * * *'
-    - cron: '25 4 * * *'
-    - cron: '25 5 * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -46,7 +30,6 @@ jobs:
       date_key: ${{ steps.timing.outputs.date_key }}
       scheduled_at: ${{ steps.timing.outputs.scheduled_at }}
       recovery_ref: ${{ steps.timing.outputs.recovery_ref }}
-      browser_route: ${{ steps.execution.outputs.browser_route }}
       runs_on: ${{ steps.execution.outputs.runs_on }}
       approval_path: ${{ steps.execution.outputs.approval_path }}
       access_ready: ${{ steps.execution.outputs.access_ready }}
@@ -74,6 +57,8 @@ jobs:
             node tools/independent-runner/scripts/github-site-recovery.mjs
           elif test "$DIAGNOSTIC_MODE" = recovery-diagnostic; then
             node tools/independent-runner/scripts/diagnose-site-recovery.mjs
+          elif test "$GITHUB_EVENT_NAME" = workflow_dispatch && test "$DIAGNOSTIC_MODE" = live; then
+            node tools/independent-runner/scripts/manual-live-identity.mjs prepare
           else
             node tools/independent-runner/scripts/resolve-run-timing.mjs
           fi
@@ -85,6 +70,7 @@ jobs:
             private-results/run-timing.json
             private-results/site-recovery.json
             private-results/execution-readiness.json
+            private-results/manual-live-identity.json
           retention-days: 30
           if-no-files-found: error
   capture-and-accept:
@@ -104,7 +90,8 @@ jobs:
       SCHEDULED_AT: ${{ needs.timing.outputs.scheduled_at }}
       RECOVERY_REF: ${{ needs.timing.outputs.recovery_ref }}
       RECOVERY_RECEIPT: private-results/site-recovery.json
-      SCREENSHOT_RETRIES: '5'
+      MANUAL_LIVE_RECEIPT: private-results/manual-live-identity.json
+      SCREENSHOT_RETRIES: '7'
       SITE_ATTEMPT_LIMIT: '6'
       MERCHANT_APPROVAL_PATH: ${{ needs.timing.outputs.approval_path }}
       CURRENT_RECORD_URL: https://growthguysvip10.ca/api/current-record.json
@@ -112,7 +99,6 @@ jobs:
       MERCHANT_CHECKOUT_URL: https://growthguys.com/checkout/
     steps:
       - uses: actions/checkout@v4
-        with: {persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - name: No-network preflight
@@ -121,6 +107,8 @@ jobs:
         run: node tools/independent-runner/scripts/independent-checkout-runner.mjs
       - name: Accepted record readback (no merchant contact)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'existing-record'
+        env:
+          EXPECTED_RECORD_PATH: public/api/current-record.json
         run: node tools/independent-runner/scripts/check-existing-record.mjs
       - name: Install pinned browser for genuine localhost screenshot rehearsal
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'rehearsal'
@@ -138,7 +126,7 @@ jobs:
         run: |
           node tools/independent-runner/scripts/controlled-pipeline-rehearsal.mjs
       - name: Fail closed before browser or merchant network when authorization is unprovisioned
-        if: ((github.event_name == 'schedule' && github.run_attempt == 1) || inputs.mode == 'live') && needs.timing.outputs.access_ready != 'true'
+        if: github.run_attempt == 1 && (github.event_name == 'schedule' || inputs.mode == 'live') && needs.timing.outputs.access_ready != 'true'
         run: |
           echo '::error::Merchant authorization and an existing independently hosted approved execution host are required. No merchant contacted; no checkout accepted or published.'
           exit 2
@@ -153,11 +141,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node tools/independent-runner/scripts/assert-site-recovery-guard.mjs
-      - name: Block unfinished manual-live exact reservation adapter before restore or capture
+      - name: Download original authenticated manual-live admission (attempt 1 only)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'live'
-        run: |
-          echo '::error::Manual-live post-capture identity adapter is unfinished. No replacement scheduled identity, restore, merchant capture or acceptance is permitted.'
-          exit 2
+        uses: actions/download-artifact@v4
+        with:
+          name: automated-run-timing-${{ github.run_id }}
+          path: private-results
+      - name: Verify exact manual event date source SHA and original durable admission
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'live'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/independent-runner/scripts/manual-live-identity.mjs verify
       - name: Restore only immediate previous attempt of this exact original source
         id: exact_state
         if: github.event_name == 'schedule' || inputs.mode == 'live'
@@ -169,19 +163,21 @@ jobs:
         run: |
           echo '::error::No current merchant permission. Only an authenticated exact original handoff may resume without a browser; no new merchant request is permitted.'
           exit 2
+      - name: Recheck actual approved manual host before any browser installation
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'live' && steps.exact_state.outputs.handoff_only != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPROVED_RUNNER_IMAGE: ${{ needs.timing.outputs.access_ready == 'true' && runner.environment == 'github-hosted' && fromJSON(needs.timing.outputs.runs_on)[0] || '' }}
+        run: node tools/independent-runner/scripts/manual-live-identity.mjs verify-host
       - name: Install independently hosted anonymous browser
         if: (github.event_name == 'schedule' || inputs.mode == 'live') && steps.exact_state.outputs.handoff_only != 'true'
         run: |
           npm ci --ignore-scripts --no-audit --no-fund --prefix tools/independent-runner
-          if [ "${{ needs.timing.outputs.browser_route }}" != cloud_playwright ]; then
-            npm exec --prefix tools/independent-runner -- playwright install --with-deps chromium
-          fi
+          npm exec --prefix tools/independent-runner -- playwright install --with-deps chromium
       - name: Capture exact-code checkout safely with same-day guard
         if: (github.event_name == 'schedule' || inputs.mode == 'live')
         env:
           RUNNER_LIVE: 'true'
-          CHECKOUT_BROWSER_ENDPOINT: ${{ needs.timing.outputs.browser_route == 'cloud_playwright' && steps.exact_state.outputs.handoff_only != 'true' && secrets.CHECKOUT_BROWSER_ENDPOINT || '' }}
-          CHECKOUT_BROWSER_TOKEN: ${{ needs.timing.outputs.browser_route == 'cloud_playwright' && steps.exact_state.outputs.handoff_only != 'true' && secrets.CHECKOUT_BROWSER_TOKEN || '' }}
           # The fallback image used for diagnostics never establishes permission.
           APPROVED_RUNNER_IMAGE: ${{ needs.timing.outputs.access_ready == 'true' && runner.environment == 'github-hosted' && fromJSON(needs.timing.outputs.runs_on)[0] || '' }}
         run: node tools/independent-runner/scripts/execute-checkout-with-recovery.mjs
@@ -189,7 +185,7 @@ jobs:
       # are bounded; acceptance executes once. Publisher remains independent.
       - name: Isolate the new receipt from the tracked owner receipt
         id: acceptance_workspace
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || inputs.mode == 'live'
         run: bash scripts/prepare-checkout-workspace.sh
       - name: Prepare exact site-specific private handoff
         id: handoff
@@ -197,16 +193,18 @@ jobs:
         env:
           CAPTURE_PACKAGE: ${{ env.RUNNER_OUTPUT }}/checkout-package.json
           SITE_SOURCE_ROOT: ${{ steps.acceptance_workspace.outputs.root }}
+          GH_TOKEN: ${{ github.token }}
           HANDOFF_OUTPUT: private-handoff
         run: node tools/independent-runner/scripts/execute-checkout-stage-with-recovery.mjs handoff
       - name: Accept validated package without publishing
         if: steps.handoff.outputs.candidate == 'true'
         env:
           SITE_SOURCE_ROOT: ${{ steps.acceptance_workspace.outputs.root }}
+          GH_TOKEN: ${{ github.token }}
           EVIDENCE_PACKAGE: ${{ steps.handoff.outputs.evidence_package }}
           VALIDATION_RECEIPT: ${{ steps.handoff.outputs.validation_receipt }}
           PRIVATE_CAPTURE_ROOT: ${{ steps.handoff.outputs.private_capture_root }}
-          OWNER_REASON: Owner-authorized scheduled independent checkout verification; no order or payment.
+          OWNER_REASON: Owner-authorized independent checkout verification; no order or payment.
           OWNER_CONFIRMED: 'true'
           ACCEPTANCE_RECEIPT: operations/accepted-checkout.json
           ACCEPTANCE_RUN_ID: ${{ github.run_id }}

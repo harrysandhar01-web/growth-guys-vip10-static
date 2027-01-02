@@ -6,7 +6,7 @@ import { SITE_PROFILES } from '../lib/control-core.mjs';
 import { SUPERVISOR_POLICY, siteAttemptAllowed, captureAttemptAllowed } from '../lib/supervisor-policy.mjs';
 import { openState, atomicJson, readJson, fileHash, recordRows, verifyLaneRows, recordAccepted, rotationOrder, eligiblePackage, receiptAccepted } from '../lib/checkout-runner-state.mjs';
 import { runnerConfig } from '../lib/checkout-runner-config.mjs';
-import { installSafety } from '../lib/checkout-runner-safety.mjs';
+import { installRunnerSafety } from '../lib/checkout-runner-safety.mjs';
 import { auditCheckout, cleanCartAudit } from '../lib/checkout-runner-audit.mjs';
 import { RunnerFailure, classifyBrowserFailure, observeBrowserHealth, waitPageReady } from '../lib/checkout-browser-health.mjs';
 import { planProductRotation } from '../lib/checkout-observation-policy.mjs';
@@ -112,6 +112,15 @@ export async function runCheckout(env=process.env) {
       if(!eligiblePackage(pkg,state.evidenceRoot)||fileHash(path.join(state.evidenceRoot,'checkout-package.json'))!==ledger.packageSha256) throw Error('durable_handoff_integrity_failed');
       log('durable_handoff_resumed_without_browser');return {exitCode:0,...exportEvidence()};
     }
+    // A recovered ledger may carry the stop before its terminal flag is set.
+    // Leave accepted results and browser-free evidence handoff above untouched.
+    const retainedStop = [ledger.lastFailure, ledger.terminalReason].find(reason =>
+      ['merchant_authorization_lost', 'merchant_security_or_access_challenge', 'merchant_access_not_authorized'].includes(reason));
+    if (!ledger.terminal && retainedStop) {
+      ledger.terminalReason = retainedStop;
+      ledger.terminal = true;
+      state.save();
+    }
     if(ledger.terminal) return {exitCode:2,...receipt('terminal_stop',{reason:ledger.terminalReason})};
     if(ledger.stage==='capture_in_progress') {
       ledger.terminal=true;ledger.stage='terminal';ledger.terminalReason='interrupted_capture_original_observation_requires_review';state.save();
@@ -127,7 +136,7 @@ export async function runCheckout(env=process.env) {
       if(stored?.version!==1 && (!Array.isArray(stored?.cookies) || !Array.isArray(stored?.origins))) throw new RunnerFailure('durable_browser_storage_invalid','durable_resume',false);
     }
     config=runnerConfig(env,profileId);
-    if(resumable && readJson(storageFile).version!==1) restoredStorage=verifyStoredBrowserState(storageFile,ledger.browserStorage,config);
+    if (resumable && (config.fixture || readJson(storageFile).version!==1)) restoredStorage=verifyStoredBrowserState(storageFile,ledger.browserStorage,config);
     let historyRows=[];
     if(env.HISTORY_RECORD_URL || env.HISTORY_RECORD_PATH) { historyRows=recordRows(await loadSource(env,'HISTORY_RECORD',profileId));verifyLaneRows(historyRows,profileId,profile.requiredCode); }
     if(ledger.productUrl && !config.products.some(p=>p.url===ledger.productUrl)) {
@@ -148,7 +157,7 @@ export async function runCheckout(env=process.env) {
         throw new RunnerFailure('durable_browser_approval_mismatch','durable_resume');
       ledger.approvalSha256=access.approvalSha256;
       config.merchantAccess=access;
-      if(resumable && encryption()) restoredStorage=verifyStoredBrowserState(storageFile,ledger.browserStorage,config,encryption());
+      if(resumable) restoredStorage=verifyStoredBrowserState(storageFile,ledger.browserStorage,config,encryption());
       if(resumable && !restoredStorage) throw new RunnerFailure('durable_browser_storage_integrity_failed','durable_resume');
     }
     if(!resumable) {
@@ -165,7 +174,7 @@ export async function runCheckout(env=process.env) {
     browser=await openBrowser(chromium,env,profileId,config);
     operationStage='context_creation';
     context=await browser.newContext({locale:'en-CA',timezoneId:'America/Vancouver',serviceWorkers:'block',...(resumable?{storageState:restoredStorage}:{})});
-    safety=await installSafety(context,config,profile.requiredCode,log);operationStage='page_creation';page=await context.newPage();
+    safety=await installRunnerSafety(context,config,profile.requiredCode,log,env);operationStage='page_creation';page=await context.newPage();
     page.setDefaultTimeout(10000);page.setDefaultNavigationTimeout(30000);
     health=observeBrowserHealth(browser,context,page,log);
     log('browser_opened',{resumed:resumable,browserVersion:browser.version(),platform:process.platform,nodeVersion:process.version,githubActions:env.GITHUB_ACTIONS==='true'});

@@ -1,3 +1,5 @@
+> Review only. No approved production host or merchant clearance. Credentials are intentionally unwired. Keep checkout disabled.
+
 # Dedicated desktop checkout
 
 Each site keeps its own scheduled acceptance, exact-attempt recovery, validation, publisher and Pages deployment. The controller runs in GitHub Actions. Only Chromium runs on the persistent desktop. The controller opens one new anonymous context over Playwright TLS, retains original screenshots and closes the context. An authenticated guest checkpoint can resume the same observation. A completed handoff resumes without a browser. No fallback endpoint, personal session, laptop, Manus session, challenge solver or proxy is involved.

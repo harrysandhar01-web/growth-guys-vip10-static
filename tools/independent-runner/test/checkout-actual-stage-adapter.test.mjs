@@ -11,8 +11,8 @@ import { localDate } from '../lib/checkout-runner-integrity.mjs';
 import { captureFixture, json, REVISION } from './checkout-rehearsal-fixtures.mjs';
 
 const repo = path.resolve(new URL('../../..', import.meta.url).pathname);
-const cli = path.join(repo, 'systems/v3/scripts/execute-checkout-stage-with-recovery.mjs');
-const sourceRoots = { vip10: process.env.VIP10_SOURCE_ROOT || '/home/ubuntu/independent-runner-20261217/vip10', growth10: process.env.GROWTH10_SOURCE_ROOT || '/home/ubuntu/independent-runner-20261217/growth10' };
+const cli = path.join(repo, 'tools/independent-runner/scripts/execute-checkout-stage-with-recovery.mjs');
+const sourceRoots = { vip10: process.env.VIP10_SOURCE_ROOT || repo, growth10: process.env.GROWTH10_SOURCE_ROOT || repo };
 const owner = 'harrysandhar01-web';
 function setup(profile = 'growth10') {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'actual-stage-offline-'));
@@ -139,7 +139,7 @@ for (const [label, changes, error] of [
   ['different source SHA', { GITHUB_SHA: 'a'.repeat(40) }, 'identity_integrity_mismatch'],
   ['cross-site repository', { GITHUB_REPOSITORY: `${owner}/growth-guys-vip10-static` }, 'authenticated_same_site_original_required'],
   ['noncanonical workflow', { GITHUB_WORKFLOW_REF: `${owner}/growth-guys-growth10-static/.github/workflows/wrong.yml@refs/heads/main` }, 'authenticated_same_site_original_required'],
-  ['manual live', { GITHUB_EVENT_NAME: 'workflow_dispatch', DIAGNOSTIC_MODE: 'live' }, 'manual_live_exact_reservation_adapter_unfinished']
+  ['unauthenticated manual live', { GITHUB_EVENT_NAME: 'workflow_dispatch', DIAGNOSTIC_MODE: 'live', GH_TOKEN: '', GITHUB_TOKEN: '' }, 'github_token_missing']
 ]) test(label + ' blocks without weakening scheduled original identity', () => {
   const f = setup(); try { const result = shellStage(f, 'handoff', { ...f.env, ...changes }); assert.equal(result.status, 2); assert.match(result.stderr, new RegExp(error)); assert.equal(fs.existsSync(paths(f).conversion), false); assertOriginals(f); } finally { f.close(); }
 });
@@ -210,7 +210,8 @@ test('actual site acceptance workflows invoke the adapter and preserve timing, s
     assert.match(workflow, /if test "\$GITHUB_RUN_ATTEMPT" != 1/); assert.match(workflow, new RegExp(`group: automated-checkout-${profile}-`)); assert.match(workflow, /cancel-in-progress: false/);
     assert.match(workflow, /access_ready != 'true'/); assert.match(workflow, /handoff_only != 'true'/); assert.match(workflow, /OWNER_CONFIRMED: 'true'/);
     assert.doesNotMatch(workflow, /run: node scripts\/accept-checkout-evidence\.mjs/);
-    assert.ok(workflow.indexOf('Block unfinished manual-live exact reservation adapter') < workflow.indexOf('      - name: Restore only immediate previous attempt'));
+    const manualBoundary = workflow.includes('manual-live-identity.mjs verify') ? workflow.indexOf('manual-live-identity.mjs verify') : workflow.indexOf('Block unfinished manual-live exact reservation adapter');
+    assert.ok(manualBoundary >= 0 && manualBoundary < workflow.indexOf('      - name: Restore only immediate previous attempt'));
     const publisher = fs.readFileSync(path.join(sourceRoots[profile], '.github/workflows/automated-checkout-publish.yml'), 'utf8');
     assert.doesNotMatch(publisher, /execute-checkout-stage-with-recovery/); assert.match(publisher, /retrieve-automated-acceptance\.mjs/); assert.match(publisher, /check-existing-record\.mjs/);
   }

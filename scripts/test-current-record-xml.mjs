@@ -19,7 +19,8 @@ for (const { update, root, close, type, key, path } of [
   assert.equal(update(update(source, url, current), url, current), repaired);
   assert.equal(update(root + history + close, url, current).split(current).length - 1, 1);
   const output = fs.readFileSync(path, 'utf8');
-  assert.equal(output.split('<' + key + '>' + url + '</' + key + '>').length - 1, 1);
+  const identities=[...output.matchAll(new RegExp('<'+key+'(?:\\s[^>]*)?>([^<]+)</'+key+'>','g'))].map(match=>match[1]);
+  assert.equal(identities.filter(value=>value===url).length, 1);
   assert.equal(update(output, url), output);
 }
 console.log('Current GUID and sitemap URL stay unique after repeat publication; historical entries unchanged.');

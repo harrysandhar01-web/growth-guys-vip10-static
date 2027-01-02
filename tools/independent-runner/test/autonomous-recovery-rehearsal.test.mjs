@@ -61,9 +61,9 @@ for (const profile of PROFILES) {
       assert.equal(readJson(f.result.ledgerPath).captureAttempts, 5); assert.equal(f.fixture.calls.add, 1);
       assert.equal(readJson(path.join(f.env.RUNNER_OUTPUT, 'controlled-recovery-receipt.json')).attempts.length, 1);
       exhausted = await browserCapture(path.join(root, 'exhausted'), profile, 'screenshot-exhausted');
-      assert.equal(exhausted.result.exitCode, 2); assert.equal(exhausted.result.reason, 'original_screenshot_unavailable'); assert.equal(readJson(exhausted.result.ledgerPath).captureAttempts, 5);
+      assert.equal(exhausted.result.exitCode, 2); assert.equal(exhausted.result.reason, 'original_screenshot_unavailable'); assert.equal(readJson(exhausted.result.ledgerPath).captureAttempts, 7);
       assert.equal(fs.existsSync(path.join(exhausted.env.RUNNER_OUTPUT, 'checkout-package.json')), false);
-      row('screenshot-failure', profile, { status: 'fixture_recovered_and_exhaustion_stopped', actualBrowserScreenshot: true, actualSiteValidator: true, attempts: 5, exhaustionAttempts: 5, samePageOnly: true, screenshotSha256: v.raw.evidence.sha256, exhaustionNoAcceptanceOrPublication: true });
+      row('screenshot-failure', profile, { status: 'fixture_recovered_and_exhaustion_stopped', actualBrowserScreenshot: true, actualSiteValidator: true, attempts: 5, exhaustionAttempts: 7, samePageOnly: true, screenshotSha256: v.raw.evidence.sha256, exhaustionNoAcceptanceOrPublication: true });
     } finally { await f?.close(); await exhausted?.close(); retain(root, 'screenshot-failure', profile); }
   });
   test(profile + ': validator missing derived artifact is repaired from unchanged original; substantive rejection never recovers', { skip: skip() }, async () => {

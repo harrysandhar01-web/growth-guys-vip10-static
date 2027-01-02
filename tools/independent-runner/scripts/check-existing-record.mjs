@@ -26,8 +26,13 @@ const errors=[],surfaces=[];
 const first=await get('/api/current-record.json');
 const record=JSON.parse(first.bytes);
 if(record.code!==code || !verifiedStatus(record.status) || !record.record_reference || !Number.isFinite(Date.parse(record.observed_at)))throw Error('accepted_current_record_required');
-const fields=['code','status','record_reference','observed_at','product_name','quantity','subtotal_cad','discount_cad','total_cad','evidence_url','record_url'];
-if(expected) for(const field of fields) if(field==='status' ? !verifiedStatus(expected.status) : expected[field]!==record[field]) errors.push('source_mismatch:'+field);
+if (!expected || !/^[a-f0-9]{64}$/.test(expected.evidence_sha256 ?? '')) throw Error('accepted_source_and_digest_required');
+const fields=['code','status','record_reference','observed_at','product_name','quantity','subtotal_cad','discount_cad','total_cad','currency','shipping_cad','tax_cad','payment_method',
+  'currency_fee_discount_cad','payment_adjustment_label','published_at','evidence_url','record_url'];
+for(const field of fields) {
+  if(field==='status' ? !verifiedStatus(expected.status) : expected[field]!==record[field])
+    errors.push('source_mismatch:'+field);
+}
 assertRecordRoutes(record,profile,expected);
 for(const route of ['/api/current-record','/api/current-record/','/owner-records/current.json']) {
  try {const r=await get(route),obj=JSON.parse(r.bytes);for(const field of fields)if(obj[field]!==record[field])throw Error('alias_mismatch:'+field);surfaces.push({route,status:r.status,matched:true});}catch(e){errors.push(String(e.message));}

@@ -27,9 +27,12 @@ for (const file of pages) {
     if (!selectors.test(block.split('>')[0])) continue;
     assert(block.includes(date), file + ': stale current module date');
     assert(block.includes(record.record_url), file + ': stale current record link');
-    assert(!hasStaleDatedCopy(block) && !staleLegacyAmountPattern.test(block) && !/BPC-157/.test(block), file + ': stale current module field');
+    // A timestamp such as 20:07:45.001Z contains a legacy price substring.
+    // Exclude only the two ISO observation attributes from the amount scan.
+    const amountCopy = block.replace(/\sdata-observ(?:ed-at|ation-date)="\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|\+00:00)"/g, ' ');
+    assert(!hasStaleDatedCopy(block) && !staleLegacyAmountPattern.test(amountCopy) && !/BPC-157/.test(block), file + ': stale current module field');
     if (/current-record-refresh|verification-record-summary|search-evidence-module/.test(block.split('>')[0])) {
-      assert(block.includes(record.total_cad), file + ': current total missing');
+      assert(block.includes(record.discount_cad), file + ': current discount missing');
     }
   }
   if (baseline) {

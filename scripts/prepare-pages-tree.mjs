@@ -1,11 +1,38 @@
+import { linkPublishedPages } from './link-published-pages.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { projectPublicStatuses } from './public-verification-status.mjs';
+import { currentCheckoutFacts } from './current-checkout-facts.mjs';
 
 const source = path.resolve(process.argv[2] || 'public');
 const destination = path.resolve(process.argv[3] || '.pages-deploy');
 if (!fs.existsSync(source)) throw new Error('pages_source_missing');
+// The build clears its destination. Check both the supplied paths and
+// symlinked parents before touching any source evidence or prior output.
+function resolvedTree(directory) {
+  let parent = directory;
+  while (!fs.existsSync(parent)) {
+    const next = path.dirname(parent);
+    if (next === parent) throw Error('pages_tree_unresolved');
+    parent = next;
+  }
+  return path.resolve(fs.realpathSync(parent),path.relative(parent,directory));
+}
+function containsTree(parent, child) {
+  const relative = path.relative(parent,child);
+  return relative !== '..' && !relative.startsWith('..'+path.sep) && !path.isAbsolute(relative);
+}
+for (const [input,output] of [[source,destination],[resolvedTree(source),resolvedTree(destination)]]) {
+  if (containsTree(input,output) || containsTree(output,input)) throw Error('pages_source_output_overlap');
+}
+// cpSync preserves symlinks, including links under evidence. Refuse them
+// before sanitization can write through a copied link into an original.
+if (fs.lstatSync(source).isSymbolicLink() ||
+    fs.readdirSync(source, {recursive:true, withFileTypes:true}).some(entry => entry.isSymbolicLink())) {
+  throw Error('pages_linked_source');
+}
 // Validate all pinned fonts/current routes before copying or any output mutation.
 // The source is read-only; only four exact routes in the prepared tree change.
 const fontHelper = fileURLToPath(new URL('./self-host-current-fonts.py', import.meta.url));
@@ -31,15 +58,47 @@ const currentAnalytics = JSON.parse(execFileSync('python3', [
   '--site', 'vip10', '--public-dir', destination
 ], { encoding: 'utf8' }));
 
+// Supplement generated current projections only, from the exact original
+// observation. Accepted source JSON and every historical source remain read-only.
+const sourceCurrentFile = path.join(source, 'api/current-record.json');
+let currentCheckoutReference = null;
+if (fs.existsSync(sourceCurrentFile)) {
+  const current = JSON.parse(fs.readFileSync(sourceCurrentFile));
+  const facts = currentCheckoutFacts(source, current);
+  if (current.observation_type === 'checkout' && current.observed_at) {
+    currentCheckoutReference = current.record_reference;
+    for (const relative of ['api/current-record.json', 'owner-records/current.json', 'current-record.json',
+      'api/commercial-record.json', `owner-records/${current.record_reference}/record.json`]) {
+      const file = path.join(destination, relative);
+      if (!fs.existsSync(file)) continue;
+      const record = relative === 'api/commercial-record.json' ? {...current} : JSON.parse(fs.readFileSync(file));
+      if (record.record_reference !== current.record_reference) continue;
+      fs.writeFileSync(file, JSON.stringify({...record, ...facts}, null, 2) + '\n');
+    }
+    if (facts.payment_adjustment_label && current.currency_fee_discount_cad != null) {
+      const file = path.join(destination, `owner-records/${current.record_reference}/index.html`);
+      if (fs.existsSync(file)) {
+        const original = fs.readFileSync(file, 'utf8');
+        const previous = `a separate CAD $${current.currency_fee_discount_cad} ${current.payment_method} discount`;
+        const label = facts.payment_adjustment_label.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+        fs.writeFileSync(file, original.replace(previous, `a separate CAD $${current.currency_fee_discount_cad} ${label}`));
+      }
+    }
+  }
+}
+
 // Keep provenance in the accepted source records, but never ship operational IDs
-// or source fingerprints in public JSON projections.
+// or private source fingerprints in public JSON projections. Safe commercial
+// adjustments and payment labels remain public facts; source digests stay private.
 const privateProjectionFields = new Set([
   'source_task', 'evidence_event_key', 'source_record_reference', 'source_excerpt_url',
   'evidence_sha256', 'evidence_digest', 'evidence_digests', 'event_key',
   'declared_sha256', 'declared_hashes', 'declared_hash_match', 'sha256', 'hash',
   'source', 'record_source', 'browser_route', 'publication_phase', 'run_type',
   'payment_method_selected', 'payment_method_changed', 'payment_details_entered',
-  'order_submitted', 'owner', 'owner_instruction', 'browser_route_note'
+  'order_submitted', 'owner', 'owner_instruction', 'browser_route_note',
+  'owner_reason', 'reason', 'credentials', 'password', 'token', 'authorization',
+  'private_path', 'private_capture_path', 'time_source'
   , 'visible_other_adjustment', 'visibleOtherAdjustment', 'bitcoin_adjustment', 'bitcoinAdjustment',
   'payment_method', 'paymentMethod', 'payment_state', 'paymentState', 'timestamp_uncertainty',
   'method', 'scope', 'tax_scope', 'bitcoin_adjustment_cad'
@@ -81,7 +140,13 @@ function redactPrivateFields(value) {
     if (key === 'recordType' && typeof value[key] === 'string' && /checkout verification|checkout record/i.test(value[key])) {
       value[key] = 'Verified at checkout';
     }
-    if (privateProjectionFields.has(key)) {
+    // Retain only validated public values, never arbitrary payment/private text.
+    const safeCommercial =
+      (['bitcoin_adjustment_cad', 'bitcoin_adjustment', 'bitcoinAdjustment'].includes(key) && /^(?:0|[1-9]\d*)\.\d{2}$/.test(String(value[key]))) ||
+      (['payment_method', 'paymentMethod'].includes(key) && (
+        ['Bitcoin', 'Interac e-Transfer', 'Credit or Visa Debit', 'Credit Card', 'Visa Debit'].includes(value[key]) ||
+        value[key] === 'Card' && currentCheckoutReference !== null && [value.record_reference,value.recordReference].includes(currentCheckoutReference)));
+    if (privateProjectionFields.has(key) && !safeCommercial) {
       delete value[key];
       redactedProjectionFields[key] = (redactedProjectionFields[key] || 0) + 1;
     } else if (typeof value[key] === 'string') {
@@ -215,7 +280,9 @@ function ensureRecordMetadata(directory) {
     if (entry.isDirectory()) ensureRecordMetadata(file);
     else if (entry.isFile() && file.endsWith('.html') && file.includes(`${path.sep}owner-records${path.sep}`)) {
       let html = fs.readFileSync(file, 'utf8');
-      if (!/<meta\s+name=["']description["']/i.test(html) || !/<meta\s+property=["']og:url["']/i.test(html)) {
+      const hasDescription = /<meta\s+name=["']description["']/i.test(html);
+      const hasOgUrl = /<meta\s+property=["']og:url["']/i.test(html);
+      if (!hasDescription || !hasOgUrl) {
         const canonical = html.match(/<link\s+rel=["']canonical["']\s+href=["']([^"']+)["']/i)?.[1];
         if (!canonical) continue;
         const title = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() || 'Checkout verification record';
@@ -224,7 +291,7 @@ function ensureRecordMetadata(directory) {
         const code = html.match(/<strong>Code discount:<\/strong>\s*([^<]+)/i)?.[1]?.replace(/\s+/g, ' ').trim() || '';
         const description = `${title}${observed ? ` observed ${observed}` : ''}${product ? ` for ${product}` : ''}${code ? ` with a code discount of ${code}` : ''}.`;
         const safe = value => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-        const metadata = `<meta name="description" content="${safe(description.slice(0, 240))}"><meta property="og:url" content="${safe(canonical)}">`;
+        const metadata = `${hasDescription ? '' : `<meta name="description" content="${safe(description.slice(0, 240))}">`}${hasOgUrl ? '' : `<meta property="og:url" content="${safe(canonical)}">`}`;
         html = html.replace(/<\/head>/i, `${metadata}</head>`);
       }
       // If same-day legacy pages share a generic title, distinguish them by their visible observation time.
@@ -238,6 +305,13 @@ function ensureRecordMetadata(directory) {
 }
 ensureRecordMetadata(destination);
 
+// Reapply committed page-edit metadata and operational sitemap exclusions after
+// every source projector, including historical cart recovery; originals untouched.
+if (fs.existsSync(path.join(destination, 'CNAME')) && fs.existsSync(path.join(destination, 'sitemap.xml'))) {
+  const datesHelper = fileURLToPath(new URL('./project-page-modification-dates.py', import.meta.url));
+  execFileSync('python3', ['-B', '-c', 'import runpy,sys; runpy.run_path(sys.argv[1])["project"](sys.argv[2],sys.argv[3])',
+    datesHelper, destination, 'VIP10'], { encoding: 'utf8' });
+}
 
 // Regenerate the extensionless current-record alias from the sanitized JSON source.
 // This prevents stale alias bytes from surviving an otherwise clean deployment.
@@ -275,13 +349,7 @@ if (fs.existsSync(currentRecordJson)) {
 const manifestFile = path.join(destination, 'deployment-manifest.json');
 if (fs.existsSync(manifestFile) && fs.existsSync(path.join(destination, 'sitemap.xml'))) {
   const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
-  // Retain both operational pages and their routes, excluding only their sitemap entries.
-  const sitemapPath = path.join(destination, 'sitemap.xml');
-  const excluded = new Set(['https://growthguysvip10.ca/evidence-system-status/', 'https://growthguysvip10.ca/verification-ledger/']);
-  const sitemap = fs.readFileSync(sitemapPath, 'utf8').replace(/<url\b[^>]*>[\s\S]*?<\/url>/gi, block =>
-    excluded.has(block.match(/<loc>([^<]+)<\/loc>/i)?.[1].trim()) ? '' : block);
-  fs.writeFileSync(sitemapPath, sitemap);
-  const locCount = (sitemap.match(/<loc\b/gi) || []).length;
+  const locCount = (fs.readFileSync(path.join(destination, 'sitemap.xml'), 'utf8').match(/<loc\b/gi) || []).length;
   manifest.canonicalSnapshot = { ...(manifest.canonicalSnapshot || {}), publicRouteCount: locCount, sitemapUrlCount: locCount };
   fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + '\n');
 }
@@ -331,6 +399,8 @@ if (fs.existsSync(evidenceRoot)) {
     }
   }
 }
+linkPublishedPages(destination);
+
 const report = {
   status: 'sanitized_pages_tree',
   current_route_analytics: currentAnalytics,
@@ -357,5 +427,11 @@ function removePrivateArtifacts(directory) {
   }
 }
 removePrivateArtifacts(destination);
+// The final public boundary runs after every legacy text/index projector. It
+// does not mutate retained source records or original evidence bytes.
+report.verification_status_policy = projectPublicStatuses(source, destination);
+if (fs.existsSync(path.join(source, 'api/current-record.json'))) {
+  execFileSync(process.execPath, [fileURLToPath(new URL('./validate-public-verification-status.mjs', import.meta.url)), destination], {encoding:'utf8'});
+}
 fs.writeFileSync(path.join(path.dirname(destination), 'pages-deploy-receipt.json'), JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report));

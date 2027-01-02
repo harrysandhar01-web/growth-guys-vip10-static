@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { validateCheckoutPackage } from './validate-checkout-evidence.mjs';
+import { captureDateKey } from './validate-checkout-evidence-v2.mjs';
 
 const profile = process.env.SITE_PROFILE;
 const packagePath = process.env.EVIDENCE_PACKAGE;
@@ -33,6 +34,8 @@ for (const [key, value] of Object.entries({ profile, code: candidate.code, event
   if (validation[key] !== value) fail('official_validation_mismatch_' + key);
 }
 if (validation.observed_at !== candidate.observed_at) fail('official_validation_mismatch_observed_at');
+const manual = process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' && workflowName === 'Automated checkout acceptance (nonpublishing)';
+if (manual && (!Number.isFinite(Date.parse(process.env.ACCEPTANCE_RUN_CREATED_AT)) || Date.parse(candidate.observed_at) < Date.parse(process.env.ACCEPTANCE_RUN_CREATED_AT) || captureDateKey(candidate.observed_at) !== process.env.RUNNER_DATE)) fail('manual_live_original_timestamp_required');
 const receipt = {
   schemaVersion: 2,
   status: 'authoritative_acceptance',
@@ -50,6 +53,7 @@ const receipt = {
   acceptance_workflow_run_id: runId,
   acceptance_artifact_name: artifactName,
   acceptance_source_revision: sourceRevision,
+  ...(manual ? { acceptance_event_name: 'workflow_dispatch', acceptance_date_key: process.env.RUNNER_DATE, acceptance_run_created_at: process.env.ACCEPTANCE_RUN_CREATED_AT } : {}),
   owner: process.env.GITHUB_ACTOR,
   owner_reason: reason,
   accepted_at: new Date().toISOString(),
@@ -57,5 +61,5 @@ const receipt = {
   note: 'Nonpublishing acceptance receipt. Publication requires the exact successful authenticated GitHub Actions acceptance run and artifact.'
 };
 fs.mkdirSync(path.dirname(path.resolve(outputPath)), { recursive: true });
-fs.writeFileSync(outputPath, JSON.stringify(receipt, null, 2) + '\n');
+fs.writeFileSync(outputPath, JSON.stringify(receipt, null, 2) + '\n', { flag: 'wx' });
 console.log(JSON.stringify({ status: receipt.status, profile, code: candidate.code, event_key: candidate.event_key, package_sha256: packageSha256, acceptance_workflow_run_id: runId, publication_authorized: false }));

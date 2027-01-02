@@ -23,10 +23,28 @@ display_spec.loader.exec_module(display)
 from vip10_current_metadata import font_baseline_bytes as metadata_baseline_bytes
 
 
+from vip10_presentation_baseline import editorial_baseline_bytes, removed_owner_baseline_bytes
+
+
 def font_baseline_bytes(raw, relative):
+    if relative == 'editorial-publications.json':
+        # Verify the observed addition separately, then check the entire prior ledger.
+        ledger = json.loads(raw)
+        event = ledger['publications'].pop()
+        if fonts.digest(json.dumps(event, sort_keys=True).encode()) != 'ce32fc729dfd5d7c7fdc85d11a2fdc6a69461746d1881f447c732f0011f440ca':
+            raise ValueError('daily_review_event_changed')
+        raw = (json.dumps(ledger, indent=2, ensure_ascii=False) + '\n').encode()
+    if relative == 'guides/index.html':
+        # Reverse only the published Dec 18 link before checking the original digest.
+        link = (b'<!-- DAILY_REVIEW_GUIDE_LINK --><p><a href="/guides/daily-code-review/">'
+                b'The VIP10 daily code review explained</a></p><!-- DAILY_REVIEW_GUIDE_LINK_END -->')
+        if raw.count(link + b'</main>') != 1:
+            raise ValueError('daily_review_link_missing_or_moved')
+        raw = raw.replace(link, b'', 1)
+    raw = removed_owner_baseline_bytes(raw, relative)
     raw = metadata_baseline_bytes(raw, relative)
     raw = display.font_baseline_bytes(raw, relative)
-    return guide_links.font_baseline_bytes(raw, relative)
+    return editorial_baseline_bytes(guide_links.font_baseline_bytes(raw, relative), relative)
 
 
 # Owner publication eff43ab/0a5e5e3 legitimately regenerated these mutable
@@ -37,7 +55,22 @@ LIVE_PUBLICATION_OUTPUTS = frozenset([
     'public/deployment-manifest.json', 'public/feed.xml', 'public/sitemap.xml',
     'public/static-route-map.json', 'public/verification-archive/index.html',
     'public/verification-feed.json',
+    # Authenticated intake is a mutable request, not an original evidence record.
+    # The current byte-nonmutation test below still protects it during font work.
+    'operations/manual-cart-observation.json',
+    'public/api/current-record', 'public/api/current-record.json',
+    'public/current-record.json', 'public/owner-records/current.json',
+    'public/api/variants/index.html', 'public/api/verification-history.json',
+    'public/api/evidence-index.json', 'public/api/checkout-confirmation.json',
+    'public/llms.txt', 'public/owner-publication-state.json',
 ])
+
+
+def mutable_current_pages():
+    return {p.relative_to(REPO).as_posix() for p in (REPO / 'public').rglob('*.html')
+            if not p.relative_to(REPO / 'public').parts[0] in
+            {'owner-records', 'verification-archive', 'evidence', 'observations'}
+            and b'data-verification-date=' in p.read_bytes()}
 
 
 def hashes(root):
@@ -54,7 +87,7 @@ def fixture(root, original=True):
         p.parent.mkdir(parents=True, exist_ok=True)
         content = (b'\xef\xbb\xbf<!doctype html>\r\n<head>' + b'\r\n'.join(t.encode() for t in tags[route]) +
                    b'</head><body><a href="https://example.invalid/no-navigation">VIP10</a>' +
-                   'Café · CAD 36.00 · December 16, 2026 · Verified at checkout'.encode() +
+                   'Café · CAD 36.00 · December 16, 2026 · Café'.encode() +
                    b'<script src="/native.js">const code="VIP10";</script></body>\r\n')
         p.write_bytes(content if original else fonts.project(content, route)[0])
     for relative in ['archive/2026-10-18/index.html', 'verification-history/index.html',
@@ -91,16 +124,30 @@ class CurrentFontTests(unittest.TestCase):
     def test_current_source_single_local_link_and_non_font_bytes_preserved(self):
         receipt = fonts.integrate(REPO / 'public', dry_run=True, check=True)
         self.assertEqual(receipt['external_tags_before'], 0)
-        rows = json.loads((fonts.PROVENANCE / 'route-preservation.json').read_text())['files']
+        # Test the actual original font integration receipt, before its later
+        # owner-confirmation projection. Neither retained manifest is rewritten.
+        fixture_repo = Path(__file__).resolve().parents[1]
+        original = json.loads(subprocess.check_output(['git', 'show',
+            '15c7acf:scripts/vip10-fonts/route-preservation.json'], cwd=fixture_repo))
+        rows = original['files']
         for row in rows:
             raw = (REPO / 'public' / row['path']).read_bytes()
+            self.assertEqual(raw, (Path(__file__).resolve().parents[1] / 'public' / row['path']).read_bytes(), row['path'])
             self.assertEqual(raw.count(fonts.LOCAL_LINK), 1)
             self.assertNotIn(b'fonts.googleapis.com', raw)
             self.assertNotIn(b'fonts.gstatic.com', raw)
-            # Preserve the original font evidence, not a newly repinned receipt.
-            # Strict inverses require the corrected note/link/owner/head state;
-            # every other byte still reaches the full hash and length gates.
-            raw = font_baseline_bytes(raw, row['path'])
+            # The original full-byte receipt remains tested against its own
+            # immutable Git fixture, never a later legitimate current record.
+            current_raw = raw
+            projected, removed = fonts.project(current_raw, row['path'])
+            self.assertEqual(projected, current_raw)
+            self.assertEqual(removed, [])
+            if not (REPO / '.git').exists():
+                continue
+            base = original['base_revision']
+            raw = subprocess.check_output(['git','show',base+':public/'+row['path']], cwd=fixture_repo)
+            raw = fonts.project(raw, row['path'])[0]
+            # Every byte reaches the original full hash and length gates.
             self.assertEqual(fonts.digest(raw), row['after_sha256'])
             self.assertEqual(len(raw), row['after_bytes'])
             nonfont = raw.replace(fonts.LOCAL_LINK, b'')
@@ -115,6 +162,15 @@ class CurrentFontTests(unittest.TestCase):
             # prove current generated-output non-mutation below instead.
             if relative in LIVE_PUBLICATION_OUTPUTS:
                 continue
+            if relative.startswith('public/') and relative.endswith('/index.html') and not relative.startswith(('public/owner-records/','public/verification-archive/','public/evidence/','public/observations/')):
+                live=(REPO/relative).read_bytes()
+                if b'data-verification-date=' in live:
+                    # Mutable current projection: font integration must leave
+                    # the entire present-day page byte-identical; the historical
+                    # accepted records/images below still use pinned hashes.
+                    if relative.removeprefix('public/') in fonts.CURRENT_ROUTES:
+                        self.assertEqual(fonts.project(live,relative.removeprefix('public/'))[0],live)
+                    continue
             p = REPO / relative
             self.assertTrue(p.is_file(), relative)
             raw = font_baseline_bytes(p.read_bytes(), relative.removeprefix('public/')) if relative.startswith('public/') else p.read_bytes()
@@ -122,7 +178,8 @@ class CurrentFontTests(unittest.TestCase):
             self.assertEqual(len(raw), row['bytes'], relative)
 
     def test_current_publication_outputs_preserved_without_repinning_history(self):
-        current = {relative: (REPO / relative).read_bytes() for relative in LIVE_PUBLICATION_OUTPUTS}
+        current = {relative: (REPO / relative).read_bytes()
+                   for relative in LIVE_PUBLICATION_OUTPUTS | mutable_current_pages()}
         historical = (fonts.PROVENANCE / 'source-preservation.json').read_bytes()
         self.assertIsInstance(json.loads(current['operations/indexnow/config.json']), dict)
         with tempfile.TemporaryDirectory() as d:

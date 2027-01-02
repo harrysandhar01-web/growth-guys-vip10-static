@@ -4,7 +4,6 @@ import crypto from 'node:crypto';
 
 const CONFIG = { vip10: { code: 'VIP10', repository: 'harrysandhar01-web/growth-guys-vip10-static' }, growth10: { code: 'GROWTH10', repository: 'harrysandhar01-web/growth-guys-growth10-static' } };
 const ROUTE = 'GitHub Actions isolated anonymous Playwright context';
-const CLOUD_ROUTE = 'GitHub Actions with isolated anonymous cloud Playwright browser';
 const LOCAL_ROUTE = 'LOCALHOST CONTROLLED MERCHANT FIXTURE — NOT PRODUCTION';
 const localFixture = raw => raw.fixture === true && raw.provenance?.observationContext === LOCAL_ROUTE;
 function rehearsalOrigin(raw) {
@@ -17,7 +16,7 @@ function rehearsalOrigin(raw) {
   requireThat(origin.origin===marker.merchantOrigin && origin.protocol==='http:' && ['127.0.0.1','localhost','[::1]'].includes(origin.hostname), 'fixture_must_be_localhost');
   return origin.origin;
 }
-const routeFor = raw => localFixture(raw) ? LOCAL_ROUTE : raw.provenance?.merchantAccess?.executionHost?.kind === 'cloud_playwright' ? CLOUD_ROUTE : ROUTE;
+const routeFor = raw => localFixture(raw) ? LOCAL_ROUTE : ROUTE;
 const eventFor = (raw, profile, date, observed) => localFixture(raw) ? `${profile}-${date}-isolated-localhost-${observed.getTime()}` : `${profile}-${date}-github-${raw.provenance?.runId}-${raw.provenance?.runAttempt}-${observed.getTime()}`;
 const forbiddenActions = ['personal_details_entered', 'contact_details_entered', 'identity_entered', 'address_entered', 'payment_details_entered', 'order_submitted', 'payment_submitted'];
 const requireThat = (ok, why) => { if (!ok) throw new Error('checkout_evidence_invalid:' + why); };
@@ -27,12 +26,9 @@ const escapeHtml = value => String(value).replaceAll('&', '&amp;').replaceAll('<
 const decode = value => String(value).replace(/&#x([0-9a-f]+);/gi, (_, x) => String.fromCodePoint(parseInt(x, 16))).replace(/&#(\d+);/g, (_, x) => String.fromCodePoint(Number(x))).replace(/&nbsp;|&#160;/gi, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&times;/g, '×').replace(/&minus;/g, '−').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const plain = value => decode(String(value).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
 const exactDate = value => { const d = new Date(value); requireThat(typeof value === 'string' && Number.isFinite(d.getTime()) && d.toISOString() === value && d <= new Date(), 'exact_observation_timestamp'); return d; };
-// B.C.'s permanent UTC−7 rule is explicit, avoiding older hosted-runner ICU data.
 export function captureDateKey(value) {
   const d = new Date(value); requireThat(Number.isFinite(d.getTime()), 'invalid_date');
-  if (d.getTime() >= Date.parse('2026-03-08T10:00:00.000Z')) return new Date(d.getTime() - 7 * 3600000).toISOString().slice(0, 10);
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(d).map(p => [p.type, p.value]));
-  return `${parts.year}-${parts.month}-${parts.day}`;
+  return new Intl.DateTimeFormat('sv-SE', {timeZone:'America/Toronto'}).format(d);
 }
 const money = (value, label) => {
   requireThat(typeof value === 'string' && /^\d+\.\d{2}$/.test(value), label + '_CAD_format');
@@ -92,15 +88,7 @@ function validateProvenance(raw) {
     requireThat(p.source==='browser-runner' && p.fixture===true && p.anonymous===true && p.isolatedContext===true && p.githubActions===false && ['repository','workflow','runId','runAttempt','sourceRevision'].every(k=>p[k]===null), 'honest_local_fixture_provenance_required');
     return;
   }
-  if (routeFor(raw) === CLOUD_ROUTE) {
-    const access = p.merchantAccess;
-    requireThat(raw.fixture === false && p.fixture === false && access.authorized === true
-      && access.transport === 'anonymous_playwright' && access.merchantNetworkEnabled === true
-      && p.repository === CONFIG[raw.profileId]?.repository && p.workflow === '.github/workflows/automated-checkout-accept.yml'
-      && /^[a-f0-9]{64}$/.test(access.approvalSha256 || '') && /^[a-f0-9]{64}$/.test(access.executionHost.endpointSha256 || ''),
-      'cloud_browser_authorization_binding_required');
-  }
-  requireThat(p?.source === 'browser-runner' && p.observationContext === routeFor(raw) && p.anonymous === true && p.isolatedContext === true && p.githubActions === true, 'explicit_GitHub_anonymous_runner_provenance_required');
+  requireThat(p?.source === 'browser-runner' && p.observationContext === ROUTE && p.anonymous === true && p.isolatedContext === true && p.githubActions === true, 'explicit_GitHub_anonymous_runner_provenance_required');
   requireThat(/^harrysandhar01-web\/[a-zA-Z0-9_.-]+$/.test(p.repository || '') && /^\.github\/workflows\/[a-zA-Z0-9_.-]+\.ya?ml$/.test(p.workflow || '') && /^\d+$/.test(String(p.runId || '')) && /^\d+$/.test(String(p.runAttempt || '')) && /^[a-f0-9]{40}$/.test(p.sourceRevision || ''), 'GitHub_run_provenance_required');
   requireThat(!raw.fixture || (process.env.CHECKOUT_REHEARSAL === 'isolated-fixture-only' && fs.existsSync(path.join(process.cwd(), 'ISOLATED_CHECKOUT_REHEARSAL.json'))), 'fixture_not_allowed_in_production');
 }
@@ -188,7 +176,7 @@ export function prepareRunnerCapture(capturePath, output, profile) {
   const excerpt = excerptFor(raw, facts), excerptPath = profile + '-checkout-summary-excerpt.html';
   fs.writeFileSync(path.join(publicRoot, excerptPath), excerpt);
   const p = { schemaVersion: 2, profile, site: raw.code, code: raw.code, status: localFixture(raw)?'isolated_fixture_observation':'successful_merchant_observation', run_type: 'automated', browser_route: routeFor(raw),
-    merchant_url: raw.checkoutUrl, event_key: eventFor(raw,profile,captureDateKey(raw.observedAt),observed), evidence_date: captureDateKey(raw.observedAt), evidence_timezone: 'America/Vancouver', observed_at: raw.observedAt,
+    merchant_url: raw.checkoutUrl, event_key: eventFor(raw,profile,captureDateKey(raw.observedAt),observed), evidence_date: captureDateKey(raw.observedAt), evidence_timezone: 'America/Toronto', observed_at: raw.observedAt,
     previous_record_reference: raw.previous_record_reference ?? null, ...facts, product_url: raw.productUrl, currency: 'CAD', bitcoin_adjustment: '0.00', tax: null, tax_scope: 'no separate tax line displayed; no address entered',
     scope: raw.scope, payment_method: raw.payment_method, gateway: raw.gateway, payment_method_selected: raw.payment_method_selected, payment_method_changed: raw.payment_method_changed, code_application: raw.code_application, form_value_audit: raw.form_value_audit,
     original_screenshot: { path: raw.evidence.path, sha256: raw.evidence.sha256, capture_timestamp_ms: observed.getTime(), transformed: false },
@@ -206,7 +194,7 @@ export function validateCheckoutPackageV2(packagePath, profile) {
   requireThat(p.status === (localFixture(p)?'isolated_fixture_observation':'successful_merchant_observation') && p.run_type === 'automated' && p.browser_route === routeFor(p), 'GitHub_checkout_provenance_required');
   requireThat(p.merchant_url === (localFixture(p)?rehearsalOrigin(p):'https://growthguys.com')+'/checkout/' && p.currency === 'CAD' && Number.isSafeInteger(p.quantity) && p.quantity >= 1, 'merchant_currency_or_quantity');
   const observed = exactDate(p.observed_at);
-  requireThat(p.evidence_timezone === 'America/Vancouver' && captureDateKey(p.observed_at) === p.evidence_date, 'Vancouver_evidence_date');
+  requireThat(p.evidence_timezone === 'America/Toronto' && captureDateKey(p.observed_at) === p.evidence_date, 'Toronto_evidence_date');
   requireThat(p.event_key === eventFor(p,profile,p.evidence_date,observed), 'event_identity');
   const privateRoot = process.env.PRIVATE_CAPTURE_ROOT;
   requireThat(privateRoot && path.isAbsolute(privateRoot) && !privateRoot.split(path.sep).includes('public'), 'private_capture_root_required');
@@ -225,6 +213,7 @@ export function validateCheckoutPackageV2(packagePath, profile) {
   const previous = JSON.parse(fs.readFileSync('public/api/current-record.json'));
   requireThat(previous.code === cfg.code, 'previous_authoritative_site_record_mismatch');
   const alreadyCurrent = previous.evidence_event_key === p.event_key;
+  if (!alreadyCurrent && previous.observed_at) requireThat(captureDateKey(previous.observed_at) !== p.evidence_date, 'duplicate_toronto_checkout_day');
   if (alreadyCurrent) {
     requireThat(previous.run_type === 'automated' && previous.observed_at === p.observed_at && previous.evidence_sha256 === p.original_screenshot.sha256 && previous.product_name === p.product && previous.product_url === p.product_url && previous.quantity === p.quantity && previous.subtotal_cad === p.subtotal && previous.discount_cad === p.discount && previous.shipping_cad === p.shipping && previous.currency_fee_discount_cad === p.currency_fee_discount && previous.total_cad === p.total && previous.charge_usd === p.charge_usd && ['owner_accepted', 'published'].includes(previous.publication_phase), 'already_current_evidence_mismatch');
   } else requireThat(typeof previous.record_reference === 'string' && previous.record_reference.length > 0 && observed > new Date(previous.observed_at), 'new_observation_must_follow_authoritative_current_record');

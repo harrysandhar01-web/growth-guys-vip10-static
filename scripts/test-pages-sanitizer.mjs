@@ -9,13 +9,55 @@ try {
   const source = path.join(tmp, 'public');
   const out = path.join(tmp, 'deploy');
   fs.cpSync('public', source, { recursive: true });
+  const linked = path.join(tmp,'linked-source');
+  fs.symlinkSync(source,linked,'dir');
+  const original = fs.readFileSync(path.join(source,'api/current-record.json'));
+  for (const target of [source,tmp,path.join(source,'nested'),linked,path.join(linked,'new','deploy')]) {
+    assert.throws(()=>execFileSync(process.execPath,['scripts/prepare-pages-tree.mjs',source,target],{stdio:'pipe'}),
+      error=>error.stderr.toString().includes('pages_source_output_overlap'));
+    assert.deepEqual(fs.readFileSync(path.join(source,'api/current-record.json')),original);
+  }
+  // Keep these fixtures apart from the source and the actual build output.
+  const trial = path.join(tmp,'trial');
+  const prior = path.join(tmp,'prior');
+  const alias = path.join(tmp,'trial-alias');
+  fs.cpSync(source,trial,{recursive:true});
+  fs.mkdirSync(prior);
+  fs.writeFileSync(path.join(trial,'evidence','original'),'retained');
+  fs.writeFileSync(path.join(prior,'record'),'published');
+  fs.symlinkSync(trial,alias,'dir');
+  const rejectLink = input => {
+    assert.throws(()=>execFileSync(process.execPath,['scripts/prepare-pages-tree.mjs',input,prior],{stdio:'pipe'}),
+      error=>error.stderr.toString().includes('pages_linked_source'));
+    assert.equal(fs.readFileSync(path.join(trial,'evidence','original'),'utf8'),'retained');
+    assert.equal(fs.readFileSync(path.join(prior,'record'),'utf8'),'published');
+  };
+  fs.symlinkSync('original',path.join(trial,'evidence','copy'));
+  rejectLink(trial);
+  fs.symlinkSync('unavailable',path.join(trial,'missing'));
+  fs.unlinkSync(path.join(trial,'evidence','copy'));
+  rejectLink(trial);
+  rejectLink(alias);
+  const live=JSON.parse(fs.readFileSync(path.join(source,'api/current-record.json')));
+  if (live.verification_date_precision==='date' && !live.observed_at) {
+    // Restore the whole immutable commercial fixture, not a Dec 19 pointer
+    // mixed with Dec 20 projected HTML. Date-only sanitization has its own tests.
+    const archive=execFileSync('git',['archive','93a6ec969e4fa388a057e7503c93dc6d4f04e962','public'],{maxBuffer:64*1024*1024});
+    fs.rmSync(source,{recursive:true,force:true});
+    execFileSync('tar',['-x','-C',tmp],{input:archive});
+    const record=JSON.parse(fs.readFileSync(path.join(source,'owner-records/vip10-checkout-20261219041048-50445443359/record.json')));
+    for(const rel of ['api/current-record.json','owner-records/current.json'])fs.writeFileSync(path.join(source,rel),JSON.stringify(record));
+    fs.writeFileSync(path.join(source,'api/checkout-confirmation.json'),JSON.stringify({code:'VIP10',verification_date:'2026-12-19',status:'Verified at Checkout'}));
+    fs.writeFileSync(path.join(source,'owner-publication-state.json'),JSON.stringify({profile:'vip10',code:'VIP10',latest:record.record_reference,observedAt:record.observed_at,submittedAt:record.published_at}));
+    execFileSync('python3',['-B','scripts/project-existing-current-record.py','--public-dir',source],{stdio:'pipe'});
+  }
   const current = JSON.parse(fs.readFileSync(path.join(source, 'api/current-record.json'), 'utf8'));
   const acceptedFolder = current.evidence_url?.match(/\/evidence\/([^/]+)/)?.[1];
   assert.ok(acceptedFolder, 'fixture must contain accepted current evidence');
   const privateFields = {
     source_task: 'private-task-fixture', evidence_event_key: 'private-event-fixture',
     source_record_reference: 'private-source-record-fixture', source_excerpt_url: '/private/source.html',
-    evidence_sha256: 'private-evidence-hash-fixture', record_source: 'private-builder-fixture',
+    evidence_sha256: current.evidence_sha256, record_source: 'private-builder-fixture',
     event_key: 'private-index-event-fixture', declared_sha256: 'private-index-hash-fixture',
     sha256: 'private-file-hash-fixture', hash: 'private-hash-fixture', source: 'private-source-fixture'
   };
@@ -25,6 +67,7 @@ try {
   fs.writeFileSync(path.join(source, 'current-record.json'), JSON.stringify(stale));
   fs.writeFileSync(path.join(source, 'api/variants/index.html'), JSON.stringify({ schema_version: 1,
     ...privateFields, record_reference: stale.record_reference, observed_at: stale.observed_at,
+    verification_date: '2020-01-01', verification_date_precision: 'date',
     status: stale.status, record: stale }));
   const sourceBytes = new Map(['api/current-record.json', 'api/current-record', 'current-record.json',
     'api/variants/index.html'].map(file => [file, fs.readFileSync(path.join(source, file))]));
@@ -49,6 +92,8 @@ try {
       `${file} must match sanitized current-record bytes`);
   }
   const deployedVariants = JSON.parse(fs.readFileSync(path.join(out, 'api/variants/index.html'), 'utf8'));
+  assert.equal(deployedVariants.verification_date, deployedCurrent.verification_date);
+  assert.equal(deployedVariants.verification_date_precision, deployedCurrent.verification_date_precision);
   assert.deepEqual(deployedVariants.record, deployedCurrent, 'variants nested record is stale or unsanitized');
   assert.equal(deployedVariants.record_reference, deployedCurrent.record_reference, 'variants identity is stale');
   assert.equal(deployedVariants.observed_at, deployedCurrent.observed_at, 'variants original timestamp changed');
@@ -63,8 +108,29 @@ try {
   assert.equal(deployedCurrent.record_reference, current.record_reference, 'public record identity changed');
   assert.equal(deployedCurrent.observed_at, current.observed_at, 'original observation timestamp changed');
   assert.equal(deployedCurrent.evidence_url, current.evidence_url, 'authorized evidence reference changed');
-  for (const key of ['method', 'scope', 'browser_route', 'run_type', 'payment_method']) {
+  for (const key of ['method', 'scope', 'browser_route', 'run_type']) {
     assert.equal(Object.hasOwn(deployedCurrent, key), false, `operational field ${key} leaked into deployment`);
+  }
+  // Compare against the accepted source, so a field stripped everywhere cannot pass.
+  if (['Bitcoin', 'Interac e-Transfer', 'Credit or Visa Debit', 'Credit Card', 'Visa Debit', 'Card'].includes(current.payment_method)) {
+    assert.equal(deployedCurrent.payment_method, current.payment_method, 'safe commercial payment label lost');
+    const read = relative => JSON.parse(fs.readFileSync(path.join(out,relative),'utf8'));
+    const ref = current.record_reference;
+    for (const file of ['owner-records/current.json', 'owner-records/'+ref+'/record.json']) {
+      const row = read(file);
+      assert.equal(row.record_reference,ref,file);
+      assert.equal(row.payment_method,current.payment_method,file);
+    }
+    const history = read('api/verification-history.json').records.filter(row=>row.record_reference===ref);
+    assert.equal(history.length,1);
+    assert.equal(history[0].payment_method,current.payment_method);
+    for (const file of ['verification-feed.json','api/verification-feed.json']) {
+      const feed = read(file);
+      const rows = feed.records.filter(row=>row.recordReference===ref);
+      assert.equal(rows.length,1,file);
+      for (const row of [...rows,...Object.values(feed.health).filter(row=>row?.recordReference===ref)])
+        assert.equal(row.paymentMethod ?? row.payment_method,current.payment_method,file);
+    }
   }
   const publicText = fs.readFileSync(path.join(out, 'api/current-record.json'), 'utf8').toLowerCase();
   for (const term of ['manual verification', 'automated verification', 'laptop verification', 'operator', 'connected-laptop', 'internal approval', 'supervisor', 'workflow', 'documented checkout']) {
