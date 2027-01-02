@@ -5,11 +5,10 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 const origin = 'https://growthguysvip10.ca';
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
-export function vancouverDate(value) {
+export function torontoDate(value) {
   const at = new Date(value);
   if (!Number.isFinite(+at)) throw new Error('invalid_observed_at');
-  // Declared permanent UTC-07 policy; no host ICU seasonal drift.
-  return new Date(+at - 7 * 3600000).toISOString().slice(0, 10);
+  return new Intl.DateTimeFormat('sv-SE', {timeZone:'America/Toronto'}).format(at);
 }
 export function assessFreshCheckout({ expectedDate, expected, current, detail, home, archive, feed, evidenceHash, aliases = [] }) {
   const failures = [];
@@ -17,7 +16,7 @@ export function assessFreshCheckout({ expectedDate, expected, current, detail, h
   if (!/^\d{4}-\d{2}-\d{2}$/.test(expectedDate || '') || !Number.isFinite(Date.parse(expectedDate + 'T00:00:00Z'))) fail('valid_required_date_missing');
   for (const [label, record] of [['current', current], ['detail', detail], ...aliases.map((r, i) => ['alias_' + i, r])]) {
     if (!record || record.code !== 'VIP10' || record.status !== 'Verified at checkout' || record.observation_type !== 'checkout') { fail(label + ':successful_checkout_missing'); continue; }
-    try { if (vancouverDate(record.observed_at) !== expectedDate) fail(label + ':stale_checkout_date'); } catch { fail(label + ':observation_timestamp_missing'); }
+    try { if (torontoDate(record.observed_at) !== expectedDate) fail(label + ':stale_checkout_date'); } catch { fail(label + ':observation_timestamp_missing'); }
     for (const field of ['record_reference', 'observed_at', 'evidence_url', 'product_name', 'quantity', 'subtotal_cad', 'discount_cad', 'total_cad']) if (expected?.[field] == null || record[field] !== expected[field]) fail(label + ':projection_mismatch:' + field);
   }
   if (!expected || !/^[a-f0-9]{64}$/.test(expected.evidence_sha256 || '') || evidenceHash !== expected.evidence_sha256) fail('original_evidence_hash_missing_or_mismatch');
@@ -27,7 +26,7 @@ export function assessFreshCheckout({ expectedDate, expected, current, detail, h
   if (aliases.length !== 3) fail('required_aliases_missing');
   return { status: failures.length ? 'required_checkout_not_current' : 'fresh_checkout_publication_confirmed', site: 'VIP10', required_date: expectedDate, record_reference: current?.record_reference || null, observed_at: current?.observed_at || null, failures, daily_checkout_acceptance_claimed: false };
 }
-export async function verifyPublicationFreshness({ expectedDate = vancouverDate(new Date()), publicRoot = path.resolve('public'), request = fetch } = {}) {
+export async function verifyPublicationFreshness({ expectedDate = torontoDate(new Date()), publicRoot = path.resolve('public'), request = fetch } = {}) {
   const expected = JSON.parse(fs.readFileSync(path.join(publicRoot, 'api/current-record.json')));
   if (!/^\/owner-records\/vip10-[A-Za-z0-9_-]+\/$/.test(expected.record_url || '') || !/^\/evidence\/[A-Za-z0-9_.\/-]+\.(?:png|jpe?g|webp)$/.test(expected.evidence_url || '')) throw new Error('exact_same_site_record_and_original_evidence_required');
   const get = async route => {

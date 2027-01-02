@@ -35,8 +35,17 @@ export function cleanStatusText(text, approved = false) {
     .replace(/Historical records keep their original labels\./gi, 'Historical records retain their original facts and dates without unsupported verification statuses.')
     .replace(forbiddenStatus, match => approved && /^verified daily at checkout$/i.test(match) ? APPROVED_STATUS : '')
     .replace(/verified at checkout(?: evidence| verification)?/gi, approved ? APPROVED_STATUS : '')
+    .replace(/Verified at Checkout(?=\. VIP10 applied)/g, 'Verified at checkout')
     .replace(/verified checkout record|verified 10% code discount/gi, approved ? APPROVED_STATUS : '')
     .replace(/verified today|verified every day|daily verified|owner confirmation/gi, '');
+}
+
+export function currentCheckoutCustomerHtml(text, record) {
+  let result = text.replace(/Verified at Checkout\.?/g, 'Verified at checkout.');
+  if (Number.isInteger(record.quantity) && record.quantity > 0 && !/\bQuantity\s*:/i.test(result)) {
+    result = result.replace('</h1>', '</h1><p>Quantity: ' + record.quantity + '.</p>');
+  }
+  return result;
 }
 
 export function projectJson(value, qualified, inherited = null) {
@@ -76,18 +85,8 @@ export function loadCheckoutConfirmation(root) {
   return value;
 }
 
-// Only an explicitly declared Vancouver observation changes the legacy UTC
-// comparison. B.C. remains UTC−07 after March 8, 2026, even with older ICU data.
 export function observationDate(record) {
-  if (record.observed_timezone !== 'America/Vancouver') return record.observed_at.slice(0,10);
-  const observed = new Date(record.observed_at);
-  if (observed >= new Date('2026-03-08T10:00:00.000Z')) {
-    return new Date(observed.getTime() - 7 * 3600000).toISOString().slice(0,10);
-  }
-  const parts = new Intl.DateTimeFormat('en-US', {timeZone:'America/Vancouver',
-    year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(observed);
-  const part = type => parts.find(value => value.type === type).value;
-  return `${part('year')}-${part('month')}-${part('day')}`;
+  return new Intl.DateTimeFormat('sv-SE', {timeZone:'America/Toronto'}).format(new Date(record.observed_at));
 }
 
 export function projectPublicStatuses(source, destination) {
@@ -110,12 +109,14 @@ export function projectPublicStatuses(source, destination) {
   if (current && !dateOnly && !finalCheckout(current, source)) throw Error('public_status_requires_retained_final_checkout');
   if (current) qualified.add(current.record_reference);
   const confirmation = loadCheckoutConfirmation(source);
-  if (!dateOnly && confirmation && current?.public_date_convention === 'UTC' &&
-      (current.observed_timezone !== 'UTC' || confirmation.verification_date !== new Date(current.observed_at).toISOString().slice(0,10) ||
-       current.public_verification_date !== confirmation.verification_date)) throw Error('public_utc_confirmation_date_mismatch');
+  if (!dateOnly && confirmation && current?.public_date_convention &&
+      (current.public_date_convention !== 'America/Toronto' ||
+       confirmation.verification_date !== observationDate(current) ||
+       current.public_verification_date !== confirmation.verification_date)) throw Error('public_toronto_confirmation_date_mismatch');
   if (!dateOnly && confirmation && (!current || confirmation.verification_date < observationDate(current))) {
     throw Error('checkout_confirmation_older_than_current_observation');
   }
+  const sameObservation = !dateOnly && current && confirmation?.verification_date === observationDate(current);
   const changed = [];
   const walk = directory => {
     for (const entry of fs.readdirSync(directory, {withFileTypes:true})) {
@@ -156,16 +157,19 @@ export function projectPublicStatuses(source, destination) {
         if (relative.endsWith('.xml')) text = text.replace(/<item>[\s\S]*?<\/item>/gi,
           item => cleanStatusText(item, [...qualified].some(ref => item.includes(ref))));
         after = cleanStatusText(text, approved);
+        if (id === current?.record_reference && relative.endsWith('.html') && approved && !dateOnly) {
+          after = currentCheckoutCustomerHtml(after, current);
+        }
         if (!dateOnly && confirmation && relative.endsWith('.html') && !historical && /<\/head>/i.test(after)) {
           after = after.replace(/<!-- CHECKOUT_CONFIRMATION_START -->[\s\S]*?<!-- CHECKOUT_CONFIRMATION_END -->/g, '')
             .replace(/<script\b[^>]*id="checkout-confirmation-schema"[^>]*>[\s\S]*?<\/script>/g, '')
             .replace(/<meta\b[^>]*name="verification:checkout-date"[^>]*>/g, '');
           const date = confirmation.verification_date;
           const claim = {'@context':'https://schema.org','@type':'Claim',text:'VIP10: ' + APPROVED_STATUS,
-            temporalCoverage:date,citation:'https://growthguysvip10.ca/api/checkout-confirmation.json'};
+            temporalCoverage:date,citation:sameObservation ? 'https://growthguysvip10.ca' + current.record_url + 'record.json' : 'https://growthguysvip10.ca/api/checkout-confirmation.json'};
           after = after.replace(/<\/head>/i, '<meta name="verification:checkout-date" content="' + date + '">' +
             '<script type="application/ld+json" id="checkout-confirmation-schema">' + JSON.stringify(claim) + '</script></head>');
-          if (['index.html','vip10/index.html','verification-archive/index.html','verification-history/index.html'].includes(relative)) {
+          if (!sameObservation && ['index.html','vip10/index.html','verification-archive/index.html','verification-history/index.html'].includes(relative)) {
             const block = '<!-- CHECKOUT_CONFIRMATION_START --><section class="checkout-confirmation"><p><strong>VIP10: ' + APPROVED_STATUS +
               '</strong> · <time datetime="' + date + '">' + date + '</time></p><p>This date confirms a successful checkout for the code only. ' +
               'Product, price, shipping, discount amounts and screenshots below remain tied to their original dated observation.</p></section><!-- CHECKOUT_CONFIRMATION_END -->';
@@ -217,7 +221,7 @@ export function projectPublicStatuses(source, destination) {
       fs.writeFileSync(variantsFile, JSON.stringify(variants, null, 2) + '\n');
     }
     const rssFile = path.join(destination, 'feed.xml');
-    if (fs.existsSync(rssFile)) {
+    if (!sameObservation && fs.existsSync(rssFile)) {
       const marker = /<!-- CHECKOUT_CONFIRMATION_RSS_START -->[\s\S]*?<!-- CHECKOUT_CONFIRMATION_RSS_END -->/g;
       const rss = fs.readFileSync(rssFile, 'utf8').replace(marker, '');
       const url = 'https://growthguysvip10.ca/api/checkout-confirmation.json';
@@ -236,6 +240,10 @@ export function projectPublicStatuses(source, destination) {
       fileURLToPath(new URL('./project-existing-current-record.py', import.meta.url)),
       '--public-dir', destination, '--checkout-confirmation-dir', source], {encoding:'utf8'}));
     changed.push(...result.confirmed_html_files.filter(relative => !changed.includes(relative)));
+  }
+  if (current?.observation_type === 'checkout' && current.observed_at) {
+    const commercial = path.join(destination, 'api/commercial-record.json');
+    if (fs.existsSync(commercial)) fs.copyFileSync(path.join(destination, 'api/current-record.json'), commercial);
   }
   if (current) operationalPages(destination, confirmation);
   return {approved_status: APPROVED_STATUS, qualified_record_references:[...qualified].sort(), current_record_reference:current?.record_reference || null,

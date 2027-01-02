@@ -15,6 +15,7 @@ import argparse
 import json
 import re
 import sys
+import subprocess
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from vip10_reader_content import (IDENTITY_PAGES, PRIMARY_PAGES, HOME_HEADING,
                                  VIP_HEADING, description, reader_section, identity_section)
@@ -254,41 +255,24 @@ class Projection:
         self.record, self.state, self.relative = record, state, relative
         self.checkout = record.get('observation_type') == 'checkout' or record['status'] == 'Verified at checkout'
         observed_utc = datetime.fromisoformat(record['observed_at'].replace('Z', '+00:00'))
-        vancouver = record.get('observed_timezone') == 'America/Vancouver'
-        if vancouver:
-            # BC remains at UTC−07 after the March 8, 2026 transition. Older
-            # system tzdata incorrectly returns PST for later winters.
-            zone = (timezone(timedelta(hours=-7))
-                    if observed_utc >= datetime(2026, 3, 8, 10, tzinfo=timezone.utc)
-                    else ZoneInfo('America/Vancouver'))
-            self.observed = observed_utc.astimezone(zone)
-            date_observed = self.observed
-        elif record.get('observed_timezone') == 'UTC':
-            self.observed = observed_utc.astimezone(timezone.utc)
-            date_observed = self.observed
-        else:
-            self.observed = observed_utc.astimezone(ZoneInfo('America/Toronto'))
-            date_observed = observed_utc  # Preserve the historical VIP UTC date.
+        self.observed = observed_utc.astimezone(ZoneInfo('America/Toronto'))
+        date_observed = self.observed
         self.date = f'{date_observed:%B} {date_observed.day}, {date_observed.year}'
         zone_label = f'{self.observed:%Z}'
-        if vancouver:
-            offset = self.observed.strftime('%z').replace('-', '−')
-            zone_label = f'Vancouver (UTC{offset[:3]}:{offset[3:]})'
         self.manual = record.get('run_type') in ('manual', 'checkout') and record.get('observed_time_precision') == 'minute'
         minute_only = record.get('observed_time_precision') == 'minute'
         seconds = '' if minute_only else f':{self.observed.second:02d}'
         precision = ' (approx.)' if minute_only else ''
         self.time = f"{self.date} at {self.observed.hour % 12 or 12}:{self.observed.minute:02d}{seconds} {'a.m.' if self.observed.hour < 12 else 'p.m.'} {zone_label}{precision}"
-        # A UTC date and Toronto wall-clock date can differ. Never combine them.
-        if not vancouver:
-            local_date = f'{self.observed:%B} {self.observed.day}, {self.observed.year}'
-            self.time = f"{local_date} at {self.observed.hour % 12 or 12}:{self.observed.minute:02d}{seconds} {'a.m.' if self.observed.hour < 12 else 'p.m.'} {zone_label}{precision}"
         self.product = record['product_name']
         self.subtotal = self.amount('subtotal_cad')
         self.discount = self.amount('discount_cad')
         self.total = self.amount('total_cad')
         self.method = 'Verified at checkout' if self.checkout else ('Checkout verification' if record['method'] == 'Automated laptop checkout verification' else record['method'])
         self.status = record['status']
+        self.payment_label = record.get('payment_adjustment_label') or (
+            'Interac e-Transfer discount' if record.get('payment_method') == 'Interac e-Transfer'
+            else 'Payment discount')
         self.scope = record['scope'].replace('Automated verification stopped at the checkout/payment screen.', 'Checked before payment.')
         self.evidence_note = SCREENSHOT_LIMITATION_NOTE if record['record_reference'] == SCREENSHOT_LIMITATION_REF else None
         self.benefit = f'VIP10 saved CAD {self.discount} (10%) on {self.product}.'
@@ -302,8 +286,7 @@ class Projection:
             if self.shipping is not None:
                 self.breakdown += f' + CAD {self.shipping} shipping'
             if self.adjustment is not None:
-                label = (record.get('payment_adjustment_label') or 'payment-method').removesuffix(' discount')
-                self.breakdown += f' − CAD {self.adjustment} separate {label} discount'
+                self.breakdown += f' − CAD {self.adjustment} {self.payment_label}'
             if self.bitcoin is not None and Decimal(self.bitcoin) > 0:
                 self.breakdown += f' − CAD {self.bitcoin} Bitcoin discount'
             total_label = 'estimated total' if record.get('estimated_total') else 'displayed total'
@@ -314,6 +297,18 @@ class Projection:
             self.summary = f'VIP10: 10% off {self.product}, cart observed {self.date}. CAD {self.total} displayed total.'
         self.title = ''
         self.description = ''
+        self.customer_summary = f'Verified at checkout. VIP10 applied CAD {self.discount} off {self.product}'
+        if record.get('quantity') is not None:
+            self.customer_summary += f", quantity {record['quantity']}"
+        self.customer_summary += f', priced at CAD {self.subtotal}.'
+        if self.adjustment is not None:
+            self.customer_summary += f' Payment discount: {self.payment_label}, CAD {self.adjustment}.'
+        if self.bitcoin is not None and Decimal(self.bitcoin) > 0:
+            self.customer_summary += f' Payment discount: Bitcoin discount, CAD {self.bitcoin}.'
+        if self.checkout and self.shipping is not None:
+            self.customer_summary += f' Shipping: CAD {self.shipping}.'
+        self.customer_summary += f' Total: CAD {self.total}. Verified {self.date}'
+        self.customer_summary += '.'
         self.answers = {
             'What is the Growth Guys discount code?': self.benefit + ' ' + self.summary,
             'What does verified at checkout mean here?': f'{self.method} retained the code response, item, discount and displayed checkout amounts on {self.time}. {self.scope} This is evidence for that session, not a guarantee for every product or future checkout.',
@@ -373,7 +368,7 @@ class Projection:
     def payment_highlight(self):
         items = []
         if self.adjustment is not None and Decimal(self.adjustment) > 0:
-            items.append('Interac e-Transfer savings: CAD ' + self.adjustment)
+            items.append(self.payment_label + ': CAD ' + self.adjustment)
         if self.bitcoin is not None and Decimal(self.bitcoin) > 0:
             items.append('Bitcoin savings: CAD ' + self.bitcoin)
         if not items:
@@ -392,7 +387,8 @@ class Projection:
             evidence_note = [el('p', self.evidence_note, className='evidence-scope-note')] if self.evidence_note else []
             node.put(el('div',
                         el('h2', 'Growth Guys promo code: VIP10', **({'id': heading_id} if heading_id else {})),
-                        el('p', el('strong', 'Code: VIP10'), ' · Product: ', self.product, ' · Discount: CAD ', self.discount, ' (10%) · Verified: ', self.date, '.'),
+                        (el('p', self.customer_summary) if self.checkout else
+                         el('p', el('strong', 'Code: VIP10'), ' · Product: ', self.product, ' · Discount: CAD ', self.discount, ' (10%) · Verified: ', self.date, '.')),
                         *self.payment_highlight(),
                         *evidence_note,
                         el('div', el('a', 'View dated VIP10 record', href=self.record['record_url'], style='min-height:48px;display:inline-flex;align-items:center'),
@@ -404,7 +400,8 @@ class Projection:
         heading = el('h2', 'VIP10: 10% item discount verified at checkout' if self.checkout else 'VIP10: dated cart discount evidence', **({'id': heading_id} if heading_id else {}))
         evidence_note = [el('p', self.evidence_note, className='evidence-scope-note')] if self.evidence_note else []
         node.put(el('div', heading,
-                    el('p', el('strong', 'Code: VIP10'), ' · Product: ', self.product, ' · Discount: CAD ', self.discount, ' (10%) · Verified: ', self.date, '.'),
+                    (el('p', self.customer_summary) if self.checkout else
+                     el('p', el('strong', 'Code: VIP10'), ' · Product: ', self.product, ' · Discount: CAD ', self.discount, ' (10%) · Verified: ', self.date, '.')),
                     *self.payment_highlight(),
                     *evidence_note,
                     el('div', *links, className='reader-notice-links'),
@@ -423,6 +420,10 @@ class Projection:
                 raise ValueError('neutral_current_webpage_schema_drift:' + self.relative)
             return result  # Page identity only; never invent a verification/date event.
         kind = result.get('@type')
+        if kind == 'Claim' and str(result.get('text', '')).startswith('VIP10:') and self.checkout:
+            result.update(text=self.customer_summary,
+                          temporalCoverage=self.observed.date().isoformat(),
+                          citation=HOST + self.record['record_url'] + 'record.json')
         if kind in ('WebSite', 'Organization') and str(result.get('url', '')).rstrip('/') == HOST:
             result['name'] = re.sub(r'\s*·\s*\d{4}$', '', str(result.get('name', 'The VIP10 Verification Desk')))
         if kind in ('WebPage', 'Article', 'WebSite') and self.relative not in IDENTITY_PAGES:
@@ -922,7 +923,7 @@ def refresh_archive_coverage(public, dry_run=False):
         if not raw:
             continue
         try:
-            day = datetime.fromisoformat(raw.replace('Z', '+00:00')).astimezone(timezone(timedelta(hours=-7))).date()
+            day = datetime.fromisoformat(raw.replace('Z', '+00:00')).astimezone(ZoneInfo('America/Toronto')).date()
         except ValueError:
             continue
         observed.setdefault(day.isoformat(), item)
@@ -975,6 +976,11 @@ CONFIRMED_MODULES = MODULES | {'promo-proof-card', 'verified-at-checkout', 'hero
 CONFIRMED_STATUS = 'Verified at Checkout'
 
 
+def current_observation_date(record):
+    observed = datetime.fromisoformat(record['observed_at'].replace('Z', '+00:00'))
+    return observed.astimezone(ZoneInfo('America/Toronto')).date().isoformat()
+
+
 def project_checkout_confirmation(original, confirmation, record):
     """Project a code-only date, never redate the commercial observation.
 
@@ -987,6 +993,7 @@ def project_checkout_confirmation(original, confirmation, record):
     date = f'{accepted:%B} {accepted.day}, {accepted.year}'
     observation = Projection(record, {'latest': record['record_reference']}, 'index.html')
     historical = 'Original commercial observation: '
+    same_observation = observation.observed.date().isoformat() == confirmation['verification_date']
 
     def status_line():
         return el('p', el('strong', 'VIP10: ' + CONFIRMED_STATUS), ' · Last verified: ',
@@ -1004,8 +1011,13 @@ def project_checkout_confirmation(original, confirmation, record):
         if isinstance(value, list):
             return [schema(item) for item in value]
         if isinstance(value, dict):
+            if same_observation and value.get('@type') == 'Claim' and str(value.get('text', '')).startswith(('VIP10:', 'Verified at checkout.', 'Verified at Checkout.')):
+                value = dict(value, temporalCoverage=confirmation['verification_date'],
+                             citation=HOST + record['record_url'] + 'record.json')
             return {key: schema(item) for key, item in value.items()}
         if isinstance(value, str):
+            if same_observation:
+                return value
             value = value.replace(old_summary, new_summary)
             value = value.replace('Current VIP10 checkout evidence · ' + observation.date,
                                   'Original VIP10 checkout observation · ' + observation.date)
@@ -1035,6 +1047,24 @@ def project_checkout_confirmation(original, confirmation, record):
         if classes & CONFIRMED_MODULES:
             node.props['data-verification-date'] = confirmation['verification_date']
             node.props['data-observation-date'] = record['observed_at']
+        if same_observation:
+            if 'verified-at-checkout' in classes:
+                node.put(el('strong', CONFIRMED_STATUS),
+                         el('span', 'Last verified: ' + date, className='verified-date'),
+                         el('span', observation.time, className='verified-timestamp'),
+                         el('em', 'View record'))
+                return
+            if 'hero-deck' in classes:
+                node.put('VIP10: ' + CONFIRMED_STATUS + ' on ' + date + '. ' + observation.customer_summary)
+                return
+            node.props['children'] = [x for x in node.children if not (
+                isinstance(x, Element) and 'original-commercial-date' in x.classes)]
+            for child in node.children:
+                if isinstance(child, Element):
+                    visit(child)
+            if classes & (MODULES | {'promo-proof-card'}) and not classes & {'btc-savings-notice'}:
+                node.props['children'].insert(0, status_line())
+            return
         if 'verified-at-checkout' in classes:
             node.put(el('strong', CONFIRMED_STATUS),
                      el('span', 'Last verified: ' + date, className='verified-date'),
@@ -1128,7 +1158,10 @@ def project_confirmed_public_html(public, source):
             not re.fullmatch(r'\d{4}-\d{2}-\d{2}', confirmation['verification_date'])):
         raise ValueError('invalid_public_checkout_confirmation')
     datetime.fromisoformat(confirmation['verification_date'])
-    record = json.loads((source / 'api/current-record.json').read_text())
+    record = json.loads(subprocess.check_output([
+        'node', str(Path(__file__).with_name('current-checkout-facts.mjs')), str(source)
+    ], text=True))
+    same_observation = Projection(record, {'latest': record['record_reference']}, 'index.html').observed.date().isoformat() == confirmation['verification_date']
     changed = []
     accepted_date = confirmation['verification_date']
 
@@ -1147,6 +1180,9 @@ def project_confirmed_public_html(public, source):
             block = match.group(0)
             block = re.sub(r'("temporalCoverage"\s*:\s*")[^"]*(")',
                            lambda m: m[1] + accepted_date + m[2], block)
+            if same_observation:
+                block = re.sub(r'("citation"\s*:\s*")[^"]*(")',
+                               lambda m: m[1] + HOST + record['record_url'] + 'record.json' + m[2], block)
             return block
         return re.sub(r'<script\b[^>]*id="checkout-confirmation-schema"[^>]*>.*?</script>',
                       sync_schema, text, flags=re.IGNORECASE | re.DOTALL)
@@ -1177,6 +1213,8 @@ def validate_confirmed_public_html(public, confirmation):
     """Inspect individual current fields, not presence of a date anywhere on a page."""
     accepted = datetime.fromisoformat(confirmation['verification_date'])
     date = f'{accepted:%B} {accepted.day}, {accepted.year}'
+    record = json.loads((public / 'api/current-record.json').read_text())
+    same_observation = current_observation_date(record) == confirmation['verification_date']
     checked = 0
     def check_text(text, label):
         for match in re.finditer(r'(?:Last verified:\s*|' + CONFIRMED_STATUS + r'(?:\s+on|\s*·)?\s+|Current VIP10 checkout evidence\s*·\s*)((?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4}|\d{4}-\d{2}-\d{2})', text):
@@ -1222,7 +1260,7 @@ def validate_confirmed_public_html(public, confirmation):
                     spans = {next(iter(x.classes), ''): plain(x) for x in node.children if isinstance(x, Element) and x.tag == 'span'}
                     if spans.get('verified-date') != 'Last verified: ' + date:
                         raise ValueError('current_html_badge_date_mismatch:' + label)
-                    if not spans.get('verified-timestamp', '').startswith('Original commercial observation: '):
+                    if not same_observation and not spans.get('verified-timestamp', '').startswith('Original commercial observation: '):
                         raise ValueError('current_html_badge_observation_unscoped:' + label)
                 elif 'hero-deck' in node.classes:
                     if not plain(node).startswith('VIP10: ' + CONFIRMED_STATUS + ' on ' + date + '.'):
@@ -1231,7 +1269,7 @@ def validate_confirmed_public_html(public, confirmation):
                     status = [x for x in node.children if isinstance(x, Element) and 'current-checkout-confirmation' in x.classes]
                     if len(status) != 1 or plain(status[0]) != 'VIP10: ' + CONFIRMED_STATUS + ' · Last verified: ' + date:
                         raise ValueError('current_html_status_date_mismatch:' + label)
-            if node.classes & {'promo-proof-label'} and not plain(node).startswith('Original checkout snapshot · '):
+            if not same_observation and node.classes & {'promo-proof-label'} and not plain(node).startswith('Original checkout snapshot · '):
                 raise ValueError('current_html_snapshot_observation_unscoped:' + label)
             # Detect uninstrumented/new stale claims too. An original observation
             # may carry a timestamp, but never "Last verified" or a current status.
@@ -1259,9 +1297,10 @@ def main():
             raise ValueError('confirmed_public_projection_dry_run_not_supported')
         project_confirmed_public_html(public, args.checkout_confirmation_dir.resolve())
         return
-    record = json.loads((public / 'api/current-record.json').read_text())
+    record = json.loads(subprocess.check_output([
+        'node', str(Path(__file__).with_name('current-checkout-facts.mjs')), str(public)
+    ], text=True))
     if record.get('verification_date_precision') == 'date' and not record.get('observed_at'):
-        import subprocess
         if args.dry_run:
             raise ValueError('date_only_projection_dry_run_not_supported')
         subprocess.run(['node', str(Path(__file__).with_name('project-owner-date-only.mjs')), str(public)], check=True)
@@ -1282,13 +1321,21 @@ def main():
         if not args.dry_run:
             path.write_text(projected)
         print(path.relative_to(public).as_posix())
+    llms_path = public / 'llms.txt'
+    if record.get('observation_type') == 'checkout' and llms_path.exists():
+        projection = Projection(record, state, 'index.html')
+        latest = ('## Latest verified checkout\n' + projection.customer_summary +
+                  '\nRead: ' + HOST + record['record_url'] + '\n\n')
+        original = llms_path.read_text()
+        projected = re.sub(r'## Latest verified checkout\n[\s\S]*?(?=\n## |$)', latest, original)
+        if projected != original and not args.dry_run:
+            llms_path.write_text(projected)
     print(f'{len(changed)} existing routes {"would be updated" if args.dry_run else "updated"}; accepted JSON/evidence, owner blocks and history untouched')
     sync_current_sitemap(public, record, args.dry_run)
     refresh_archive_coverage(public, args.dry_run)
     if not args.dry_run:
         # Reapply independently retained owner confirmation and actual page-edit
         # dates after record projection; never replace observation evidence.
-        import subprocess
         subprocess.run([sys.executable, '-B', str(Path(__file__).with_name('owner_confirmation_projection.py')), str(public)], check=True)
 
 

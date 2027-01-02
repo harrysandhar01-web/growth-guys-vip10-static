@@ -27,7 +27,7 @@ def reader_section(p, el):
     context = p.product + (f' · quantity {quantities}' if quantities is not None else '')
     rows = [('Product', context), ('VIP10 discount', f'CAD {p.discount} (10%)')]
     if p.adjustment is not None and Decimal(p.adjustment) > 0:
-        rows.append(('Interac e-Transfer savings', f'CAD {p.adjustment}'))
+        rows.append((p.payment_label, f'CAD {p.adjustment}'))
     if p.bitcoin is not None and Decimal(p.bitcoin) > 0:
         rows.append(('Bitcoin savings', f'CAD {p.bitcoin}'))
     savings = [el('div', el('dt', label), el('dd', value)) for label, value in rows]

@@ -4,7 +4,7 @@ import path from 'node:path';
 // The source snapshots remain private. Do not ship their stale dashboard or hydration data.
 export function operationalPages(root, confirmation, verify = false) {
   const current = JSON.parse(fs.readFileSync(path.join(root, 'api/current-record.json')));
-  const date = confirmation?.verification_date ?? current.observed_at.slice(0,10);
+  const date = confirmation?.verification_date ?? (current?.observed_at && new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Toronto'}).format(new Date(current.observed_at)));
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\/owner-records\/vip10-[a-z0-9-]+\/$/.test(current.record_url))
     throw Error('invalid_operational_record');
   const display = new Date(date+'T00:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',dateStyle:'long'});

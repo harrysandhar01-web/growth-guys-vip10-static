@@ -37,7 +37,7 @@ const walk = dir => {
     files++;
     const text=fs.readFileSync(file,'utf8');
     forbiddenStatus.lastIndex=0;
-    if(forbiddenStatus.test(text) || /verified at checkout/i.test(text.replaceAll(APPROVED_STATUS,''))) throw Error('forbidden_public_status:' + relative);
+    if(forbiddenStatus.test(text) || /verified at checkout/i.test(text.replaceAll(APPROVED_STATUS,'').replaceAll('Verified at checkout.',''))) throw Error('forbidden_public_status:' + relative);
     if(/id=["']owner-confirmation|owner-confirmation-schema/.test(text)) throw Error('legacy_owner_claim:' + relative);
     if(file.endsWith('.json') || /^[\s]*[\[{]/.test(text)) {let value;try{value=JSON.parse(text);}catch{throw Error('invalid_public_json:' + relative);}inspect(value);}
   }

@@ -8,13 +8,16 @@ import {fileURLToPath} from 'node:url';
 import {localDate,alreadyVerified,merchantBlocked,assessCouponRow,retainScreenshot,readVisibleFacts} from '../lib/checkout-runner-integrity.mjs';
 import {testPng} from './fixtures/screenshot-png.mjs';
 
-test('Vancouver date crosses UTC midnight without allowing another same-day record',()=>{
-  assert.equal(localDate('2026-12-12T05:01:00Z'),'2026-12-11');
-  assert.equal(localDate('2026-07-12T04:01:00Z'),'2026-07-11');
+test('Toronto observation crosses local midnight without allowing another same-day record',()=>{
+  assert.equal(localDate('2026-12-12T05:01:00Z'),'2026-12-12');
+  assert.equal(localDate('2026-07-12T04:01:00Z'),'2026-07-12');
   const r={code:'VIP10',status:'Verified at checkout',observed_at:'2026-12-12T05:01:00Z'};
-  assert.equal(alreadyVerified(r,'VIP10','2026-12-11'),true);
-  assert.equal(alreadyVerified(r,'GROWTH10','2026-12-11'),false);
-  assert.equal(alreadyVerified({...r,status:'cart'},'VIP10','2026-12-11'),false);
+  assert.equal(alreadyVerified(r,'VIP10','2026-12-12'),true);
+  assert.equal(alreadyVerified(r,'GROWTH10','2026-12-12'),false);
+  assert.equal(alreadyVerified({...r,status:'cart'},'VIP10','2026-12-12'),false);
+  assert.equal(localDate('2026-12-12T04:59:59.999Z'),'2026-12-11');
+  assert.equal(localDate('2026-07-12T03:59:59.999Z'),'2026-07-11');
+  assert.equal(alreadyVerified(r,'VIP10','2026-12-11'),false);
   assert.equal(localDate('not-a-date'),null);
 });
 test('a coupon mention, zero reduction, wrong code, or rejection is not acceptance',()=>{

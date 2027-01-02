@@ -10,7 +10,7 @@ export function validateAttestation({code, verification_date, checkout_confirmed
   const date = new Date(verification_date + 'T12:00:00Z');
   if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0,10) !== verification_date) throw Error('invalid_verification_date');
   const submission = normalizeSubmission({code, checkoutConfirmed:checkout_confirmed,
-    verificationDate:verification_date, datePrecision:'date', dateConvention:date_convention ?? 'America/Vancouver',
+    verificationDate:verification_date, datePrecision:'date', dateConvention:date_convention ?? 'America/Toronto',
     ownerAuthorizationRef:'owner-dispatch'}, {receivedAt:now.toISOString()});
   if (submission.disposition !== 'accepted') throw Error('future_checkout_confirmation_not_allowed');
   return {code, verification_date, status:'Verified at Checkout'};
@@ -22,7 +22,7 @@ export function publishAttestation(root, input, actor, now = new Date()) {
   const currentFile = path.join(root,'api/current-record.json');
   const current = fs.existsSync(currentFile) ? JSON.parse(fs.readFileSync(currentFile,'utf8')) : null;
   if (current && current.code !== value.code) throw Error('current_code_binding_mismatch');
-  const currentDate = current?.verification_date || current?.public_verification_date || current?.observed_at?.slice(0,10);
+  const currentDate = current?.verification_date || current?.public_verification_date || (current?.observed_at && new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Toronto'}).format(new Date(current.observed_at)));
   if (currentDate && currentDate > value.verification_date) throw Error('checkout_confirmation_cannot_move_backwards');
   if (fs.existsSync(file)) {
     const previous=JSON.parse(fs.readFileSync(file,'utf8'));

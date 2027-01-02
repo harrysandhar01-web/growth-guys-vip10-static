@@ -1,3 +1,4 @@
+import { businessDate } from '../lib/supervisor-window.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,7 +40,7 @@ export async function diagnoseSiteRecovery(env = process.env, { apiOverride, col
     }
   } catch (error) { receipt.checks.contentsWrite = { status: 'blocked', httpStatus: error.status || null }; }
   try {
-    const observation = await collect({ api, profile, dateKey: localTime(now).dateKey, now, excludeRunId: env.GITHUB_RUN_ID });
+    const observation = await collect({ api, profile, dateKey: businessDate(now), now, excludeRunId: env.GITHUB_RUN_ID });
     receipt.checks.inventory = { status: 'real_authenticated_inventory_collected', result: classifySite({ ...observation, checkpoint: 'readiness', now }), captureInventoryComplete: observation.captureInventoryComplete === true, publisherInventoryComplete: observation.publisherInventoryComplete === true, publicReference: observation.publicRecord?.record_reference || null, observedAt: observation.publicRecord?.observed_at || null };
   } catch (error) { receipt.checks.inventory = { status: 'blocked', httpStatus: error.status || null }; }
   // One safe existing-engine preflight proves Actions-write; it is not a

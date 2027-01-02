@@ -1,9 +1,7 @@
 name: Automated checkout acceptance (nonpublishing)
 on:
   schedule:
-    # Owner-required 21:01 Vancouver seasonal UTC−08/UTC−07 policy.
-    # Keep only the two seasonal UTC candidates; the timing helper rejects the inactive tick.
-    # GitHub ticks are best effort; nominal time does not imply wall-clock execution.
+    # 21:01 Vancouver preflight. Only Toronto 00:01 admits checkout.
     - cron: '1 4 * * *'
     - cron: '1 5 * * *'
   workflow_dispatch:
@@ -174,9 +172,6 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund --prefix tools/independent-runner
           npm exec --prefix tools/independent-runner -- playwright install --with-deps chromium
-      - name: Give the first checkout a bounded head start on the shared nightly tick
-        if: github.event_name == 'schedule' && github.run_attempt == 1 && steps.exact_state.outputs.handoff_only != 'true'
-        run: node scripts/wait-for-growth10.mjs
       - name: Capture exact-code checkout safely with same-day guard
         if: (github.event_name == 'schedule' || inputs.mode == 'live')
         env:

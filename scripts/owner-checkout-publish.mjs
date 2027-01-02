@@ -1,3 +1,4 @@
+import { withCheckoutMetadata } from './checkout-detail-metadata.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -56,52 +57,48 @@ const excerptUrl = manual ? null : '/' + candidateFolder + '/' + candidate.sourc
 // distinction aligned with the package contract ensures VIP10's code-only
 // confirmation advances with the accepted checkout observation.
 const explicitAutomated = candidate.run_type === 'automated';
-const minutePrecision = manual && (!explicitAutomated || candidate.timestamp_precision === 'minute');
 const independent = (!manual && candidate.schemaVersion === 2) || explicitAutomated;
-const publicUtc = profile === 'vip10' && explicitAutomated && candidate.public_date_convention === 'UTC';
-const publicVerificationDate = publicUtc
-  ? candidate.public_verification_date
-  : candidate.verification_date || candidate.evidence_date || candidate.observed_at.slice(0, 10);
+const publicSafe = profile === 'vip10' && explicitAutomated && candidate.public_date_convention === 'America/Toronto';
+const publicVerificationDate = new Intl.DateTimeFormat('sv-SE', {timeZone:'America/Toronto'}).format(new Date(candidate.observed_at));
 const record = {
-  version: '1.1', status: publicUtc ? 'Verified at Checkout' : 'Verified at checkout', code: cfg.code,
+  version: '1.1', status: 'Verified at checkout', code: cfg.code,
   record_reference: id, record_url: recordUrl,
   canonical_url: `https://${cfg.domain}/${cfg.route}/#current-record`,
-  observed_at: candidate.observed_at, observed_timezone: publicUtc ? 'UTC' : independent ? 'America/Vancouver' : 'America/Toronto',
-  observed_time_precision: minutePrecision ? 'minute' : 'milliseconds', timestamp_precision: minutePrecision ? 'minute' : 'milliseconds',
-  ...(publicUtc ? {} : { timestamp_uncertainty: candidate.timestamp_uncertainty }),
-  ...(publicUtc ? { public_date_convention: 'UTC', public_verification_date: publicVerificationDate } : explicitAutomated ? { time_source: candidate.time_source } : {}),
+  observed_at: candidate.observed_at, observed_timezone: 'America/Toronto',
+  observed_time_precision: manual && !explicitAutomated && candidate.timestamp_precision !== 'milliseconds' ? 'minute' : 'milliseconds', timestamp_precision: manual && !explicitAutomated && candidate.timestamp_precision !== 'milliseconds' ? 'minute' : 'milliseconds',
+  ...(publicSafe ? {} : { timestamp_uncertainty: candidate.timestamp_uncertainty }),
+  ...(publicSafe ? { public_date_convention: 'America/Toronto', public_verification_date: publicVerificationDate } : explicitAutomated ? { time_source: candidate.time_source } : {}),
   published_at: now, method: manual || independent ? 'Verified at checkout' : 'Automated laptop checkout verification',
-  run_type: explicitAutomated ? 'automated' : manual ? 'checkout' : 'automated', ...(publicUtc ? {} : { browser_route: candidate.browser_route }), observation_type: 'checkout',
+  run_type: explicitAutomated ? 'automated' : manual ? 'checkout' : 'automated', ...(publicSafe ? {} : { browser_route: candidate.browser_route }), observation_type: 'checkout',
   scope: 'The discount was verified on the merchant checkout screen.',
   product: candidate.product, product_name: candidate.product, product_url: candidate.product_url,
   quantity: candidate.quantity ?? 1, currency: 'CAD', cart_subtotal: candidate.subtotal, subtotal_cad: candidate.subtotal,
   discount_amount: candidate.discount, discount_cad: candidate.discount, discount_percent: 10,
   shipping_cad: candidate.shipping, currency_fee_discount_cad: candidate.currency_fee_discount,
   bitcoin_adjustment_cad: manual ? candidate.bitcoin_adjustment : '0.00', observed_total: candidate.total, total_cad: candidate.total,
-  ...(manual ? { estimated_total: candidate.estimated_total, payment_adjustment_label: candidate.payment_method === 'Interac e-Transfer' ? 'Interac e-Transfer discount' : null } : {}),
+  ...(manual ? { estimated_total: candidate.estimated_total, payment_adjustment_label: candidate.payment_adjustment_label || (candidate.payment_method === 'Interac e-Transfer' ? 'Interac e-Transfer discount' : null) } : {}),
+  ...(candidate.displayed_card_amount_usd != null ? {displayed_card_amount_usd:candidate.displayed_card_amount_usd, card_amount_is_display_only:true} : {}),
   charge_usd: candidate.charge_usd, tax_cad: null, tax_scope: candidate.tax_scope,
   payment_method_selected: manual ? Boolean(candidate.payment_method) : true, payment_method_changed: candidate.payment_method_changed,
   payment_method: candidate.payment_method, payment_details_entered: manual ? null : false, order_submitted: manual ? null : false,
   evidence_url: evidenceUrl, source_excerpt_url: excerptUrl, evidence_sha256: candidate.original_screenshot.sha256,
   evidence_event_key: candidate.event_key, source_record_reference: manual ? null : previous.record_reference,
-  ...(publicUtc ? {} : { source_task: candidate.source_task }),
+  ...(publicSafe ? {} : { source_task: candidate.source_task }),
   // The checkout subtotal is aggregate evidence, never an observed unit price.
   line_items: [{ name: candidate.product, quantity: candidate.quantity ?? 1 }],
   publication_phase: preview ? 'local_validation_only' : 'published',
 };
 const observed = new Date(record.observed_at);
-// B.C. remains UTC−07 after March 8, 2026; do not depend on stale hosted ICU data.
-const permanentVancouver = !publicUtc && independent && observed >= new Date('2026-03-08T10:00:00.000Z');
-const displayObserved = permanentVancouver ? new Date(observed.getTime() - 7 * 3600000) : observed;
-const displayZone = permanentVancouver ? 'UTC' : record.observed_timezone;
+const displayObserved = observed;
+const displayZone = 'America/Toronto';
 const date = new Intl.DateTimeFormat('en-US', { timeZone: displayZone, month: 'long', day: 'numeric', year: 'numeric' }).format(displayObserved);
-const time = (minutePrecision ? 'Approximately ' : '') + new Intl.DateTimeFormat('en-US', { timeZone: displayZone, month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', ...(minutePrecision ? {} : { second: '2-digit' }), ...(permanentVancouver ? {} : { timeZoneName: 'short' }) }).format(displayObserved) + (permanentVancouver ? ' Vancouver (UTC−07:00)' : '');
+const time = (manual && !explicitAutomated && candidate.timestamp_precision !== 'milliseconds' ? 'Approximately ' : '') + new Intl.DateTimeFormat('en-US', { timeZone: displayZone, month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', ...(manual && !explicitAutomated && candidate.timestamp_precision !== 'milliseconds' ? {} : { second: '2-digit' }), timeZoneName: 'short' }).format(displayObserved);
 const esc = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const offerText = `${cfg.code} applied a 10% code discount: CAD $${record.discount_cad} off the CAD $${record.subtotal_cad} ${record.product_name}.`;
 const interac = record.payment_method === 'Interac e-Transfer';
   const amounts = [
   record.shipping_cad !== null ? 'CAD $' + record.shipping_cad + ' shipping' : null,
-  record.currency_fee_discount_cad !== null ? 'a separate CAD $' + record.currency_fee_discount_cad + ' ' + (record.payment_method || 'payment-method') + ' discount' : null,
+  record.currency_fee_discount_cad !== null ? 'a separate CAD $' + record.currency_fee_discount_cad + ' ' + (record.payment_adjustment_label || (interac ? 'Interac e-Transfer discount' : 'payment discount')) : null,
   manual && record.bitcoin_adjustment_cad !== null ? 'a separate CAD $' + record.bitcoin_adjustment_cad + ' Bitcoin discount' : null,
 ].filter(Boolean);
 const manualTotal = 'The merchant displayed ' + (record.estimated_total ? 'an estimated total of ' : 'a total of ') +
@@ -138,7 +135,8 @@ if (profile === 'vip10' && (explicitAutomated || manual)) {
     llms = llms.replace(/## Latest cart observation\n([\s\S]*?)(?=\n## |$)/, (_section, text) =>
       '## Historical cart observation\n' + text.replace(/ This cart observation is newer than[^\n]*/g, '').trim() + '\n');
     llms = llms.replace(/## Latest verified checkout\n[\s\S]*?(?=\n## |$)/g, '');
-    const latest = `## Latest verified checkout\nVIP10 was Verified at Checkout on ${confirmation.verification_date}${publicUtc ? ' (UTC)' : ''}. ${minutePrecision ? 'Approximate notification minute ' + record.observed_at.slice(0, 16) + 'Z' : 'Original capture: ' + record.observed_at}. ${record.product_name}, quantity ${record.quantity}; subtotal CAD ${record.subtotal_cad}, VIP10 coupon CAD ${record.discount_cad}. ${manualTotal} Read: https://${cfg.domain}${recordUrl}.\n\n`;
+    const payment = record.currency_fee_discount_cad != null ? `, ${record.payment_adjustment_label || 'payment discount'} CAD ${record.currency_fee_discount_cad}` : record.bitcoin_adjustment_cad != null ? `, Bitcoin discount CAD ${record.bitcoin_adjustment_cad}` : '';
+    const latest = `## Latest verified checkout\nVIP10 was Verified at Checkout on ${confirmation.verification_date}. ${record.product_name}, quantity ${record.quantity}; subtotal CAD ${record.subtotal_cad}, VIP10 coupon CAD ${record.discount_cad}, shipping CAD ${record.shipping_cad}${payment}, final total CAD ${record.total_cad}. Read: https://${cfg.domain}${recordUrl}.\n\n`;
     llms = llms.replace(/^(# [^\n]*\n\n)/, '$1' + latest);
     put('llms.txt', llms);
   }
@@ -152,7 +150,7 @@ if (profile === 'vip10' && (explicitAutomated || manual)) {
 for (const alias of ['api/current-record.json', 'api/current-record', 'owner-records/current.json']) put(alias, record);
 put(`owner-records/${id}/record.json`, record);
 if (manual) put(evidenceUrl.slice(1), candidate.original_screenshot.bytes);
-else put(`owner-records/${id}/audit.json`, audit); put(`owner-records/${id}/index.html`, summary);
+else put(`owner-records/${id}/audit.json`, audit); put(`owner-records/${id}/index.html`, withCheckoutMetadata(summary, record, cfg.domain));
 put('owner-publication-state.json', state);
 const feed = JSON.parse(read('verification-feed.json'));
 if (profile === 'vip10') {
