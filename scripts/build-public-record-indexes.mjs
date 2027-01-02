@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {currentCheckoutFacts} from './current-checkout-facts.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -55,6 +56,17 @@ for(const dir of fs.readdirSync(ownerDir,{withFileTypes:true})){
 }
 add({id:current.record_reference,url:current.record_url,observed:current.observed_at,published:current.published_at,status:current.status,scope:current.observation_type||current.scope,evidence:[current.evidence_url,current.source_excerpt_url],source:'existing_current_record',hash:current.evidence_sha256,event:current.evidence_event_key,paymentMethod:current.payment_method,paymentAdjustment:current.currency_fee_discount_cad,paymentAdjustmentLabel:current.payment_adjustment_label,bitcoinAdjustment:current.bitcoin_adjustment_cad});
 if(!refs.has(current.record_reference))throw Error('current_reference_not_indexed');
+// Use the same evidence-bound supplement as the Pages current-record builder.
+// Keep accepted source files and every non-current history row unchanged.
+if (code === 'VIP10' && current.observation_type === 'checkout' && current.observed_at) {
+  const {payment_adjustment_label: label} = currentCheckoutFacts(root, current);
+  const row = refs.get(current.record_reference);
+  if (label != null) {
+    if (row.payment_adjustment_label != null && row.payment_adjustment_label !== label)
+      throw Error('current_history_adjustment_label_conflict');
+    row.payment_adjustment_label = label;
+  }
+}
 const sorted=[...refs.values()].sort((a,b)=>Number(b.current)-Number(a.current)||(Date.parse(b.observed_at||0)||0)-(Date.parse(a.observed_at||0)||0)||a.record_reference.localeCompare(b.record_reference));
 const evidenceMap=new Map();
 for(const row of sorted){
