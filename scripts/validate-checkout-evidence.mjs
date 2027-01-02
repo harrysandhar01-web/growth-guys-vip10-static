@@ -21,7 +21,8 @@ const dateInToronto = value => {
 export function validateCheckoutPackage(packagePath, profile) {
   const cfg = configs[profile]; expect(cfg, 'unknown_site_profile');
   const absolute = path.resolve(packagePath), dir = path.dirname(absolute);
-  const p = JSON.parse(fs.readFileSync(absolute, 'utf8'));
+  const packageBytes = fs.readFileSync(absolute);
+  const p = JSON.parse(packageBytes);
   if (p.schemaVersion === 2) return validateCheckoutPackageV2(absolute, profile);
   expect(p.schemaVersion === 1 && p.profile === profile && p.site === cfg.code && p.code === cfg.code, 'site_or_code_identity');
   expect(p.run_type === 'automated' && p.browser_route === 'Harry’s connected laptop / My Browser', 'automated_laptop_provenance_required');
@@ -107,7 +108,7 @@ export function validateCheckoutPackage(packagePath, profile) {
       expect(previous.publication_phase === 'published' && accepted.status === 'authoritative_acceptance' &&
         accepted.profile === profile && accepted.event_key === p.event_key && accepted.observed_at === p.observed_at &&
         accepted.screenshot_sha256 === p.original_screenshot.sha256 &&
-        path.resolve(accepted.evidence_package) === absolute && digest(fs.readFileSync(absolute)) === accepted.package_sha256 &&
+        path.resolve(accepted.evidence_package) === absolute && digest(packageBytes) === accepted.package_sha256 &&
         state.profile === profile && state.latest === previous.record_reference && state.evidenceEventKey === p.event_key &&
         state.previousReference === previous.source_record_reference && state.observedAt === previous.observed_at &&
         /^[a-z0-9_-]+$/.test(state.previousReference) && state.previousReference.startsWith(profile + '-') &&
@@ -126,10 +127,22 @@ export function validateCheckoutPackage(packagePath, profile) {
     expect(typeof previous.record_reference === 'string' && previous.record_reference.length > 0, 'authoritative_record_reference_required');
     expect(observed > new Date(previous.observed_at), 'new_observation_must_follow_current_record');
   }
-  return { status: alreadyCurrent ? 'validated_existing_checkout_record' : 'validated_checkout_candidate', profile, code: cfg.code, event_key: p.event_key, observed_at: p.observed_at, authoritative_previous_record_reference: previous.record_reference, supplied_previous_record_reference: p.previous_record_reference ?? null, lineage_reconciled: !alreadyCurrent && p.previous_record_reference !== previous.record_reference, package_sha256: digest(fs.readFileSync(absolute)), screenshot_sha256: p.original_screenshot.sha256, subtotal: p.subtotal, discount: p.discount, shipping: p.shipping, currency_fee_discount: p.currency_fee_discount, total: p.total, validated_at: new Date().toISOString() };
+  return { status: alreadyCurrent ? 'validated_existing_checkout_record' : 'validated_checkout_candidate', profile, code: cfg.code, event_key: p.event_key, observed_at: p.observed_at, authoritative_previous_record_reference: previous.record_reference, supplied_previous_record_reference: p.previous_record_reference ?? null, lineage_reconciled: !alreadyCurrent && p.previous_record_reference !== previous.record_reference, package_sha256: digest(packageBytes), screenshot_sha256: p.original_screenshot.sha256, subtotal: p.subtotal, discount: p.discount, shipping: p.shipping, currency_fee_discount: p.currency_fee_discount, total: p.total, validated_at: new Date().toISOString() };
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
   const receipt = validateCheckoutPackage(process.argv[2], process.env.SITE_PROFILE);
   if (process.argv[3]) fs.writeFileSync(process.argv[3], JSON.stringify(receipt, null, 2) + '\n');
   console.log(JSON.stringify(receipt));
+}
+
+export function readValidatedCandidate(file, receipt) {
+  const raw = fs.readFileSync(file);
+  if (digest(raw) !== receipt.package_sha256)
+    throw Error('candidate_binding_mismatch');
+  const candidate = JSON.parse(raw);
+  const fields = ['code','event_key','observed_at','subtotal','discount','shipping','currency_fee_discount','total'];
+  if (fields.some(key => typeof candidate[key] !== 'string' || candidate[key] !== receipt[key]) ||
+      !candidate.original_screenshot?.sha256 || candidate.original_screenshot.sha256 !== receipt.screenshot_sha256)
+    throw Error('candidate_binding_mismatch');
+  return candidate;
 }
