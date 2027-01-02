@@ -1,0 +1,299 @@
+name: Owner manual publish — VIP10
+on:
+  push:
+    branches: [main]
+    paths: [operations/manual-cart-observation.json]
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        required: true
+        default: correction
+        options: [correction, new, republish]
+        description: Correct existing record or enter new observation
+      observed_eastern:
+        type: string
+        required: false
+        description: "Cart: YYYY-MM-DD or phone minute with UTC offset. Checkout: Eastern YYYY-MM-DD HH:MM."
+      evidence_package:
+        type: string
+        description: "New checkout only. Supply operations/manual-checkout/<folder>/observation.json"
+      observed_iso:
+        type: string
+        required: false
+        description: "Exact retained UTC observation timestamp, when available"
+      evidence_url:
+        type: string
+        description: "Existing public evidence link; optional for correction"
+      quantity:
+        type: string
+        description: "Verified quantity for this exact record"
+      product_name:
+        type: string
+        description: "Product; optional for correction"
+      cart_subtotal:
+        type: string
+        description: "CAD subtotal; optional for correction"
+      discount_amount:
+        type: string
+        description: "CAD discount; optional for correction"
+      displayed_total:
+        type: string
+        description: "CAD total; optional for correction"
+      displayed_shipping:
+        type: string
+        description: "Displayed CAD shipping for checkout observations"
+      payment_method:
+        type: string
+        description: "Displayed payment method for checkout observations"
+      payment_adjustment_label:
+        type: string
+        description: "Displayed non-Bitcoin payment adjustment label"
+      payment_adjustment:
+        type: string
+        description: "Displayed CAD payment-method adjustment"
+      product_url:
+        type: string
+        description: "Verified product URL for this exact record; omit if unverified"
+      line_items_json:
+        type: string
+        description: "Verified line items JSON for this exact record; omit if unverified"
+      observation_scope:
+        type: choice
+        required: true
+        default: cart-only
+        options: [cart-only, checkout-payment-screen]
+        description: "Retained pre-payment cart or checkout/payment-screen observation"
+      observation_timezone:
+        type: choice
+        required: false
+        default: America/Toronto
+        options: [America/Vancouver, America/Toronto, UTC]
+        description: "Explicit owner-confirmed date convention for cart-only evidence; does not change checkout records"
+      bitcoin_adjustment:
+        type: string
+        required: false
+        description: "Separately displayed Bitcoin discount in CAD; use 0.00 when none"
+      timestamp_uncertainty:
+        type: string
+        required: false
+        description: "How the source timestamp and any uncertainty are preserved"
+      timestamp_precision:
+        type: string
+        required: false
+        description: "Precision retained in the public record, for example minute-rounded"
+      evidence_root:
+        type: string
+        required: false
+        description: "Repository evidence bundle reviewed by the authenticated owner"
+      owner_reason:
+        type: string
+        required: true
+        description: Why this evidence-backed update is needed
+      owner_confirmed:
+        type: boolean
+        required: true
+        default: false
+        description: I checked original cart evidence and approve publication
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    if: github.ref == 'refs/heads/main' && github.actor == 'harrysandhar01-web' && (github.event_name == 'push' || inputs.owner_confirmed == true)
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Refuse a stale production source snapshot
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
+      - name: Resolve authenticated cart observation
+        if: github.event_name == 'push'
+        run: node scripts/resolve-manual-cart-request.mjs
+      - name: Build evidence-backed owner update
+        id: owner
+        env:
+          SITE_PROFILE: vip10
+          PUBLICATION_MODE: ${{ inputs.mode }}
+          OBSERVED_EASTERN: ${{ inputs.observed_eastern }}
+          MANUAL_CART_OBSERVATION_TIMEZONE: ${{ inputs.observation_timezone }}
+          OBSERVED_ISO: ${{ inputs.observed_iso }}
+          EVIDENCE_URL: ${{ inputs.evidence_url }}
+          PRODUCT_NAME: ${{ inputs.product_name }}
+          QUANTITY: ${{ inputs.quantity }}
+          CART_SUBTOTAL: ${{ inputs.cart_subtotal }}
+          DISCOUNT_AMOUNT: ${{ inputs.discount_amount }}
+          DISPLAYED_TOTAL: ${{ inputs.displayed_total }}
+          DISPLAYED_SHIPPING: ${{ inputs.displayed_shipping }}
+          PAYMENT_METHOD: ${{ inputs.payment_method }}
+          PAYMENT_ADJUSTMENT_LABEL: ${{ inputs.payment_adjustment_label }}
+          PAYMENT_ADJUSTMENT: ${{ inputs.payment_adjustment }}
+          PRODUCT_URL: ${{ inputs.product_url }}
+          LINE_ITEMS_JSON: ${{ inputs.line_items_json }}
+          OBSERVATION_SCOPE: ${{ inputs.observation_scope }}
+          BITCOIN_ADJUSTMENT: ${{ inputs.bitcoin_adjustment }}
+          TIMESTAMP_UNCERTAINTY: ${{ inputs.timestamp_uncertainty }}
+          TIMESTAMP_PRECISION: ${{ inputs.timestamp_precision }}
+          ALLOW_HISTORICAL_READBACK: ${{ (inputs.mode == 'correction' || inputs.mode == 'new') }}
+          EVIDENCE_ROOT: ${{ inputs.evidence_root }}
+          EVIDENCE_PACKAGE: ${{ inputs.evidence_package }}
+          OWNER_REASON: ${{ inputs.owner_reason }}
+          OWNER_CONFIRMED: ${{ inputs.owner_confirmed }}
+        run: |
+          export CART_OBSERVATION_TIMEZONE="${MANUAL_CART_OBSERVATION_TIMEZONE:-${CART_OBSERVATION_TIMEZONE:-America/Toronto}}"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            export PUBLICATION_MODE=new OBSERVATION_SCOPE=cart-only OWNER_CONFIRMED=true
+            export OWNER_REASON="Authenticated phone cart observation"
+            export OBSERVED_EASTERN="${CART_OBSERVED_EASTERN:-}" EVIDENCE_URL="${CART_EVIDENCE_URL:-}"
+            export PRODUCT_NAME="${CART_PRODUCT_NAME:-}" CART_SUBTOTAL="${CART_CART_SUBTOTAL:-}"
+            export DISCOUNT_AMOUNT="${CART_DISCOUNT_AMOUNT:-}" DISPLAYED_TOTAL="${CART_DISPLAYED_TOTAL:-}"
+            export QUANTITY="${CART_QUANTITY:-}" DISPLAYED_SHIPPING="${CART_DISPLAYED_SHIPPING:-}"
+            export PAYMENT_ADJUSTMENT="${CART_PAYMENT_ADJUSTMENT:-}" PAYMENT_ADJUSTMENT_LABEL="${CART_PAYMENT_ADJUSTMENT_LABEL:-}"
+          fi
+          test "$SITE_PROFILE" = vip10
+          # New checkout evidence must use the reviewed retained manual-checkout route.
+          # Corrections/republish preserve the accepted observation; cart stays historical.
+          node scripts/owner-manual-publish.mjs
+          if [ "$PUBLICATION_MODE" != new ]; then
+            python3 scripts/project-existing-current-record.py
+            node scripts/validate-current-record-projection.mjs public
+            node scripts/validate-current-facing-projection.mjs public
+            node scripts/validate-canonical-snapshot.mjs public
+          fi
+      - name: Synchronize API aliases and slash routes
+        run: node scripts/sync-api-aliases.mjs public
+      - name: Generate optional public history and evidence indexes
+        run: node scripts/build-public-record-indexes.mjs
+      - name: Sanitize Pages deployment tree
+        run: |
+          node scripts/sanitize-automated-checkout-tree.mjs public .pages-deploy
+      - name: Write directly to production source
+        env:
+          RECORD: ${{ steps.owner.outputs.record_reference }}
+          PREVIOUS_RECORD: ${{ steps.owner.outputs.previous_record_reference }}
+          HISTORICAL_ONLY: ${{ steps.owner.outputs.historical_only }}
+        run: |
+          set -euo pipefail
+          test -n "$RECORD"
+          if [ "$HISTORICAL_ONLY" = true ]; then
+            test -n "$PREVIOUS_RECORD"
+            grep -q "$PREVIOUS_RECORD" public/api/current-record.json
+            test -f "public/owner-records/$RECORD/index.html"
+          else
+            grep -q "$RECORD" public/api/current-record.json
+            grep -q "$RECORD" public/index.html
+          fi
+          git config user.name "Owner-Approved GitHub Publication"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/
+          git diff --cached --quiet && exit 0
+          git commit -m "Owner approved vip10 record $RECORD"
+          git push origin HEAD:main
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./.pages-deploy
+      - name: Deploy to actual GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
+      - name: Confirm optional public history and evidence indexes
+        run: node scripts/confirm-public-record-indexes.mjs
+      - name: Confirm canonical routes and slash variants before publication receipt
+        id: live_readback
+        env:
+          SITE_CODE: VIP10
+          SITE_ORIGIN: https://growthguysvip10.ca
+          PAGES_DEPLOY_URL: ${{ steps.deploy.outputs.page_url }}
+        run: node scripts/confirm-live-publication.mjs
+      - name: Confirm public record
+        id: record_readback
+        env:
+          RECORD: ${{ steps.owner.outputs.record_reference }}
+          PREVIOUS_RECORD: ${{ steps.owner.outputs.previous_record_reference }}
+          HISTORICAL_ONLY: ${{ steps.owner.outputs.historical_only }}
+          PAGES_DEPLOY_URL: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 12); do
+            rm -f /tmp/readback.json /tmp/readback.html
+            curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "https://growthguysvip10.ca/api/current-record.json?check=$GITHUB_RUN_ID-$attempt" -o /tmp/readback.json || true
+            curl -fsSL --max-time 20 -H 'Cache-Control: no-cache' "https://growthguysvip10.ca/?check=$GITHUB_RUN_ID-$attempt" -o /tmp/readback.html || true
+            rm -f /tmp/cart-record.json /tmp/cart-archive.html /tmp/cart-capture
+            if [ "$HISTORICAL_ONLY" = true ]; then
+              args=(-fsSL --max-time 20 -H 'Cache-Control: no-cache, no-store')
+              suffix="?check=$GITHUB_RUN_ID-$attempt"
+              if curl "${args[@]}" "https://growthguysvip10.ca/owner-records/$RECORD/record.json$suffix" -o /tmp/cart-record.json &&
+                curl "${args[@]}" "https://growthguysvip10.ca/verification-archive/$suffix" -o /tmp/cart-archive.html &&
+                evidence=$(node -e 'const r=require("/tmp/cart-record.json");if(r.code!=="VIP10" || r.record_reference!==process.env.RECORD || r.observation_type!=="cart" || !/^\/evidence\/[\w-]+\/[\w.-]+$/.test(r.evidence_url))process.exit(1);process.stdout.write(r.evidence_url)') &&
+                curl "${args[@]}" "https://growthguysvip10.ca$evidence$suffix" -o /tmp/cart-capture &&
+                node -e 'const fs=require("fs"),c=require("crypto");const r=require("/tmp/cart-record.json");const h=fs.readFileSync("/tmp/cart-archive.html","utf8");const current=require("/tmp/readback.json");if(current.record_reference!==process.env.PREVIOUS_RECORD || !h.includes(r.record_url) || c.createHash("sha256").update(fs.readFileSync("/tmp/cart-capture")).digest("hex")!==c.createHash("sha256").update(fs.readFileSync("public"+r.evidence_url)).digest("hex"))process.exit(1)'; then
+                mkdir -p artifacts
+                node - <<'NODE'
+          const fs=require("fs");const r=require("/tmp/cart-record.json");fs.writeFileSync("artifacts/vip10-publication-receipt.json",JSON.stringify({status:"published_and_live_confirmed",site:"VIP10",code:"VIP10",record_reference:r.record_reference,workflow_run_id:process.env.GITHUB_RUN_ID,commit:process.env.GITHUB_SHA,deployment_url:process.env.PAGES_DEPLOY_URL,live_readback:["https://growthguysvip10.ca/api/current-record.json","https://growthguysvip10.ca/","https://growthguysvip10.ca/verification-archive/",r.canonical_url,r.evidence_url].map(url=>({url,status:"confirmed"})),confirmed_at:new Date().toISOString()},null,2)+"\n");
+          NODE
+                echo "LIVE_CONFIRMED https://growthguysvip10.ca/owner-records/$RECORD/"
+                exit 0
+              fi
+              sleep 8
+              continue
+            fi
+            if node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync("/tmp/readback.json"));const h=fs.readFileSync("/tmp/readback.html","utf8");if(r.record_reference!==process.env.RECORD||(!h.includes("data-owner-current-record="+String.fromCharCode(34)+process.env.RECORD+String.fromCharCode(34)) && !h.includes("data-current-record="+String.fromCharCode(34)+process.env.RECORD+String.fromCharCode(34))))process.exit(1)'; then
+              mkdir -p artifacts
+              node - <<'NODE'
+          const fs=require("fs");fs.writeFileSync("artifacts/vip10-publication-receipt.json",JSON.stringify({status:"published_and_live_confirmed",site:"VIP10",code:"VIP10",record_reference:process.env.RECORD,workflow_run_id:process.env.GITHUB_RUN_ID,commit:process.env.GITHUB_SHA,deployment_url:process.env.PAGES_DEPLOY_URL,live_readback:["https://growthguysvip10.ca/api/current-record.json","https://growthguysvip10.ca/"].map(url=>({url,status:"confirmed"})),confirmed_at:new Date().toISOString()},null,2)+"\n");
+          NODE
+              echo "LIVE_CONFIRMED https://growthguysvip10.ca/owner-records/$RECORD/"
+              exit 0
+            fi
+            sleep 8
+          done
+          echo "::error::Production readback not confirmed"
+          exit 1
+      - name: Submit meaningfully changed canonical URLs after confirmed live readback
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # The owner publisher may create a new source commit before deploying.
+        # Bind IndexNow to that actual checked-out commit, not the triggering SHA.
+        run: |
+          set -euo pipefail
+          GITHUB_SHA="$(git rev-parse HEAD)" node scripts/submit-indexnow.mjs
+      - name: Preserve private publication execution diagnostics
+        if: always()
+        env:
+          PUBLICATION_JOB_STATUS: ${{ job.status }}
+          PUBLICATION_DEPLOYMENT_URL: ${{ steps.deploy.outputs.page_url }}
+          PUBLICATION_DEPLOYMENT_OUTCOME: ${{ steps.deploy.outcome }}
+          PUBLICATION_READBACK_OUTCOME: ${{ steps.live_readback.outcome }}
+          PUBLICATION_RECORD_OUTCOME: ${{ steps.record_readback.outcome }}
+        run: node scripts/write-publication-execution-receipt.mjs
+      - name: Upload site-specific publication receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vip10-publication-receipt-${{ github.run_id }}
+          path: |
+            artifacts/publication-execution-receipt.json
+            artifacts/vip10-publication-receipt.json
+            deployment-readback-receipt.json
+            pages-deploy-receipt.json
+            indexnow-submission-receipt.json
+            .indexnow-state/state.json
+          if-no-files-found: error
+          retention-days: 90

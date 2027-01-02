@@ -1,0 +1,38 @@
+name: Publish confirmed VIP10 checkout date
+on:
+  workflow_dispatch:
+    inputs:
+      code:
+        type: choice
+        required: true
+        options: [VIP10]
+        description: Code personally confirmed at a successful checkout
+      verification_date:
+        type: string
+        required: true
+        description: Original successful checkout date, YYYY-MM-DD
+      evidence_package:
+        description: Original reviewed checkout image with adjacent observation.json
+        type: string
+        required: true
+      date_convention:
+        type: choice
+        default: America/Toronto
+        options: [America/Toronto]
+      checkout_confirmed:
+        type: boolean
+        required: true
+        default: false
+        description: I personally confirmed this code at a successful checkout on that date
+permissions:
+  actions: read
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'harrysandhar01-web' && github.triggering_actor == github.actor && inputs.checkout_confirmed == true && inputs.code == 'VIP10' && inputs.date_convention == 'America/Toronto' && inputs.verification_date != '' && !endsWith(inputs.evidence_package, '.json')
+    uses: ./.github/workflows/owner-checkout-publish.yml
+    with:
+      evidence_package: ${{ inputs.evidence_package }}
+      expected_date: ${{ inputs.verification_date }}

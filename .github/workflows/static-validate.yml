@@ -2,13 +2,54 @@ name: Validate static staging output
 on:
   push:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      audit_candidate:
+        description: 'Explicitly audit retained candidate for eligibility as a new record'
+        type: boolean
+        default: false
+      public_browser:
+        description: Read-only live mobile and desktop browser check; no merchant contact
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Check VIP10 feed aliases and preserve indexes on conflicting history
+        run: node --test scripts/test-vip-feed-pointer.mjs
+      - name: Test integrated site-owned recovery without merchant contact
+        env:
+          RUNNER_PROFILE: vip10
+          SITE_SOURCE_ROOT: ${{ github.workspace }}
+        run: |
+          node --test scripts/test-checkout-host-wiring.mjs tools/independent-runner/test/checkout-github-hosted.test.mjs tools/independent-runner/test/checkout-execution-config.test.mjs
+          node --test tools/independent-runner/test/github-site-recovery.test.mjs tools/independent-runner/test/github-site-diagnostic.test.mjs tools/independent-runner/test/github-notification-receipt.test.mjs tools/independent-runner/test/publication-recovery-source.test.mjs tools/independent-runner/test/checkout-capture-handoff.test.mjs tools/independent-runner/test/checkout-access-recovery.test.mjs tools/independent-runner/test/checkout-merchant-access.test.mjs
+          node --test tools/independent-runner/test/checkout-connectivity-readiness.test.mjs
+      - name: Verify the prior owner receipt stays separate from new artifacts
+        run: node --test scripts/test-checkout-workspace.mjs
+      - name: Test IndexNow ownership retry and immutable state contracts
+        run: node --test scripts/test-indexnow.mjs
+      - name: Test fail-closed publisher workflow and private diagnostic receipts
+        run: python3 -B scripts/test-publisher-workflows.py
+      - name: Test four-route byte-preserving analytics cleanup and Pages integration
+        run: python3 -B scripts/test-current-manus-analytics.py
+      - name: Test two current guide hrefs and byte-preserving preparation
+        run: |
+          python3 -B scripts/test-current-guide-links.py
+          python3 -B scripts/repair-current-guide-links.py --public-dir public --check
+      - name: Test exact four-route self-host fonts, asset hashes and preservation
+        run: |
+          python3 -B scripts/test-publication-rollover.py
+          python3 -B scripts/test-current-fonts.py CurrentFontTests.test_current_source_single_local_link_and_non_font_bytes_preserved CurrentFontTests.test_current_publication_outputs_preserved_without_repinning_history CurrentFontTests.test_exact_original_faces_and_binary_hashes_preserved CurrentFontTests.test_both_workflows_keep_existing_gates_and_require_font_tests
+          python3 -B scripts/self-host-current-fonts.py --public-dir public --check
       - name: Validate required static files and manifest
         run: |
           test -s public/index.html
@@ -21,7 +62,77 @@ jobs:
           test -s public/static-route-map.json
           test -f public/.nojekyll
           node -e "const fs=require('fs'); const m=JSON.parse(fs.readFileSync('public/deployment-manifest.json')); if(m.deploymentState !== 'built_not_deployed') throw new Error('unexpected deployment state'); if(!m.code || !m.canonicalOrigin) throw new Error('incomplete manifest');"
-      - name: Validate canonical public-route snapshot
-        run: node scripts/validate-canonical-snapshot.mjs public
-      - name: Fail if homepage advertises a date different from authoritative API\n        run: node scripts/assert-current-record-parity.mjs public\n      - name: Validate current record projection
-        run: node scripts/validate-current-record-projection.mjs public
+      - name: Validate raw source canonical routes and current record
+        run: |
+          node scripts/validate-canonical-snapshot.mjs public
+          node scripts/validate-current-record-projection.mjs public
+      - name: Check search presentation across repeated records
+        run: python3 -B scripts/test-search-presentation.py
+      - name: Generate optional public history and evidence indexes
+        continue-on-error: true
+        run: node scripts/build-public-record-indexes.mjs
+      - name: Prepare the GitHub Pages output
+        run: node scripts/prepare-pages-tree.mjs public .pages-deploy
+      - name: Validate canonical routes, SEO, and checkout evidence in the Pages output
+        run: |
+          python3 -B scripts/self-host-current-fonts.py --public-dir .pages-deploy --check
+          python3 -B scripts/repair-current-guide-links.py --public-dir .pages-deploy --check
+          node scripts/validate-canonical-snapshot.mjs .pages-deploy
+          node scripts/validate-seo-snapshot.mjs .pages-deploy
+          node scripts/validate-current-record-projection.mjs .pages-deploy
+          node scripts/test-pages-sanitizer.mjs
+          node --test scripts/test-public-projection-contract.mjs
+          node --test scripts/test-current-checkout-facts.mjs
+      - name: Test VIP10 source, evidence boundaries and native runtime
+        run: |
+          python3 -B scripts/test-vip10-source-seo.py
+          node --test scripts/test-vip10-runtime.mjs
+      - name: Verify single-image manual checkout publication in a private preview
+        run: node scripts/test-manual-checkout-publication.mjs
+  candidate-audit:
+    if: github.event_name == 'workflow_dispatch' && inputs.audit_candidate == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate retained candidate independently of current site maintenance
+        run: node scripts/validate-owner-evidence.mjs
+
+  public-browser:
+    if: github.event_name == 'workflow_dispatch' && inputs.public_browser == true && github.actor == 'harrysandhar01-web' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Prepare expected public projection without changing accepted source
+        run: node scripts/prepare-pages-tree.mjs public .pages-deploy
+      - name: Install reproducible read-only browser dependency
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund --prefix tools/independent-runner
+          npm exec --prefix tools/independent-runner -- playwright install --with-deps chromium
+      - name: Check prepared mobile and desktop copy layout in isolated loopback browser
+        env:
+          RESPONSIVE_RECEIPT_DIR: private-results/public-browser/localhost-regression
+        run: node scripts/test-vip10-responsive-browser.mjs .pages-deploy
+      - name: Test isolated control measurement and safe contrast classification
+        run: node scripts/test-production-browser-isolated.mjs --self-test
+      - name: Check exact self-host font bytes and loaded faces in isolated loopback browser
+        env:
+          FONT_BROWSER_OUTPUT: private-results/public-browser/fonts
+        run: node scripts/test-current-fonts-browser.mjs .pages-deploy
+      - name: Check real public mobile and desktop behavior
+        env:
+          SITE_CODE: VIP10
+        run: node scripts/verify-production-browser.mjs
+      - name: Retain original public browser screenshots and receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vip10-public-browser-${{ github.run_id }}
+          path: private-results/public-browser/
+          retention-days: 90
+          if-no-files-found: error

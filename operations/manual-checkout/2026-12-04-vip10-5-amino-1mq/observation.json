@@ -1,0 +1,22 @@
+{
+  "site": "VIP10",
+  "code": "VIP10",
+  "observed_local": "2026-12-04 09:33",
+  "observed_timezone": "America/Vancouver",
+  "observed_eastern": "2026-12-04 12:33",
+  "observed_at": "2026-12-04T17:33:00Z",
+  "timestamp_precision": "minute",
+  "checkout_code_applied": true,
+  "product": "5-Amino-1MQ 50mg Tablets",
+  "quantity": 6,
+  "subtotal": "540.00",
+  "discount": "54.00",
+  "payment_method": "Interac e-Transfer",
+  "payment_discount": "48.60",
+  "shipping": "calculated at checkout",
+  "total": "437.40",
+  "estimated_total": true,
+  "image": "../../../public/evidence/2026-12-04-vip10-5-amino-1mq/original-checkout.jpg",
+  "sha256": "7fa0ba1a669a8ee0a79a69d55c17e8d2c828e1a061a2d32f25cc759811bd9a5f",
+  "owner_instruction": "Publish the retained December 4 evidence through the authenticated manual route."
+}

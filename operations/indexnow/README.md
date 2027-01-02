@@ -1,0 +1,17 @@
+# Site-owned post-deployment IndexNow
+
+The existing owner-only `deploy-pages.yml` workflow runs this integration **after** successful GitHub Pages deployment and the independent full public readback. It does not contact the merchant, change an accepted record, update verification dates, or submit to Google.
+
+`config.json` owns this site's stable public ownership key and four canonical landing/methodology/disclosure URLs. The matching UTF-8 root key file is required by the official protocol. VIP10 and GROWTH10 keys, hosts, state branches and receipts are separate. Do not rotate a key merely to retry a submission.
+
+The runner checks the exact source SHA, workflow run, owner, main branch, canonical origin, confirmed publication and fresh confirmation timestamp. It verifies prepared canonicals/content and the live ownership file before posting to `https://api.indexnow.org/indexnow`. The participating protocol includes Bing; it does not include Google. Initial submission follows the owner's requested recrawl after the substantive deployed SEO corrections. Later submissions include only changed canonical page fingerprints; dated record IDs and common machine/human date strings are normalized so date-only freshness changes do not trigger submission.
+
+Received fingerprints are stored atomically in `operations/indexnow/state.json` on the site's separate `indexnow-state/<code>` GitHub branch. The workflow's own repository-scoped token is used only by the guarded owner-main step; there are no new secrets, services, schedules, paid subscriptions, Manus runtime calls or personal laptop dependencies. Existing state is read from GitHub, not a sandbox/cache. Compare-and-swap file SHA prevents silently replacing concurrent state. Missing state on an existing branch fails closed; retain the original workflow receipt and repair that state from the original accepted submission rather than posting again.
+
+Ownership-readback and explicit retryable HTTP responses have at most three controlled attempts. `Retry-After` is honored for submission retries up to one minute; longer limits are retained rather than busy-retried. Ambiguous network failure during POST is not automatically re-posted. Meaningful changes within five minutes of the preceding receipt are deferred. Failed/deferred submissions mark the workflow unsuccessful and remain visible in the always-retained receipt; they do not roll back a correctly deployed website. No critical gate is suppressed: successful deployment and engine submission are recorded as separate states.
+
+`indexnow-submission-receipt.json` retains original source/run/record identity, URL list, fingerprints, actual HTTP status, response excerpt, retry times and durable state commit. It is retained in the existing publication artifacts. HTTP 200 means URLs received; HTTP 202 means received with key validation pending. Neither means crawled, indexed, ranked or Google-recognized. Google Search Console recrawl still requires the owner's authorized property access.
+
+Run isolated tests with `node --test scripts/test-indexnow.mjs`; they use fake HTTP/GitHub responders and never count as production submission. The actual submission must run through the confirmed production workflow.
+
+Official sources: [IndexNow documentation](https://www.indexnow.org/documentation), [IndexNow FAQ](https://www.indexnow.org/faq). Protocol checked December 16, 2026; the integration uses the global participating endpoint and retains its actual response.

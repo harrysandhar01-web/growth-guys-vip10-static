@@ -1,0 +1,397 @@
+{
+  "schemaVersion": 2,
+  "status": "isolated_fixture_rehearsal_only",
+  "fullSiteRehearsalPerformed": true,
+  "generatedAt": "2026-12-16T22:18:55.261Z",
+  "sourceRoots": {
+    "vip10": "/home/ubuntu/growthguys-content-cycle-2026-12-16/vip10-owner-source",
+    "growth10": "/home/ubuntu/verification-repair-20261216/growth10"
+  },
+  "fixturesInPublicAcceptedRecords": false,
+  "merchantContacts": false,
+  "orders": false,
+  "payments": false,
+  "personalInformation": false,
+  "githubOperations": false,
+  "commits": false,
+  "pushes": false,
+  "productionPublicationConfirmed": false,
+  "results": [
+    {
+      "profile": "vip10",
+      "fixtureOnly": true,
+      "merchantVerification": false,
+      "actualSiteValidator": true,
+      "actualAcceptanceScript": true,
+      "actualArtifactGate": true,
+      "actualOwnerPublisher": true,
+      "actualProjectionAndSanitizer": true,
+      "originalPngPreserved": true,
+      "ownerGatesRejectedNegativeCases": true,
+      "status": "isolated_localhost_fixture_readback_passed",
+      "origin": "http://127.0.0.1:38751",
+      "checks": [
+        {
+          "route": "/",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/index.html",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/index.html",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/vip10/",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/vip10/",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/vip10",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/vip10",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/vip10/index.html",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/vip10/index.html",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/verification-archive/",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/verification-archive/",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/verification-history/",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/verification-history/",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/verification-feed.json",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/verification-feed.json",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/api/verification-feed.json",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/api/verification-feed.json",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/api/current-record.json",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/api/current-record.json",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/api/current-record",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/api/current-record",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/owner-records/current.json",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/owner-records/current.json",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/feed.xml",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/feed.xml",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/sitemap.xml",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/sitemap.xml",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/owner-records/vip10-checkout-20261216201000-555555555/",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/owner-records/vip10-checkout-20261216201000-555555555/",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/owner-records/vip10-checkout-20261216201000-555555555/record.json",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/owner-records/vip10-checkout-20261216201000-555555555/record.json",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/evidence/vip10-2026-12-16-github-123456789-1-1797451800000/fixture-original.png",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/evidence/vip10-2026-12-16-github-123456789-1-1797451800000/fixture-original.png",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        }
+      ],
+      "ownerPublicAcceptance": false,
+      "productionPublicationConfirmed": false
+    },
+    {
+      "profile": "growth10",
+      "fixtureOnly": true,
+      "merchantVerification": false,
+      "actualSiteValidator": true,
+      "actualAcceptanceScript": true,
+      "actualArtifactGate": true,
+      "actualOwnerPublisher": true,
+      "actualProjectionAndSanitizer": true,
+      "originalPngPreserved": true,
+      "ownerGatesRejectedNegativeCases": true,
+      "status": "isolated_localhost_fixture_readback_passed",
+      "origin": "http://127.0.0.1:43061",
+      "checks": [
+        {
+          "route": "/",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/index.html",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/index.html",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/growth10/",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/growth10/",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/growth10",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/growth10",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/growth10/index.html",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/growth10/index.html",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/verification-archive/",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/verification-archive/",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/verification-history/",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/verification-history/",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/verification-feed.json",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/verification-feed.json",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/api/verification-feed.json",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/api/verification-feed.json",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/api/current-record.json",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/api/current-record.json",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/api/current-record",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/api/current-record",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/owner-records/current.json",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/owner-records/current.json",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/feed.xml",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/feed.xml",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/sitemap.xml",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/sitemap.xml",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/owner-records/growth10-checkout-20261216201000-555555555/",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/owner-records/growth10-checkout-20261216201000-555555555/",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/owner-records/growth10-checkout-20261216201000-555555555/record.json",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/owner-records/growth10-checkout-20261216201000-555555555/record.json",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/evidence/growth10-2026-12-16-github-123456789-1-1797451800000/fixture-original.png",
+          "cacheBusted": false,
+          "status": "fixture_local_bytes_match"
+        },
+        {
+          "route": "/evidence/growth10-2026-12-16-github-123456789-1-1797451800000/fixture-original.png",
+          "cacheBusted": true,
+          "status": "fixture_local_bytes_match"
+        }
+      ],
+      "ownerPublicAcceptance": false,
+      "productionPublicationConfirmed": false
+    }
+  ]
+}

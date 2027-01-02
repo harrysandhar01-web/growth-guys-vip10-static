@@ -1,0 +1,28 @@
+TAP version 13
+# {"at":"2026-12-16T22:20:15.827Z","profile":"vip10","dateKey":"2026-12-16","event":"run_failed","stage":"attempt_started","failureStage":"browser_startup","error":"browser_startup_timeout","retryable":true}
+# {"at":"2026-12-16T22:20:15.831Z","profile":"vip10","dateKey":"2026-12-16","event":"run_failed","stage":"attempt_started","failureStage":"browser_startup","error":"browser_startup_timeout","retryable":true}
+# {"at":"2026-12-16T22:20:15.833Z","profile":"vip10","dateKey":"2026-12-16","event":"run_failed","stage":"attempt_started","failureStage":"browser_startup","error":"browser_startup_timeout","retryable":true}
+# {"at":"2026-12-16T22:20:15.835Z","profile":"vip10","dateKey":"2026-12-16","event":"run_failed","stage":"attempt_started","failureStage":"browser_startup","error":"browser_startup_timeout","retryable":true}
+# {"at":"2026-12-16T22:20:15.837Z","profile":"vip10","dateKey":"2026-12-16","event":"run_failed","stage":"attempt_started","failureStage":"browser_startup","error":"browser_startup_timeout","retryable":true}
+# {"at":"2026-12-16T22:20:15.839Z","profile":"vip10","dateKey":"2026-12-16","event":"run_failed","stage":"attempt_started","failureStage":"browser_startup","error":"browser_startup_timeout","retryable":true}
+# Subtest: BRW-037/038 readiness recovery budget persists across different output directories
+ok 1 - BRW-037/038 readiness recovery budget persists across different output directories
+  ---
+  duration_ms: 23.12424
+  type: 'test'
+  ...
+# Subtest: VAL-016/023 handoff rejects decoded blank, corrupt and mismatched originals before exact site validator
+ok 2 - VAL-016/023 handoff rejects decoded blank, corrupt and mismatched originals before exact site validator
+  ---
+  duration_ms: 12.203701
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 174.367268

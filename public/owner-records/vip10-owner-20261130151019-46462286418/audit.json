@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "profile": "vip10",
+  "code": "VIP10",
+  "mode": "new",
+  "observationScope": "checkout-payment-screen",
+  "recordReference": "vip10-owner-20261130151019-46462286418",
+  "sourceRecordReference": "vip10-owner-20261129051951-46229262286",
+  "previousObservedAt": "2026-11-29T05:19:51.528Z",
+  "observedAt": "2026-11-30T15:10:19.237Z",
+  "owner": "harrysandhar01-web",
+  "reason": "Publish the accepted November 30 VIP10 laptop observation using the retained original evidence; do not rerun checkout.",
+  "originalEvidence": "/evidence/2026-11-30-vip10-laptop-checkout/vip10-final-checkout-original.webp",
+  "bitcoinAdjustmentCad": "0.00",
+  "timestampUncertainty": "Exact browser capture timestamp retained from the original connected-laptop My Browser evidence receipt; not visibly embedded in the screenshot.",
+  "publishedByRun": "46462286418",
+  "submittedAt": "2026-11-30T16:29:12.704Z"
+}

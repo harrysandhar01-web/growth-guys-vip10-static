@@ -1,0 +1,15 @@
+{
+  "scope": "Local validation only; not GitHub acceptance or deployment",
+  "recordId": "vip10-cart-6e3b85d025603a4004543c4e",
+  "ownerDate": "2026-12-18",
+  "timezone": "America/Toronto",
+  "originalSha256": "6e3b85d025603a4004543c4eae8de588a45071379968abbd930cf91912d493b2",
+  "testsPassed": 7,
+  "currentCheckoutAndHomepageUnchanged": true,
+  "noInventedCaptureTime": true,
+  "quantity": 1,
+  "subtotal": "40.00",
+  "discount": "4.00",
+  "estimatedTotal": "36.00",
+  "output": "CART_OBSERVATION_STAGED vip10-cart-6e3b85d025603a4004543c4e\n"
+}

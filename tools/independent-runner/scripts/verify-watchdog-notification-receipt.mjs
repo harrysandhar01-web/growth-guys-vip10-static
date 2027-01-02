@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { githubApi } from '../lib/github-watchdog-storage.mjs';
+import { verifyOwnerInbox } from '../lib/github-notification-receipt.mjs';
+const issueNumber = Number(process.env.NOTIFICATION_ISSUE_NUMBER || '35');
+const receipt = await verifyOwnerInbox({ api: githubApi(process.env.GH_TOKEN), issueNumber });
+const output = process.env.NOTIFICATION_RECEIPT_OUTPUT || 'private-results/watchdog/owner-inbox-receipt.json';
+fs.mkdirSync(path.dirname(output), { recursive: true });
+fs.writeFileSync(output, JSON.stringify({ ...receipt, readOnly: true, controlledTestIssue: issueNumber === 35, notificationSent: false }, null, 2) + '\n');
+console.log(JSON.stringify(receipt));

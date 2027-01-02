@@ -1,0 +1,53 @@
+{
+  "base_revision": "49b35edd0f06b34778d21dfc1ed510da126ac44b",
+  "files": [
+    {
+      "path": "index.html",
+      "before_sha256": "febcbbdc6af9e74aac312e71e504440caa59cc820fc5e4b093c9b53cfb5674c9",
+      "after_sha256": "23bf6856a0551dfbbfa098ac34b2a40c6e40231cba2506cd6fbaa66d9c0508eb",
+      "before_bytes": 42141,
+      "after_bytes": 42218,
+      "non_font_sha256": "3d3b28acf1c4b1468f96e89531c3dcbcc8a8cff744197790d072fd0a7021afdd",
+      "non_font_bytes": 42157,
+      "external_tags_before": 5,
+      "external_tags_after": 0,
+      "local_stylesheets_after": 1
+    },
+    {
+      "path": "vip10/index.html",
+      "before_sha256": "88eabebccdc71180a8b4aeef080e4cd416b7d6492fdbc9ab240cd1e3f692e670",
+      "after_sha256": "02ad8f7b05af4a6a73260362d44caecdfc78d18d46d920d502a534b4682a009a",
+      "before_bytes": 28903,
+      "after_bytes": 28992,
+      "non_font_sha256": "3f4c45564ab6bae74a12252bcd2c8bd531498df61d041c396ef93f2ffad11a8a",
+      "non_font_bytes": 28931,
+      "external_tags_before": 5,
+      "external_tags_after": 0,
+      "local_stylesheets_after": 1
+    },
+    {
+      "path": "how-we-verify/index.html",
+      "before_sha256": "5ddb388e22cec92645d41488b8ce25e583880f8deca53252f0ffc46f87ee0e91",
+      "after_sha256": "0daac169cf27d3f5a68f37b36d25ebc600953e1753c5e8f8de5d52c97f54d19d",
+      "before_bytes": 24890,
+      "after_bytes": 24011,
+      "non_font_sha256": "59c983448e2d1cf04620193bf5f83e9b01021de19a68728406979a72125de6d7",
+      "non_font_bytes": 23950,
+      "external_tags_before": 5,
+      "external_tags_after": 0,
+      "local_stylesheets_after": 1
+    },
+    {
+      "path": "about-the-desk/index.html",
+      "before_sha256": "6df3ecf29d08450b2983a9bec2dcf77cfbe393e1fb62ca95ba735bba27adf1e5",
+      "after_sha256": "94fad8148ad48db8877cca6a5af0ff08bd0f82c6c8549870b90e87cf094c5e87",
+      "before_bytes": 19224,
+      "after_bytes": 18345,
+      "non_font_sha256": "afea3e96428e17c214f08bf274f677e08370d2d861e58d990fa872edef68d008",
+      "non_font_bytes": 18284,
+      "external_tags_before": 5,
+      "external_tags_after": 0,
+      "local_stylesheets_after": 1
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "code": "VIP10",
+  "status": "Verified working at checkout",
+  "source": "owner_confirmation",
+  "confirmation_date": "2026-12-17",
+  "time_zone": "America/Toronto",
+  "basis": "Explicit owner confirmation; separate from retained machine checkout evidence."
+}

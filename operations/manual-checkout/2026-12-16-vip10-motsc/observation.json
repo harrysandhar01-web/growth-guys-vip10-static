@@ -1,0 +1,19 @@
+{
+  "code": "VIP10",
+  "notification_minute": "2026-12-16T00:26-05:00",
+  "image": "checkout.jpg",
+  "product": "MOTS-c",
+  "quantity": 3,
+  "subtotal": "360.00",
+  "discount": "36.00",
+  "shipping": "20.00",
+  "payment_discount": "32.40",
+  "payment_method": "Interac e-Transfer",
+  "total": "311.60",
+  "estimated_total": false,
+  "checkout_code_applied": true,
+  "public_safe_image": true,
+  "source_image_sha256": "4f81b9254f2702dc4e0f5f3dedf59855e85a110a289dd147326e53bf0a10ee78",
+  "source_timezone_basis": "Phone clock shown as 9:26 PM Vancouver; owner identified this record as December 16 Toronto date.",
+  "no_order_submitted": true
+}

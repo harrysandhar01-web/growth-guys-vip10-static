@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 2,
+  "status": "authoritative_acceptance",
+  "profile": "vip10",
+  "site": "VIP10",
+  "code": "VIP10",
+  "event_key": "vip10-2026-12-08-laptop-1796729671072",
+  "observed_at": "2026-12-08T11:34:31.072Z",
+  "evidence_package": "public/evidence/2026-12-08-vip10-ghk-cu/checkout-package.json",
+  "package_sha256": "e52776cbd5e5087704e082955f32f31d4db0d71163dd792b4778a3082a5f4002",
+  "screenshot_sha256": "ef80633ddd1a4b4d33d8d40be7baa0b841e3b31575333e4c1d38adbfaaf48463",
+  "official_validation_receipt": "operations/validation-receipts/vip10-2026-12-08-validation.json",
+  "official_validation_package_sha256": "e52776cbd5e5087704e082955f32f31d4db0d71163dd792b4778a3082a5f4002",
+  "acceptance_workflow_name": "Owner accepted checkout evidence (nonpublishing)",
+  "acceptance_workflow_run_id": "48055405052",
+  "acceptance_artifact_name": "checkout-acceptance-receipt",
+  "acceptance_source_revision": "a7335b70d7e8e35a1c75d54d1b12f704c5e2eae1",
+  "owner": "harrysandhar01-web",
+  "owner_reason": "Publish the retained December 8 VIP10 checkout evidence exactly as validated.",
+  "accepted_at": "2026-12-08T12:01:30.008Z",
+  "publication_authorized": false,
+  "note": "Nonpublishing acceptance receipt. Publication requires the exact successful authenticated GitHub Actions acceptance run and artifact."
+}

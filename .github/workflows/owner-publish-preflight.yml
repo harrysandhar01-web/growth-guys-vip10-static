@@ -1,0 +1,158 @@
+name: Test owner manual publishing without touching production
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/publication-completion.mjs'
+      - 'scripts/write-publication-execution-receipt.mjs'
+      - 'scripts/verify-publication-freshness.mjs'
+      - 'scripts/resolve-manual-cart-request.mjs'
+      - 'scripts/read-manual-checkout.mjs'
+      - 'scripts/test-publication-safeguards.mjs'
+      - 'scripts/test-publisher-workflows.py'
+      - '.github/workflows/automated-checkout-publish.yml'
+      - 'scripts/owner-manual-publish.mjs'
+      - 'scripts/owner-checkout-publish.mjs'
+      - 'scripts/validate-checkout-evidence.mjs'
+      - 'scripts/test-checkout-publication-recovery.mjs'
+      - '.github/workflows/owner-checkout-publish.yml'
+      - 'scripts/validate-current-record-projection.mjs'
+      - 'scripts/prepare-pages-tree.mjs'
+      - 'scripts/confirm-live-publication.mjs'
+      - 'scripts/confirm-public-record-indexes.mjs'
+      - 'scripts/test-pages-sanitizer.mjs'
+      - 'scripts/project-existing-current-record.py'
+      - 'scripts/repair-static-root-runtime.py'
+      - 'scripts/vip10_reader_content.py'
+      - '.github/workflows/deploy-pages.yml'
+      - '.github/workflows/owner-manual-publish.yml'
+      - '.github/workflows/owner-publish-preflight.yml'
+  pull_request:
+    paths:
+      - 'scripts/publication-completion.mjs'
+      - 'scripts/write-publication-execution-receipt.mjs'
+      - 'scripts/verify-publication-freshness.mjs'
+      - 'scripts/resolve-manual-cart-request.mjs'
+      - 'scripts/read-manual-checkout.mjs'
+      - 'scripts/test-publication-safeguards.mjs'
+      - 'scripts/test-publisher-workflows.py'
+      - '.github/workflows/automated-checkout-publish.yml'
+      - 'scripts/owner-manual-publish.mjs'
+      - 'scripts/owner-checkout-publish.mjs'
+      - 'scripts/validate-checkout-evidence.mjs'
+      - 'scripts/test-checkout-publication-recovery.mjs'
+      - '.github/workflows/owner-checkout-publish.yml'
+      - 'scripts/validate-current-record-projection.mjs'
+      - 'scripts/prepare-pages-tree.mjs'
+      - 'scripts/confirm-live-publication.mjs'
+      - 'scripts/confirm-public-record-indexes.mjs'
+      - 'scripts/test-pages-sanitizer.mjs'
+      - 'scripts/project-existing-current-record.py'
+      - 'scripts/repair-static-root-runtime.py'
+      - 'scripts/vip10_reader_content.py'
+      - '.github/workflows/deploy-pages.yml'
+      - '.github/workflows/owner-manual-publish.yml'
+      - '.github/workflows/owner-publish-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test strict publication completion, immutable intake and freshness without merchant network
+        run: |
+          node --test scripts/test-publication-safeguards.mjs
+          python3 -B scripts/test-publisher-workflows.py
+          node scripts/test-manual-publication-repair.mjs
+          node --test scripts/test-toronto-checkout.mjs
+          node scripts/test-manual-checkout-publication.mjs
+      - name: Test privacy-safe Pages projection
+        run: |
+          node --check scripts/prepare-pages-tree.mjs
+          node --check scripts/confirm-live-publication.mjs
+          node --check scripts/confirm-public-record-indexes.mjs
+          node scripts/test-pages-sanitizer.mjs
+      - name: Test local checkout evidence and safe existing-record recovery
+        run: |
+          node --check scripts/owner-checkout-publish.mjs
+          node scripts/test-checkout-publication-recovery.mjs
+      - name: Syntax-check manual publisher
+        run: node --check scripts/owner-manual-publish.mjs
+      - name: Exercise historical cart evidence in two isolated snapshots
+        env:
+          GITHUB_ACTOR: harrysandhar01-web
+          OWNER_CONFIRMED: 'true'
+          SITE_PROFILE: vip10
+          OBSERVATION_SCOPE: cart-only
+          OBSERVED_EASTERN: '2026-11-23 00:20'
+          PRODUCT_NAME: 'Semaglutide 5mg - Single vial'
+          CART_SUBTOTAL: '50.00'
+          DISCOUNT_AMOUNT: '5.00'
+          DISPLAYED_TOTAL: '36.00'
+          BITCOIN_ADJUSTMENT: '9.00'
+          TIMESTAMP_PRECISION: 'minute-rounded; exact milliseconds retained in the provenance bundle'
+          TIMESTAMP_UNCERTAINTY: 'Timestamp is supplied in provenance; not visibly embedded in screenshot.'
+          EVIDENCE_URL: '/evidence/2026-11-23-vip10-cart-only/vip10-cart-final-original.webp'
+          OWNER_REASON: 'Isolated regression test using historical original evidence; no production changes'
+        run: |
+          set -euo pipefail
+          for mode in correction new; do
+            work="$RUNNER_TEMP/owner-test-$mode"
+            mkdir -p "$work"
+            cp -a public "$work/public"
+            (
+              cd "$work"
+              if [ "$mode" = correction ]; then
+                cp public/owner-records/vip10-owner-20261123052000-45119874256/record.json public/api/current-record.json
+              else
+                cp public/evidence/2026-11-23-vip10-cart-only/live-current-record-readback.json public/api/current-record.json
+              fi
+              current_before=$(sha256sum public/api/current-record.json | cut -d ' ' -f1)
+              observation_time='2026-11-23 00:20'
+              if [ "$mode" = new ]; then observation_time='2026-11-23T00:20-08:00'; fi
+              OBSERVED_EASTERN="$observation_time" PUBLICATION_MODE="$mode" node "$GITHUB_WORKSPACE/scripts/owner-manual-publish.mjs"
+              if [ "$mode" = correction ]; then
+                python3 "$GITHUB_WORKSPACE/scripts/project-existing-current-record.py" --public-dir public
+                node "$GITHUB_WORKSPACE/scripts/validate-current-record-projection.mjs" public
+                node "$GITHUB_WORKSPACE/scripts/validate-current-facing-projection.mjs" public
+                node "$GITHUB_WORKSPACE/scripts/validate-canonical-snapshot.mjs" public
+              else
+                test "$current_before" = "$(sha256sum public/api/current-record.json | cut -d ' ' -f1)"
+                node - <<'NODE'
+          const fs=require('fs'),crypto=require('crypto');
+          const evidence=process.env.EVIDENCE_URL.slice(1);
+          const digest=crypto.createHash('sha256').update(fs.readFileSync('public/'+evidence)).digest('hex');
+          const id='vip10-cart-'+digest.slice(0,24);
+          const record=JSON.parse(fs.readFileSync('public/owner-records/'+id+'/record.json','utf8'));
+          const feed=JSON.parse(fs.readFileSync('public/verification-feed.json','utf8'));
+          const archive=fs.readFileSync('public/verification-archive/index.html','utf8');
+          if(record.code!=='VIP10'||record.observation_type!=='cart'||record.evidence_sha256!==digest||!archive.includes(id)||!JSON.stringify(feed).includes(id))throw new Error('cart_only_observation_not_synchronized');
+          NODE
+              fi
+              test -s public/owner-publication-state.json
+            )
+          done
+          git diff --exit-code -- public
+          echo 'Owner publication dry-runs used isolated historical snapshots; production unchanged.'
+      - name: Reject a stale new observation against the actual current record
+        env:
+          GITHUB_ACTOR: harrysandhar01-web
+          OWNER_CONFIRMED: 'true'
+          SITE_PROFILE: vip10
+          PUBLICATION_MODE: new
+          OBSERVATION_SCOPE: checkout-payment-screen
+          EVIDENCE_PACKAGE: operations/manual-checkout/2026-12-16-vip10-motsc/observation.json
+          OWNER_REASON: 'Regression test: stale observation must not replace the current record'
+        run: |
+          set -euo pipefail
+          if node scripts/owner-manual-publish.mjs > "$RUNNER_TEMP/stale.log" 2>&1; then
+            echo '::error::Stale observation was accepted'
+            exit 1
+          fi
+          grep -q 'manual_checkout_observation_must_advance_the_site_date' "$RUNNER_TEMP/stale.log"
+          git diff --exit-code -- public

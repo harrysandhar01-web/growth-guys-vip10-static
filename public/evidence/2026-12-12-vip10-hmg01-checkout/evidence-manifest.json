@@ -1,0 +1,29 @@
+{
+  "site": "VIP10",
+  "code": "VIP10",
+  "claimed_observation_date": "2026-12-12",
+  "exact_observation_timestamp": null,
+  "observation_timezone": null,
+  "status": "owner-supplied-evidence-staged-not-published",
+  "checkout_evidence": {
+    "file": "vip10-final-checkout-original.jpg",
+    "sha256": "3c9c2e1a240cbf934d19e2dede01a06d177839c8a01215378ab34c416de2b4a5",
+    "product": "HMG 75 IU",
+    "quantity": 4,
+    "subtotal_cad": "200.00",
+    "code_discount_cad": "20.00",
+    "shipping_cad": "20.00",
+    "interac_discount_cad": "18.00",
+    "displayed_total_cad": "182.00"
+  },
+  "cart_context": {
+    "file": "vip10-cart-context-original.jpg",
+    "sha256": "8c0bef8d2c6184524131927fc30e4620e9a9e62be393d0587e4c083e898abe57",
+    "product": "HMG 75 IU",
+    "quantity": 4,
+    "subtotal_cad": "200.00",
+    "code_discount_cad": "20.00",
+    "estimated_total_cad": "162.00"
+  },
+  "boundary": "Pre-payment checkout screen; no payment details or order submission."
+}

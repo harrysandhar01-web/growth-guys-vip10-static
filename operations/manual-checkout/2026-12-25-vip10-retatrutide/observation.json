@@ -1,0 +1,26 @@
+{
+  "site": "VIP10",
+  "code": "VIP10",
+  "checkout_code_applied": true,
+  "public_safe_image": true,
+  "notification_minute": "2026-12-25T21:10-07:00",
+  "product": "Retatrutide 10mg",
+  "quantity": 1,
+  "subtotal": "60.00",
+  "discount": "6.00",
+  "shipping": "20.00",
+  "payment_method": "Interac e-Transfer",
+  "payment_discount": "5.40",
+  "total": "68.60",
+  "estimated_total": false,
+  "image": "checkout.webp",
+  "sha256": "5b58b3678a7176b14635e03cd3283226d4af7c5515cd205fdb50708a376a3f2a",
+  "code_application": {
+    "input_capture_timestamp_utc": "2026-12-26T04:09:55.386Z",
+    "apply_capture_timestamp_utc": "2026-12-26T04:10:09.473Z",
+    "merchant_response_observed_at_utc": "2026-12-26T04:10:14Z",
+    "final_evidence_capture_at_utc": "2026-12-26T04:10:21.348Z",
+    "reapplied_after_payment_change": false
+  },
+  "owner_instruction": "Publish the genuine December 25 VIP10 connected-laptop checkout evidence through the authenticated manual route; no order or payment was submitted."
+}

@@ -1,0 +1,10 @@
+node_modules/
+/.pages-deploy/
+/private-results/
+/private-state/
+/private-handoff/
+/artifacts/
+/pages-deploy-receipt.json
+/deployment-readback-receipt.json
+/https-enforcement-receipt.json
+/publication-execution.json

@@ -1,36 +1,135 @@
 name: Deploy static site to GitHub Pages
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
+    permissions:
+      actions: read
+      contents: write
+      pages: write
+      id-token: write
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'harrysandhar01-web'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
       - name: Configure Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
+      - name: Record HTTPS setting without retrying an unauthorized mutation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/pages" --jq '{cname,html_url,https_enforced,https_certificate}' > https-enforcement-receipt.json
+          if [ "$(jq -r .https_enforced https-enforcement-receipt.json)" != true ]; then
+            echo '::warning::HTTPS enforcement remains an owner Pages-settings permission blocker; no mutation attempted'
+          fi
+      - name: Test accepted projection and presentation regressions
+        run: |
+          node --test scripts/test-indexnow.mjs
+          node --test scripts/test-public-projection-contract.mjs
+          python3 -B scripts/test-search-presentation.py
+          python3 -B scripts/test-current-manus-analytics.py
+          python3 -B scripts/test-publication-rollover.py
+          python3 -B scripts/test-current-fonts.py CurrentFontTests.test_current_source_single_local_link_and_non_font_bytes_preserved CurrentFontTests.test_current_publication_outputs_preserved_without_repinning_history CurrentFontTests.test_exact_original_faces_and_binary_hashes_preserved CurrentFontTests.test_both_workflows_keep_existing_gates_and_require_font_tests
+          python3 -B scripts/self-host-current-fonts.py --public-dir public --check
+          python3 -B scripts/test-current-guide-links.py
+          python3 -B scripts/repair-current-guide-links.py --public-dir public --check
+          python3 -B scripts/test-page-modification-dates.py
+          node --test scripts/test-operational-sitemap-policy.mjs
+      - name: Reproject accepted current record and synchronize aliases
+        run: |
+          python3 scripts/project-existing-current-record.py
+          node scripts/sync-api-aliases.mjs public
+          python3 scripts/owner_confirmation_projection.py public
+          python3 -B scripts/test-owner-confirmation-projection.py
+      - name: Generate optional public history and evidence indexes
+        run: node scripts/build-public-record-indexes.mjs
+      - name: Sanitize Pages deployment tree
+        run: node scripts/sanitize-automated-checkout-tree.mjs public .pages-deploy
+      - name: Validate sanitized current record, canonical routes and SEO metadata
+        run: |
+          python3 -B scripts/self-host-current-fonts.py --public-dir .pages-deploy --check
+          python3 -B scripts/repair-current-guide-links.py --public-dir .pages-deploy --check
+          node scripts/validate-canonical-snapshot.mjs .pages-deploy
+          node scripts/validate-seo-snapshot.mjs .pages-deploy
+          node scripts/validate-current-record-projection.mjs .pages-deploy
+          python3 -B scripts/test-vip10-source-seo.py
+          node scripts/test-pages-sanitizer.mjs
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./public
+          path: ./.pages-deploy
+      - name: Wait for uploaded Pages artifact metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sleep 10
+          for attempt in $(seq 1 20); do
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts | map(select(.name == "github-pages" and .expired == false)) | length')
+            if [ "$count" -gt 0 ]; then
+              echo "Pages artifact metadata visible"
+              exit 0
+            fi
+            sleep 8
+          done
+          echo '::error::Uploaded Pages artifact metadata not visible'
+          exit 1
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Confirm optional public history and evidence indexes
+        run: node scripts/confirm-public-record-indexes.mjs
+      - name: Independently confirm deployed current record and public surfaces
+        id: live_readback
+        env:
+          SITE_CODE: VIP10
+          SITE_ORIGIN: https://growthguysvip10.ca
+          PAGES_DEPLOY_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          node scripts/confirm-live-publication.mjs
+      - name: Submit meaningfully changed canonical URLs after confirmed live readback
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/submit-indexnow.mjs
+      - name: Preserve private publication execution diagnostics
+        if: always()
+        env:
+          PUBLICATION_JOB_STATUS: ${{ job.status }}
+          PUBLICATION_DEPLOYMENT_URL: ${{ steps.deployment.outputs.page_url }}
+          PUBLICATION_DEPLOYMENT_OUTCOME: ${{ steps.deployment.outcome }}
+          PUBLICATION_READBACK_OUTCOME: ${{ steps.live_readback.outcome }}
+        run: node scripts/write-publication-execution-receipt.mjs
+      - name: Retain VIP10 deployment receipt and per-surface readback checklist
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vip10-deployment-receipt-${{ github.run_id }}
+          path: |
+            artifacts/publication-execution-receipt.json
+            deployment-readback-receipt.json
+            pages-deploy-receipt.json
+            https-enforcement-receipt.json
+            indexnow-submission-receipt.json
+            .indexnow-state/state.json
+          if-no-files-found: error
+          retention-days: 90

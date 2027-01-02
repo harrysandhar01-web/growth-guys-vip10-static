@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "profileId": "vip10",
+  "enabled": false,
+  "authorizationState": "not_provisioned",
+  "runnerLabels": [],
+  "reason": "Genuine merchant allowlisting and an owner-controlled independent execution host are required. Do not insert test approval or secrets."
+}

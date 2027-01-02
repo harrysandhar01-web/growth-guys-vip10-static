@@ -1,0 +1,20 @@
+{
+  "site": "VIP10",
+  "code": "VIP10",
+  "currency": "CAD",
+  "status": "Owner-supplied checkout evidence; pending publication",
+  "observed_date": "2026-12-15",
+  "observed_timezone": "America/Vancouver",
+  "observed_local_minute": "2026-12-15 01:10",
+  "timestamp_precision": "minute-rounded",
+  "timestamp_uncertainty": "Owner supplied date and timezone; screenshot clock shows 1:10 with no AM/PM or seconds; original image retained unchanged.",
+  "source_image": "original-checkout.jpg",
+  "sha256": "7bc90b01127ee6c91971a6e4ace7f7bfa8a28923f9a071d6a1362a62da708f98",
+  "product": "Orforglipron 6mg Tablets",
+  "quantity": 3,
+  "subtotal": "525.00",
+  "discount": "52.50",
+  "payment_adjustment": "47.25",
+  "total": "425.25",
+  "notes": "Pre-payment checkout/payment-screen boundary; no personal or payment details entered and no order submitted."
+}

@@ -1,0 +1,41 @@
+{
+  "publications": [
+    {
+      "publicationKey": "vip10-editorial-202611281554-3961c9b33133",
+      "site": "VIP10",
+      "domain": "growthguysvip10.ca",
+      "route": "/editorials/vip10-vs-growth10-coupon-code-checkout-evidence/",
+      "title": "VIP10 vs GROWTH10: How to Compare Coupon Codes, Checkout Totals, and COA Evidence",
+      "contentSha256": "3961c9b33133bb9dd8ae5ac856b1db5ad21ce5b08b762fe1ce60744cd1882768",
+      "publishedAt": "2026-11-28T22:54:00.000Z",
+      "actor": "owner",
+      "reason": "Publish original evidence-led competitor comparison editorial."
+    },
+    {
+      "publicationKey": "vip10-editorial-20261216181419-d21f0ebee78e",
+      "site": "VIP10",
+      "domain": "growthguysvip10.ca",
+      "route": "/guides/vip10-expiry-date/",
+      "title": "VIP10 Expiry Date: Sale Deadlines vs Code Check Dates",
+      "contentSha256": "d21f0ebee78ede2c222326ed8542aca341a12b4b1d41fa5346fb24b1ac52d4bc",
+      "publishedAt": "2026-12-16T18:14:19.819Z",
+      "actor": "owner",
+      "reason": "Publish an original expiry-date reader guide in the authorized content lane.",
+      "verificationArtifactsPreserved": true
+    },
+    {
+      "publicationKey": "vip10-editorial-20261218-259d3eff605b",
+      "site": "VIP10",
+      "domain": "growthguysvip10.ca",
+      "route": "/guides/daily-code-review/",
+      "title": "VIP10 Daily Code Review | Evidence Guide",
+      "contentSha256": "259d3eff605bfc3fbf48786fe99b8038602aa45b39e41a0d91fa364261da255c",
+      "publishedAt": "2026-12-18T11:38:03Z",
+      "publishedAtBasis": "GitHub Pages successful deployment status",
+      "actor": "harrysandhar01-web",
+      "reason": "Separate daily code review guide",
+      "verificationArtifactsPreserved": true,
+      "readbackSha256": "b6c8169ff92022b6018c5e08749ab2ffac768153f3b41a77972c76f1670e78cc"
+    }
+  ]
+}

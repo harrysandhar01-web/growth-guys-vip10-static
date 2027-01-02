@@ -1,0 +1,50 @@
+{
+  "site": "VIP10",
+  "code": "VIP10",
+  "eventKey": "vip10-2026-11-30-pt141-151019",
+  "observedAt": "2026-11-30T15:10:19.237Z",
+  "product": "PT-141 10mg - Single vial",
+  "quantity": 2,
+  "currency": "CAD",
+  "subtotal": "80.00",
+  "discount": "8.00",
+  "shipping": "20.00",
+  "interacAdjustment": "7.20",
+  "total": "84.80",
+  "merchantResponse": "Coupon: vip10 applied successfully; merchant displayed Coupon: vip10 and -$8.00; Interac e-Transfer discount -$7.20; Total $84.80 CAD.",
+  "paymentMethodChanged": false,
+  "scope": {
+    "cartOnly": true,
+    "identityEntered": false,
+    "addressEntered": false,
+    "paymentEntered": false,
+    "submitted": false,
+    "orderPlaced": false
+  },
+  "originals": [
+    {
+      "role": "products",
+      "reference": "evidence/2026-11-30-vip10-laptop-checkout/vip10-final-checkout-original.webp",
+      "capturedAt": "2026-11-30T15:10:19.237Z",
+      "sha256": "a56543a3857ddd130dd9e9383f5d67f9da71b6e44347d0eab52cce0be291b659"
+    },
+    {
+      "role": "cart_totals",
+      "reference": "evidence/2026-11-30-vip10-laptop-checkout/vip10-final-checkout-original.webp",
+      "capturedAt": "2026-11-30T15:10:19.237Z",
+      "sha256": "a56543a3857ddd130dd9e9383f5d67f9da71b6e44347d0eab52cce0be291b659"
+    },
+    {
+      "role": "checkout_boundary",
+      "reference": "https://growthguys.com/checkout/",
+      "capturedAt": "2026-11-30T15:10:19.237Z",
+      "sha256": "a56543a3857ddd130dd9e9383f5d67f9da71b6e44347d0eab52cce0be291b659"
+    }
+  ],
+  "alternatives": [
+    {
+      "kind": "browser_document_render",
+      "reference": "/home/ubuntu/upload/growthguys.com_checkout__1796051386759.html"
+    }
+  ]
+}
