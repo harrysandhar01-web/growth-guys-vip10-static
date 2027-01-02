@@ -26,6 +26,12 @@ export function currentCheckoutFacts(publicRoot, record) {
     for (const [input, field] of Object.entries({product:'product_name',quantity:'quantity',subtotal:'subtotal_cad',discount:'discount_cad',shipping:'shipping_cad',total:'total_cad',payment_method:'payment_method'})) {
       if ((request[input] ?? null) !== (record[field] ?? null)) throw Error('current_projection_observation_conflict:' + field);
     }
+    // Legacy observations may omit this private flag. Never derive it from the gateway.
+    if (Object.hasOwn(request, 'payment_method_changed') &&
+        (typeof request.payment_method_changed !== 'boolean' ||
+         request.payment_method_changed !== record.payment_method_changed)) {
+      throw Error('current_projection_observation_conflict:payment_method_changed');
+    }
     const adjustment = request.payment_method === 'Bitcoin' ? 'bitcoin_adjustment_cad' : 'currency_fee_discount_cad';
     if ((request.payment_discount ?? null) !== (record[adjustment] ?? null)) throw Error('current_projection_observation_conflict:' + adjustment);
     const facts = {};
