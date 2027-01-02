@@ -6,6 +6,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { readManualCheckout } from './read-manual-checkout.mjs';
 import "./test-current-record-xml.mjs";
+import { currentCheckoutFacts } from './current-checkout-facts.mjs';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'manual-checkout-test-'));
 const originalCwd = process.cwd();
@@ -93,6 +94,12 @@ try {
       const replay = {...accepted, evidence_event_key: candidate.event_key, observed_at: candidate.observed_at,
         shipping_cad: candidate.shipping, estimated_total: candidate.estimated_total, payment_method_changed: changed};
       assert.equal(readManualCheckout(file, code, replay).reused, true);
+      // Validate private provenance before Pages strips it from public output.
+      assert.equal(Object.hasOwn(currentCheckoutFacts('public', replay), 'payment_method_changed'), false);
+      for (const mismatch of [!changed, null, Number(changed), undefined]) {
+        assert.throws(() => currentCheckoutFacts('public', {...replay, payment_method_changed: mismatch}),
+          /current_projection_observation_conflict:payment_method_changed/);
+      }
       assert.throws(() => readManualCheckout(file, code, {...replay, payment_method_changed: !changed}),
         /already_current_evidence_mismatch:payment_method_changed/);
       fs.writeFileSync(file, JSON.stringify(observation));
