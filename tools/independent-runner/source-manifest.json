@@ -198,7 +198,20 @@
     "test/business-date.test.mjs": "3ccdaa33d10a7b95c510b806eac0fbec9ea52e7b217878b6df6544a8db81d896",
     "lib/checkout-runner-safety.mjs": "f37606091f4be73ad536f651dcbc1570805f540278ec171bdb40e7980cfe0a0c",
     "lib/github-watchdog-collector.mjs": "5affa448b82dd59abb3d1f810812a3a2ad5b8190c7645e81695bc1d70b52a126",
-    "scripts/independent-checkout-runner.mjs": "f010117a9403eaad2a543e4a3016380dc33d52cde6c73731f9fddc8399d63991",
-    "test/checkout-merchant-access.test.mjs": "45aedda93dde49c2ff785dfa0b8a21a19dc6d9e4556fe98e40f8153cf910512c"
+    "scripts/independent-checkout-runner.mjs": "7edb8fda6bfcbff6d43030da8e6884c6e4f1d930296dc4e718c95dd5f1f65390",
+    "test/checkout-merchant-access.test.mjs": "45aedda93dde49c2ff785dfa0b8a21a19dc6d9e4556fe98e40f8153cf910512c",
+    "lib/cloud-browser.mjs": "5a0e10cae4d733208c01cbb6a1b230e2e0500f38a99f49c0e637e389d358b1b3",
+    "lib/checkout-browser-storage.mjs": "95b0a7f5874b636c457fd0b0ab61d10028405f1cd910a34413d65a2dbc6aa58b",
+    "lib/checkout-readback.mjs": "c817371923c07936295acbdf2c098d60ea99646697a31192703bba9d60d19f9c",
+    "lib/checkout-merchant-access.mjs": "212b49d102a4e88e407f1016a6dc1074f3c03ab709bf701fda4acc9e0c80a171",
+    "lib/checkout-execution-config.mjs": "4fbd6dae1a02c878075ecb1ef38aa37595e4603d4ca59b497b9f81900017b13d",
+    "scripts/check-existing-record.mjs": "70725d3a1c2e05ed94d9350c9bc52c52df5f8600f66bb1306e5bd2aceae841ce",
+    "scripts/controlled-checkout-capture.mjs": "229d939ec9c98fb4dd4afc8d16fa2238a9b161e25d499445f8bc15ee394d6bb8",
+    "scripts/rehearse-cloud-browser.mjs": "05115f3b16c1eb4da8417698684955bf012b7a67cdee4054a9c5e4e15796ee23",
+    "scripts/cloud-browser-service.mjs": "d02429742faf04ba4caa0cad438c7be25840b7c849b71bfe86280f21bf11af0c",
+    "docs/cloud-checkout.md": "957e1e79011129daa70f6adb639530624bd4fcf872a8bab50acc736141cd1a7b",
+    "docs/checkout-browser.service": "dd32a5d828b22e76ebbb1aedec20336fe5e895a16a7bd0ec5586cf9495483560",
+    "test/cloud-browser.test.mjs": "33d0ced40cc2f3a87b3798c58f5168b19fb7e88fc4a2fd66af03d8bca33b0af4",
+    "test/checkout-github-hosted.test.mjs": "8f2564ef342dc491cd07e0c3bcf0b782624f681068d2448947599edeb376fa4c"
   }
 }

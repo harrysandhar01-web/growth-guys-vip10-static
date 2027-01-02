@@ -107,6 +107,8 @@ jobs:
         run: node tools/independent-runner/scripts/independent-checkout-runner.mjs
       - name: Accepted record readback (no merchant contact)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'existing-record'
+        env:
+          EXPECTED_RECORD_PATH: public/api/current-record.json
         run: node tools/independent-runner/scripts/check-existing-record.mjs
       - name: Install pinned browser for genuine localhost screenshot rehearsal
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'rehearsal'

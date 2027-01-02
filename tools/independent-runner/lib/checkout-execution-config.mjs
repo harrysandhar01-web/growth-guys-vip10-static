@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { merchantAccess } from './checkout-merchant-access.mjs';
+import { declaredMerchantAccess } from './checkout-merchant-access.mjs';
 
 export function checkoutExecutionConfig({ root = process.cwd(), profile, at = new Date() } = {}) {
   if (!['growth10', 'vip10'].includes(profile)) throw Error('execution_profile_required');
@@ -17,14 +17,14 @@ export function checkoutExecutionConfig({ root = process.cwd(), profile, at = ne
   const labels = config.runnerLabels;
   const repository = `harrysandhar01-web/growth-guys-${profile}-static`;
   const host = config.executionHost;
-  const hosted = host?.kind === 'github_hosted';
+  const hosted = ['github_hosted','cloud_playwright'].includes(host?.kind);
   if (hosted) {
     if (!Array.isArray(labels) || labels.length !== 1 || labels[0] !== 'ubuntu-24.04' || host.runnerImage !== labels[0]) return blocked('approved_github_hosted_runner_image_required');
   } else if (!Array.isArray(labels) || labels.length < 2 || labels.length > 6 || labels[0] !== 'self-hosted' || !labels.every(s => typeof s === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$/.test(s)) || new Set(labels).size !== labels.length) return blocked('approved_self_hosted_runner_labels_required');
   if (host?.repository !== repository || host.workflowRef !== `${repository}/.github/workflows/automated-checkout-accept.yml@refs/heads/main`) return blocked('site_owned_approved_workflow_required');
   // Validate declared configuration, NOT current-host connectivity or merchant consent.
   // The live browser gate repeats this on the actual selected host before network.
-  const declared = merchantAccess({ [profile.toUpperCase() + '_MERCHANT_APPROVAL_PATH']: filename, GITHUB_ACTIONS: 'true', RUNNER_ENVIRONMENT: hosted ? 'github-hosted' : 'self-hosted', RUNNER_NAME: hosted ? 'declared-hosted-config-not-runtime-proof' : host.runnerName, RUNNER_OS: 'Linux', RUNNER_ARCH: 'X64', APPROVED_RUNNER_IMAGE: hosted ? host.runnerImage : '', GITHUB_REPOSITORY: repository, GITHUB_WORKFLOW_REF: host.workflowRef }, profile, 'https://growthguys.com', at);
+  const declared = declaredMerchantAccess({ [profile.toUpperCase() + '_MERCHANT_APPROVAL_PATH']: filename, GITHUB_ACTIONS: 'true', RUNNER_ENVIRONMENT: hosted ? 'github-hosted' : 'self-hosted', RUNNER_NAME: hosted ? 'declared-hosted-config-not-runtime-proof' : host.runnerName, RUNNER_OS: 'Linux', RUNNER_ARCH: 'X64', APPROVED_RUNNER_IMAGE: hosted ? host.runnerImage : '', GITHUB_REPOSITORY: repository, GITHUB_WORKFLOW_REF: host.workflowRef }, profile, 'https://growthguys.com', at);
   if (!declared.authorized) return blocked(declared.reason);
-  return { schemaVersion: 1, profile, configured: true, accessReady: true, reason: 'declared_approved_host_configuration_valid_actual_host_recheck_required', runsOn: labels, approvalPath: relative, approvalSha256: declared.approvalSha256, merchantContacted: false, actualHostPermissionEstablished: false, configurationFile: relative };
+  return { schemaVersion: 1, profile, configured: true, browserRoute: host.kind, accessReady: true, reason: 'declared_approved_host_configuration_valid_actual_host_recheck_required', runsOn: labels, approvalPath: relative, approvalSha256: declared.approvalSha256, merchantContacted: false, actualHostPermissionEstablished: false, configurationFile: relative };
 }

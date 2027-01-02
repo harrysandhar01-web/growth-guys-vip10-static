@@ -23,6 +23,7 @@ export async function controlledCapture(env = process.env) {
     const result=await executeWithRecovery({RUNNER_PROFILE:profile,RUNNER_DATE:dateKey,RUNNER_LIVE:'true',RUNNER_FIXTURE:'true',
       RUNNER_OUTPUT:output,RUNNER_STATE_DIR:env.RUNNER_STATE_DIR || path.join(output,'fixture-state'),
       RUNNER_PLAYWRIGHT_MODULE:env.RUNNER_TEST_PLAYWRIGHT_MODULE,
+      TEST_BROWSER_ENDPOINT:env.TEST_BROWSER_ENDPOINT,TEST_BROWSER_TOKEN:env.TEST_BROWSER_TOKEN,
       CURRENT_RECORD_URL:fixture.origin+'/current',HISTORY_RECORD_URL:fixture.origin+'/history',MERCHANT_CART_URL:fixture.origin+'/cart/',MERCHANT_CHECKOUT_URL:fixture.origin+'/checkout/',
       MERCHANT_PRODUCTS_JSON:JSON.stringify([{url:fixture.origin+'/shop/previous/',name:'Previous fixture item'},{url:fixture.origin+'/shop/alternative/',name:'Alternative fixture item'}])});
     const receipt={...result,fixture:true,productionMerchantContacted:false,publicFilesModified:false,ordersReceived:fixture.calls.orders,paymentsReceived:fixture.calls.payments,fixtureCalls:fixture.calls};
