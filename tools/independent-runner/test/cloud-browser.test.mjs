@@ -46,3 +46,29 @@ test('readback binds automated evidence to its original event and manual evidenc
   }
   assert.throws(()=>assertRecordRoutes(record,'growth10',{}),/binding_invalid/);
 });
+
+for (const profile of ['growth10','vip10']) {
+  const endpoint='wss://desktop.example.invalid/'+profile;
+  const executionHost={kind:'cloud_playwright',endpointSha256:digest(endpoint)};
+  const env={CHECKOUT_BROWSER_ENDPOINT:endpoint,CHECKOUT_BROWSER_TOKEN:token};
+  const merchantAccess={authorized:true,executionHost};
+  test(profile+' requires literal authorization and separates fixture credentials',async()=>{
+    let connects=0;
+    const client={connect:async()=>{ connects++; },launch:async()=>42};
+    for(const authorized of ['false',1,{}]) {
+      await assert.rejects(openBrowser(client,env,profile,{merchantAccess:{...merchantAccess,authorized}}),/approval_required/);
+    }
+    assert.equal(await openBrowser(client,env,profile,{fixture:true,merchantAccess}),42);
+    assert.equal(connects,0);
+  });
+  test(profile+' denial wins over connection retry signals',async()=>{
+    for(const failure of [Error('403 ECONNRESET'),{message:'ETIMEDOUT',cause:{status:429}},
+      {message:'ECONNREFUSED',response:{status:401}},Error('captcha Timeout 20000ms exceeded'),
+      {message:'ECONNRESET',accessDenied:true},null]) {
+      await assert.rejects(openBrowser({connect:async()=>{throw failure;}},env,profile,{merchantAccess}),
+        {message:'cloud_browser_connection_denied',retryable:false});
+    }
+    await assert.rejects(openBrowser({connect:async()=>{throw Error('ECONNRESET');}},env,profile,{merchantAccess}),
+      {message:'cloud_browser_temporarily_unavailable',retryable:true});
+  });
+}

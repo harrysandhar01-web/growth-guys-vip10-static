@@ -154,13 +154,13 @@
     "v2-to-v3-transition-plan.md": "9ed59f4d6afc9c7e0d4779ceb909c8d3b002a85d388c8b56a093c04d386d5ab3",
     "scripts/rehearse-cloud-browser.mjs": "05115f3b16c1eb4da8417698684955bf012b7a67cdee4054a9c5e4e15796ee23",
     "scripts/cloud-browser-service.mjs": "d02429742faf04ba4caa0cad438c7be25840b7c849b71bfe86280f21bf11af0c",
-    "lib/cloud-browser.mjs": "35e649313d464fad264fe914a82e81efee268be377acfc9777187c4f26ba3e9b",
-    "test/cloud-browser.test.mjs": "ca3ec6b24a7abd302ff7b19456d6c389f0983a4d2d3f78af8da1845887347fb9",
+    "lib/cloud-browser.mjs": "5a0e10cae4d733208c01cbb6a1b230e2e0500f38a99f49c0e637e389d358b1b3",
+    "test/cloud-browser.test.mjs": "13961d00663f00c06bdbbebabcd77acf11d1a20845e71e8566d500f923627c80",
     "lib/checkout-readback.mjs": "df17a3bad323e4032c21927f21a844a160a10f08792f8925db5d54e01d1971ed",
     "docs/cloud-checkout.md": "8841b03693560c52f271a3d01890d884b3b03ff4ae5a2e479e33bbc4543c5be7",
     "docs/checkout-browser.service": "dd32a5d828b22e76ebbb1aedec20336fe5e895a16a7bd0ec5586cf9495483560"
   },
   "sourceState": "committed_source_integration_not_merchant_acceptance",
   "preservedSitePinnedPackageAndLock": true,
-  "sourceRevision": "3bbaae840f59ad05531c7d3da3a6f7439dd6ad67"
+  "sourceRevision": "d2607202e988bf252e45b8de954573c7275cd5d1"
 }

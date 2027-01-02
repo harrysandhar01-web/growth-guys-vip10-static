@@ -22,13 +22,15 @@ export function browserConnection(env, profile, host) {
 // The controlled rehearsal uses a local test service and a loopback merchant.
 export async function openBrowser(chromium, env, profile, config) {
   const access = config.merchantAccess;
-  let host = access?.executionHost;
+  if (config.fixture !== undefined && typeof config.fixture !== 'boolean')
+    throw new RunnerFailure('invalid_fixture_mode', 'browser_startup');
+  let host = config.fixture ? undefined : access?.executionHost;
   if (config.fixture && env.TEST_BROWSER_ENDPOINT) {
     if (!new RegExp('^wss://127[.]0[.]0[.]1:[0-9]+/' + profile + '$').test(env.TEST_BROWSER_ENDPOINT))
       throw new RunnerFailure('fixture_browser_must_be_loopback', 'browser_startup');
     host = { kind: cloudKind, endpointSha256: digest(env.TEST_BROWSER_ENDPOINT) };
     env = { CHECKOUT_BROWSER_ENDPOINT: env.TEST_BROWSER_ENDPOINT, CHECKOUT_BROWSER_TOKEN: env.TEST_BROWSER_TOKEN };
-  } else if (!config.fixture && !access?.authorized) {
+  } else if (!config.fixture && access?.authorized !== true) {
     throw new RunnerFailure('merchant_approval_required', 'browser_startup');
   }
   if (host?.kind !== cloudKind) {
@@ -41,7 +43,26 @@ export async function openBrowser(chromium, env, profile, config) {
     return await chromium.connect(endpoint, {timeout:20000, headers:{Authorization:'Bearer '+token}});
   } catch (error) {
     // Never log Playwright transport errors, which may include connection details.
-    const transient = /ECONNREFUSED|ECONNRESET|ETIMEDOUT|Timeout .* exceeded/.test(error.message);
+    const transient = !connectionDenied(error) &&
+      /ECONNREFUSED|ECONNRESET|ETIMEDOUT|Timeout .* exceeded/.test(error?.message || '');
     throw new RunnerFailure(transient ? 'cloud_browser_temporarily_unavailable' : 'cloud_browser_connection_denied', 'browser_startup', transient);
   }
+}
+
+// A socket reset can accompany a denial. Inspect nested transport failures
+// before allowing the caller to spend another attempt.
+function connectionDenied(error) {
+  const pending = [error], seen = new Set();
+  while (pending.length) {
+    const item = pending.pop();
+    if (item == null || seen.has(item)) continue;
+    seen.add(item);
+    if (item.accessDenied === true || [item.status,item.statusCode,item.response?.status]
+      .some(value => ['401','403','429'].includes(String(value)))) return true;
+    const text = [item.message,item.code,item.reason,typeof item === 'string' ? item : ''].join(' ');
+    if (/(?:^|[^0-9])(?:401|403|429)(?![0-9])|captcha|challenge|access[ _-]?denied|unauthorized|forbidden|too many requests/i.test(text)) return true;
+    if (item.cause) pending.push(item.cause);
+    if (Array.isArray(item.errors)) pending.push(...item.errors);
+  }
+  return false;
 }
