@@ -72,3 +72,23 @@ for (const profile of ['growth10','vip10']) {
       {message:'cloud_browser_temporarily_unavailable',retryable:true});
   });
 }
+
+test('dated laptop folder requires exact accepted event, UTC, source path and digest',()=>{
+  const ref='growth10-owner-20270102092314-53278405877';
+  const record={record_reference:ref,record_url:'/owner-records/'+ref+'/',code:'GROWTH10',
+    observed_at:'2027-01-02T09:23:14.104Z',verification_date:'2027-01-02',
+    evidence_url:'/evidence/2027-01-02-growth10-ghk-cu/checkout.webp'};
+  const source={...record,evidence_sha256:'a'.repeat(64),evidence_event_key:'growth10-2027-01-02-laptop-1798881794104'};
+  assertRecordRoutes(record,'growth10',source);
+  for (const change of [{evidence_sha256:null},{evidence_url:'/evidence/wrong/checkout.webp'},
+    {evidence_event_key:'growth10-2027-01-02-laptop-1798881794105'},{record_reference:'other'},
+    {observed_at:'2027-01-02T09:23:14Z'},{verification_date:'2027-01-01'}]) {
+    assert.throws(()=>assertRecordRoutes(record,'growth10',{...source,...change}),/binding_invalid/);
+  }
+  assert.throws(()=>assertRecordRoutes(record,'growth10',null),/binding_invalid/);
+});
+import {verifiedStatus} from '../lib/checkout-readback.mjs';
+test('only the two known verified labels match',()=>{
+  for (const label of ['Verified at Checkout','Verified at checkout']) assert.equal(verifiedStatus(label),true);
+  for (const label of [null,'Not Verified at Checkout','Verified','Verified at Checkout ']) assert.equal(verifiedStatus(label),false);
+});
